@@ -192,15 +192,15 @@ function moonShaft(l: LightDef): THREE.Mesh {
 function pendant(at: THREE.Vector3): THREE.Group {
   const g = new THREE.Group();
   g.position.copy(at);
-  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 3, 6), new THREE.MeshStandardMaterial({ color: 0x2b1d16 }));
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 3, 6), new THREE.MeshLambertMaterial({ color: 0x2b1d16 }));
   cord.position.y = 1.55;
   const shade = new THREE.Mesh(
-    new THREE.ConeGeometry(0.32, 0.26, 24, 1, true),
-    new THREE.MeshStandardMaterial({ color: 0xe8d9a8, roughness: 0.4, metalness: 0.2, side: THREE.DoubleSide }),
+    new THREE.ConeGeometry(0.32, 0.26, 8, 1, true),
+    new THREE.MeshLambertMaterial({ color: 0xe8d9a8, flatShading: true, side: THREE.DoubleSide, emissive: 0x6b4a20 }),
   );
   shade.position.y = 0.16;
   shade.castShadow = false;
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff2d6 }));
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff2d6 }));
   bulb.position.y = 0.02;
   g.add(cord, shade, bulb);
   return g;

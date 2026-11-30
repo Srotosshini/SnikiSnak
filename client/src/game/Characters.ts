@@ -16,8 +16,9 @@ const MOCHI_PINK = new THREE.Color(PALETTE.jam).lerp(new THREE.Color(PALETTE.pap
 
 // --- geometry helpers: scale the geometry itself, so outlines keep an even thickness ---
 
-function ellipsoid(rx: number, ry: number, rz: number, seg = 20): THREE.BufferGeometry {
-  return new THREE.SphereGeometry(1, seg, Math.round(seg * 0.75)).scale(rx, ry, rz);
+/** Low-poly on purpose (10 segments): with flat shading the facets show, like the room. */
+function ellipsoid(rx: number, ry: number, rz: number, seg = 10): THREE.BufferGeometry {
+  return new THREE.SphereGeometry(1, seg, Math.max(4, Math.round(seg * 0.75))).scale(rx, ry, rz);
 }
 
 function part(geo: THREE.BufferGeometry, color: number, x: number, y: number, z: number, outline = true): THREE.Mesh {
@@ -44,18 +45,18 @@ function buildKiwi(): Model {
   for (const sx of [-1, 1]) {
     const eye = new THREE.Group();
     eye.position.set(sx * 0.075, 0.25, 0.24);
-    eye.add(part(ellipsoid(0.045, 0.045, 0.045, 14), PALETTE.leaf, 0, 0, 0));
-    eye.add(part(ellipsoid(0.02, 0.02, 0.012, 10), PALETTE.ink, sx * 0.012, 0.004, 0.038, false));
+    eye.add(part(ellipsoid(0.045, 0.045, 0.045, 8), PALETTE.leaf, 0, 0, 0));
+    eye.add(part(ellipsoid(0.02, 0.02, 0.012, 6), PALETTE.ink, sx * 0.012, 0.004, 0.038, false));
     body.add(eye);
     eyes.push(eye);
   }
   for (const [lx, lz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
-    body.add(part(ellipsoid(0.035, 0.05, 0.035, 10), PALETTE.leaf, lx * 0.11, 0.05, lz * 0.1));
+    body.add(part(ellipsoid(0.035, 0.05, 0.035, 6), PALETTE.leaf, lx * 0.11, 0.05, lz * 0.1));
   }
   body.add(part(new THREE.BoxGeometry(0.1, 0.07, 0.09), PALETTE.darkWood, 0, 0.26, -0.03)); // satchel
   const tail = new THREE.Group();
   tail.position.set(0, 0.13, -0.2);
-  const curl = toonMesh(new THREE.TorusGeometry(0.065, 0.024, 8, 20, Math.PI * 1.6), PALETTE.leaf);
+  const curl = toonMesh(new THREE.TorusGeometry(0.065, 0.026, 5, 10, Math.PI * 1.6), PALETTE.leaf);
   curl.rotation.y = Math.PI / 2;
   curl.position.set(0, 0, -0.04);
   tail.add(curl);
@@ -68,56 +69,56 @@ function buildMochi(): Model {
   body.add(part(ellipsoid(0.15, 0.15, 0.14), PALETTE.mochi, 0, 0.16, 0));
   body.add(part(ellipsoid(0.1, 0.09, 0.05), PALETTE.paper, 0, 0.13, 0.1, false)); // white tummy
   for (const sx of [-1, 1]) {
-    body.add(part(ellipsoid(0.065, 0.06, 0.06, 14), PALETTE.paper, sx * 0.11, 0.17, 0.07)); // cheeks
-    const ear = part(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 14), MOCHI_PINK, sx * 0.09, 0.3, -0.01);
+    body.add(part(ellipsoid(0.065, 0.06, 0.06, 8), PALETTE.paper, sx * 0.11, 0.17, 0.07)); // cheeks
+    const ear = part(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 8), MOCHI_PINK, sx * 0.09, 0.3, -0.01);
     ear.rotation.set(Math.PI / 2, 0, sx * 0.4);
     body.add(ear);
   }
   const eyes: THREE.Object3D[] = [];
   for (const sx of [-1, 1]) {
-    const eye = part(ellipsoid(0.018, 0.022, 0.012, 10), PALETTE.ink, sx * 0.05, 0.22, 0.13, false);
+    const eye = part(ellipsoid(0.018, 0.022, 0.012, 6), PALETTE.ink, sx * 0.05, 0.22, 0.13, false);
     body.add(eye);
     eyes.push(eye);
   }
-  body.add(part(ellipsoid(0.018, 0.014, 0.014, 10), MOCHI_PINK, 0, 0.19, 0.145, false)); // nose
+  body.add(part(ellipsoid(0.018, 0.014, 0.014, 6), MOCHI_PINK, 0, 0.19, 0.145, false)); // nose
   body.add(part(new THREE.BoxGeometry(0.11, 0.1, 0.06), PALETTE.blueberry, 0, 0.18, -0.15)); // tiny backpack
-  for (const sx of [-1, 1]) body.add(part(ellipsoid(0.04, 0.025, 0.05, 10), MOCHI_PINK, sx * 0.07, 0.02, 0.05));
+  for (const sx of [-1, 1]) body.add(part(ellipsoid(0.04, 0.025, 0.05, 6), MOCHI_PINK, sx * 0.07, 0.02, 0.05));
   return { body, eyes };
 }
 
 function buildPip(): Model {
   const body = new THREE.Group();
-  body.add(part(new THREE.CapsuleGeometry(0.13, 0.16, 6, 16), PALETTE.pip, 0, 0.26, 0));
+  body.add(part(new THREE.CapsuleGeometry(0.13, 0.16, 3, 10), PALETTE.pip, 0, 0.26, 0));
   body.add(part(ellipsoid(0.08, 0.1, 0.04), PALETTE.paper, 0, 0.24, 0.1, false)); // pale chest
   body.add(part(ellipsoid(0.14, 0.125, 0.13), PALETTE.pip, 0, 0.53, 0.01));         // head
-  body.add(part(ellipsoid(0.05, 0.04, 0.06, 12), PALETTE.paper, 0, 0.5, 0.13));     // muzzle
-  body.add(part(ellipsoid(0.02, 0.016, 0.016, 8), PALETTE.ink, 0, 0.515, 0.19, false)); // nose
+  body.add(part(ellipsoid(0.05, 0.04, 0.06, 7), PALETTE.paper, 0, 0.5, 0.13));     // muzzle
+  body.add(part(ellipsoid(0.02, 0.016, 0.016, 6), PALETTE.ink, 0, 0.515, 0.19, false)); // nose
   // The black mask: a band across the eyes.
-  const mask = part(ellipsoid(0.145, 0.04, 0.13, 18), PALETTE.ink, 0, 0.56, 0.015, false);
+  const mask = part(ellipsoid(0.145, 0.04, 0.13, 10), PALETTE.ink, 0, 0.56, 0.015, false);
   body.add(mask);
   const eyes: THREE.Object3D[] = [];
   for (const sx of [-1, 1]) {
     const eye = new THREE.Group();
     eye.position.set(sx * 0.055, 0.565, 0.13);
-    eye.add(part(ellipsoid(0.025, 0.025, 0.012, 10), PALETTE.paper, 0, 0, 0, false));
-    eye.add(part(ellipsoid(0.012, 0.014, 0.008, 8), PALETTE.ink, 0, 0, 0.008, false));
+    eye.add(part(ellipsoid(0.025, 0.025, 0.012, 6), PALETTE.paper, 0, 0, 0, false));
+    eye.add(part(ellipsoid(0.012, 0.014, 0.008, 6), PALETTE.ink, 0, 0, 0.008, false));
     body.add(eye);
     eyes.push(eye);
-    const ear = part(new THREE.ConeGeometry(0.045, 0.08, 10), PALETTE.pip, sx * 0.09, 0.66, -0.01);
+    const ear = part(new THREE.ConeGeometry(0.045, 0.08, 5), PALETTE.pip, sx * 0.09, 0.66, -0.01);
     ear.rotation.z = -sx * 0.35;
     body.add(ear);
   }
   // Striped scarf.
-  const scarf = part(new THREE.TorusGeometry(0.11, 0.035, 8, 20), PALETTE.jam, 0, 0.41, 0);
+  const scarf = part(new THREE.TorusGeometry(0.11, 0.038, 5, 10), PALETTE.jam, 0, 0.41, 0);
   scarf.rotation.x = Math.PI / 2;
   body.add(scarf);
-  for (const sx of [-1, 1]) body.add(part(ellipsoid(0.045, 0.06, 0.045, 10), PALETTE.pip, sx * 0.07, 0.04, 0.02));
+  for (const sx of [-1, 1]) body.add(part(ellipsoid(0.045, 0.06, 0.045, 6), PALETTE.pip, sx * 0.07, 0.04, 0.02));
   // Ringed tail.
   const tail = new THREE.Group();
   tail.position.set(0, 0.18, -0.12);
   tail.rotation.x = -0.9;
   for (let i = 0; i < 5; i++) {
-    const ring = part(new THREE.CylinderGeometry(0.05 - i * 0.004, 0.052 - i * 0.004, 0.06, 12), i % 2 ? PALETTE.ink : PALETTE.pip, 0, -i * 0.058, 0);
+    const ring = part(new THREE.CylinderGeometry(0.05 - i * 0.004, 0.052 - i * 0.004, 0.06, 7), i % 2 ? PALETTE.ink : PALETTE.pip, 0, -i * 0.058, 0);
     tail.add(ring);
   }
   body.add(tail);
@@ -128,8 +129,11 @@ const BUILDERS: Record<Role, () => Model> = { kiwi: buildKiwi, mochi: buildMochi
 const SHADOW_SIZE: Record<Role, number> = { kiwi: 0.55, mochi: 0.45, pip: 0.55 };
 export const ROLE_COLOR: Record<Role, number> = { kiwi: PALETTE.leaf, mochi: PALETTE.mochi, pip: PALETTE.pip };
 
-/** How much bigger the smugglers are drawn than PLAN.md's sizes (readability on small screens). */
-export const CHARACTER_SCALE = 1.35;
+/**
+ * How much bigger the smugglers are drawn than PLAN.md's sizes. Small enough
+ * that Pip still fits under a hide-spot table (0.7 × 1.1 < 0.78).
+ */
+export const CHARACTER_SCALE = 1.1;
 
 export interface AnimInput {
   moving: boolean;
@@ -159,6 +163,7 @@ export class Character {
   private readonly ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   private readonly arrow: THREE.Mesh;
   private local = false;
+  private marker = true;
   private targetFacing = 0;
 
   constructor(readonly role: Role) {
@@ -198,9 +203,15 @@ export class Character {
 
   setLocal(local: boolean): void {
     this.local = local;
-    this.arrow.visible = local;
+    this.arrow.visible = local && this.marker;
     this.ring.material.opacity = local ? 1 : 0.7;
     this.ring.scale.setScalar(local ? 1.15 : 1);
+  }
+
+  /** The gold "you" arrow: on in the overview, off behind the third-person camera. */
+  setMarker(on: boolean): void {
+    this.marker = on;
+    this.arrow.visible = this.local && on;
   }
 
   /** Hide the ground ring (the rooftop scenes don't need it). */

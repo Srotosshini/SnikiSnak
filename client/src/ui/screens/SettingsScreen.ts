@@ -12,15 +12,17 @@ const VOLUMES: Array<[keyof Settings["volumes"], string]> = [
 ];
 
 export const CONTROLS: Array<[string, string]> = [
-  ["W A S D / arrows", "Move"],
+  ["W A S D / arrows", "Move (W walks away from the camera)"],
+  ["Click, then mouse", "Look around (Esc lets go of the mouse)"],
+  ["Right-drag / wheel", "Turn the camera / zoom"],
   ["Shift (hold)", "Sneak: half speed, much quieter"],
   ["E", "Use: pick up, drop, vent, latch, lock (hold), lift"],
   ["Q (hold)", "Cover (Kiwi)"],
   ["F (hold)", "Rescue, call it a night"],
-  ["1 2 3 4", "Ping at the mouse: Go here, Cat!, Wait, Help"],
+  ["1 2 3 4", "Ping where you look: Go here, Cat!, Wait, Help"],
   ["V (hold)", "Push-to-talk"],
   ["M", "Mute your mic"],
-  ["Esc", "Menu"],
+  ["Esc", "Free the mouse, then Menu"],
 ];
 
 export class SettingsScreen {

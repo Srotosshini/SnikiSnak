@@ -12,20 +12,20 @@ import { toon, toonMesh } from "../render/Toon";
 function buildItem(model: string): THREE.Group {
   const g = new THREE.Group();
   if (model === "thimble") {
-    const cup = toonMesh(new THREE.CylinderGeometry(0.075, 0.095, 0.15, 16), PALETTE.gold);
+    const cup = toonMesh(new THREE.CylinderGeometry(0.075, 0.095, 0.15, 8), PALETTE.gold);
     cup.position.y = 0.075;
-    const dimples = toonMesh(new THREE.SphereGeometry(0.075, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), PALETTE.gold);
+    const dimples = toonMesh(new THREE.SphereGeometry(0.075, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), PALETTE.gold);
     dimples.position.y = 0.15;
     g.add(cup, dimples);
   } else if (model === "honey_jar") {
     // The big jar with the bee on it.
-    const jar = toonMesh(new THREE.CylinderGeometry(0.17, 0.15, 0.32, 18), PALETTE.cheese);
+    const jar = toonMesh(new THREE.CylinderGeometry(0.17, 0.15, 0.32, 9), PALETTE.cheese);
     jar.position.y = 0.16;
-    const lid = toonMesh(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 18), PALETTE.gold);
+    const lid = toonMesh(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 9), PALETTE.gold);
     lid.position.y = 0.35;
-    const label = toonMesh(new THREE.CylinderGeometry(0.175, 0.175, 0.12, 18, 1, true), PALETTE.paper, { outline: false });
+    const label = toonMesh(new THREE.CylinderGeometry(0.176, 0.176, 0.12, 9, 1, true), PALETTE.paper, { outline: false });
     label.position.y = 0.17;
-    const bee = toonMesh(new THREE.SphereGeometry(0.04, 10, 8).scale(1.3, 1, 1), PALETTE.ink, { outline: false });
+    const bee = toonMesh(new THREE.SphereGeometry(0.04, 6, 4).scale(1.3, 1, 1), PALETTE.ink, { outline: false });
     bee.position.set(0, 0.18, 0.18);
     g.add(jar, lid, label, bee);
   } else if (model === "pen_nib") {
@@ -74,9 +74,9 @@ export class JarView {
 
   constructor() {
     this.root.name = "jar";
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.6, 1), glass);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.6, 1), glass);
     dome.renderOrder = 3;
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.025, 8, 32), toon(PALETTE.paper));
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.03, 4, 10), toon(PALETTE.paper));
     rim.rotation.x = Math.PI / 2;
     rim.position.y = 0.02;
     // One highlight streak.

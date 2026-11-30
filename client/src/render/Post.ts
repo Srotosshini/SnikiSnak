@@ -116,6 +116,7 @@ export class Post {
   setTiltStrength(px: number): void {
     this.tiltX.uniforms.strength.value = px;
     this.tiltY.uniforms.strength.value = px;
+    this.tiltX.enabled = this.tiltY.enabled = px > 0;
   }
 
   setSize(w: number, h: number): void {

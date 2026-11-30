@@ -1,8 +1,10 @@
-// Turns a level map into meshes: an oak plank floor, tiled-and-plastered walls
-// with dark cut-away tops, loose squeaky planks, the way out (a door with a
-// glowing cat flap and a doormat arrow), rugs, vents, latches and the
-// furniture (game/Furniture.ts). Everything that blocks you looks solid; hide
-// spots are tables with open, shadowed space underneath.
+// Turns a level map into meshes, in the low-poly "cute realism" style: a floor
+// of separate honey-coloured planks, walls with sage beadboard below a walnut
+// rail and cream plaster above, a beamed ceiling (close-up view only), loose
+// squeaky planks, the way out (a door with a glowing cat flap and a doormat
+// arrow), rugs, vents, latches and the furniture (game/Furniture.ts).
+// Everything that blocks you looks solid; hide spots are tables with open,
+// shadowed space underneath.
 
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -10,10 +12,10 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { type DoorDef, type Grid, type LevelDef, type TileGroup, charAt, surfaceColorAt } from "@snikisnak/shared";
 import { PALETTE, RUG_COLORS } from "../render/palette";
 import { toon, toonGradient, toonMesh } from "../render/Toon";
-import { rugTexture, ventTexture } from "../render/textures";
+import { rugTexture, seeded, ventTexture } from "../render/textures";
 import {
-  floorMaterial, glowMaterial, metalMaterial, plainMaterial, plasterMaterial, tileWallMaterial, wallCapMaterial,
-  woodMaterial,
+  ROOM, ceilingMaterial, flat, floorMaterial, glowMaterial, metalMaterial, paint, plainMaterial, plasterMaterial,
+  tileWallMaterial, wallCapMaterial, woodMaterial,
 } from "../render/materials";
 import { buildFurniturePiece } from "./Furniture";
 import { buildDecor } from "./Decor";
@@ -21,11 +23,22 @@ import { buildDecor } from "./Decor";
 const WALL_HEIGHT = 3;
 /** The south wall (nearest the camera) is a low cut-away. */
 const SOUTH_WALL_HEIGHT = 0.4;
-/** Subway tiles up to here, then plaster, with a wooden rail between. */
+/** Beadboard up to here, then plaster, with a wooden rail between. */
 const TILE_HEIGHT = 1.1;
+/** Floor planks: width across, the gap between them, and their length range (metres). */
+const PLANK_WIDTH = 1 / 3;
+const PLANK_GAP = 0.018;
+const PLANK_MIN = 1.2;
+const PLANK_MAX = 3;
+/** Beadboard grooves: one every this many metres along a wall. */
+const GROOVE_EVERY = 0.15;
 
 export interface BuiltLevel {
   root: THREE.Group;
+  /** Shown only in the close third-person view: the full south wall and the ceiling. */
+  closeUp: THREE.Group;
+  /** Shown only in the overview (intro, briefing): the low cut-away south wall. */
+  overview: THREE.Group;
   width: number;
   depth: number;
   doors: Map<string, DoorView>;
@@ -35,7 +48,16 @@ export function buildLevel(level: LevelDef, grid: Grid): BuiltLevel {
   const root = new THREE.Group();
   root.name = `level-${level.key}`;
   root.add(buildFloor(grid));
-  root.add(buildWalls(grid));
+  const south = grid.height - 1;
+  root.add(buildWalls(grid, (y) => y !== south, WALL_HEIGHT));
+  const closeUp = new THREE.Group();
+  closeUp.name = "close-up";
+  closeUp.add(buildWalls(grid, (y) => y === south, WALL_HEIGHT), buildCeiling(grid));
+  closeUp.visible = false;
+  const overview = new THREE.Group();
+  overview.name = "overview";
+  overview.add(buildWalls(grid, (y) => y === south, SOUTH_WALL_HEIGHT));
+  root.add(closeUp, overview);
   root.add(buildTileDecals(grid));
   root.add(buildSqueakyPlanks(grid));
   root.add(buildExits(grid));
@@ -47,45 +69,112 @@ export function buildLevel(level: LevelDef, grid: Grid): BuiltLevel {
     doors.set(d.id, view);
     root.add(view.root);
   }
-  return { root, width: grid.width, depth: grid.height, doors };
-}
-
-function buildFloor(grid: Grid): THREE.Mesh {
-  const mat = floorMaterial(grid.width, grid.height);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(grid.width, grid.height), mat);
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(grid.width / 2, 0, grid.height / 2);
-  floor.receiveShadow = true;
-  floor.name = "floor";
-  return floor;
+  return { root, closeUp, overview, width: grid.width, depth: grid.height, doors };
 }
 
 /**
- * Walls: tiles below, plaster above, a wooden rail between, and a dark cap on
- * top (the "cut-away" diorama look). Each material is one merged mesh.
+ * The floor: rows of planks running east-west, each its own length and shade,
+ * with dark gaps between them. All planks are one merged, vertex-coloured mesh.
  */
-function buildWalls(grid: Grid): THREE.Group {
+function buildFloor(grid: Grid): THREE.Group {
+  const g = new THREE.Group();
+  g.name = "floor";
+  const rand = seeded(grid.width * 131 + grid.height * 7);
+  const under = new THREE.Mesh(new THREE.PlaneGeometry(grid.width, grid.height), flat(ROOM.floorGap));
+  under.rotation.x = -Math.PI / 2;
+  under.position.set(grid.width / 2, -0.025, grid.height / 2);
+  under.receiveShadow = true;
+  const x0 = 1, x1 = grid.width - 1;
+  const parts: THREE.BufferGeometry[] = [];
+  for (let z = 1; z < grid.height - 1 - 1e-6; z += PLANK_WIDTH) {
+    let x = x0 - rand() * PLANK_MAX * 0.6;
+    while (x < x1) {
+      const len = PLANK_MIN + rand() * (PLANK_MAX - PLANK_MIN);
+      const a = Math.max(x, x0), b = Math.min(x + len, x1);
+      if (b - a > 0.1) {
+        const geo = new THREE.BoxGeometry(b - a - PLANK_GAP, 0.03, PLANK_WIDTH - PLANK_GAP);
+        geo.translate((a + b) / 2, -0.015 + (rand() - 0.5) * 0.004, z + PLANK_WIDTH / 2);
+        parts.push(paint(geo, ROOM.floorShades[Math.floor(rand() * ROOM.floorShades.length)]));
+      }
+      x += len;
+    }
+  }
+  const planks = new THREE.Mesh(mergeGeometries(parts), floorMaterial());
+  planks.receiveShadow = true;
+  g.add(under, planks);
+  return g;
+}
+
+/**
+ * Walls: sage beadboard below (with grooves on the faces you can see), cream
+ * plaster above, a walnut rail and baseboard, and a dark cap on top (seen in
+ * the overview). Each material is one merged mesh.
+ */
+/**
+ * Wall tiles grouped into long boxes: runs along each row first, then what is
+ * left joined down each column. Long boxes have no faces between tiles, so the
+ * camera's cutaway shows a clean cut instead of slices of wall.
+ */
+function wallRuns(grid: Grid, rows: (y: number) => boolean): Array<{ x: number; y: number; w: number; h: number }> {
+  const used = new Set<number>();
+  const isWall = (x: number, y: number): boolean => rows(y) && charAt(grid, x, y) === "#" && !used.has(y * grid.width + x);
+  const out: Array<{ x: number; y: number; w: number; h: number }> = [];
+  for (let y = 0; y < grid.height; y++) {
+    for (let x = 0; x < grid.width;) {
+      let n = 0;
+      while (x + n < grid.width && isWall(x + n, y)) n++;
+      if (n >= 2) {
+        out.push({ x, y, w: n, h: 1 });
+        for (let i = 0; i < n; i++) used.add(y * grid.width + x + i);
+      }
+      x += Math.max(1, n);
+    }
+  }
+  for (let x = 0; x < grid.width; x++) {
+    for (let y = 0; y < grid.height;) {
+      let n = 0;
+      while (y + n < grid.height && isWall(x, y + n)) n++;
+      if (n >= 1) {
+        out.push({ x, y, w: 1, h: n });
+        for (let i = 0; i < n; i++) used.add((y + i) * grid.width + x);
+      }
+      y += Math.max(1, n);
+    }
+  }
+  return out;
+}
+
+function buildWalls(grid: Grid, rows: (y: number) => boolean, height: number): THREE.Group {
   const lower: THREE.BufferGeometry[] = [], upper: THREE.BufferGeometry[] = [];
   const rails: THREE.BufferGeometry[] = [], caps: THREE.BufferGeometry[] = [];
-  for (let y = 0; y < grid.height; y++) {
+  const grooves: THREE.BufferGeometry[] = [];
+  const h = height;
+  const box = (w: number, hh: number, d: number, x: number, y: number, z: number): THREE.BufferGeometry =>
+    new THREE.BoxGeometry(w, hh, d).translate(x, y, z);
+  for (const r of wallRuns(grid, rows)) {
+    const cx = r.x + r.w / 2, cz = r.y + r.h / 2;
+    const lowH = Math.min(h, TILE_HEIGHT);
+    lower.push(box(r.w, lowH, r.h, cx, lowH / 2, cz));
+    if (h > TILE_HEIGHT) {
+      upper.push(box(r.w, h - TILE_HEIGHT, r.h, cx, TILE_HEIGHT + (h - TILE_HEIGHT) / 2, cz));
+      rails.push(box(r.w + 0.03, 0.07, r.h + 0.03, cx, TILE_HEIGHT, cz));
+    }
+    rails.push(box(r.w + 0.04, Math.min(h, 0.14), r.h + 0.04, cx, Math.min(h, 0.14) / 2, cz));
+    caps.push(box(r.w, 0.03, r.h, cx, h + 0.015, cz));
+  }
+  // Beadboard grooves on each wall face that looks into the room.
+  const gh = Math.min(h, TILE_HEIGHT) - 0.2;
+  for (let y = 0; y < grid.height && gh > 0.2; y++) {
     for (let x = 0; x < grid.width; x++) {
-      if (charAt(grid, x, y) !== "#") continue;
-      const h = y === grid.height - 1 ? SOUTH_WALL_HEIGHT : WALL_HEIGHT;
-      const lowH = Math.min(h, TILE_HEIGHT);
-      const lo = new THREE.BoxGeometry(1, lowH, 1);
-      lo.translate(x + 0.5, lowH / 2, y + 0.5);
-      lower.push(lo);
-      if (h > TILE_HEIGHT) {
-        const up = new THREE.BoxGeometry(1, h - TILE_HEIGHT, 1);
-        up.translate(x + 0.5, TILE_HEIGHT + (h - TILE_HEIGHT) / 2, y + 0.5);
-        upper.push(up);
-        const rail = new THREE.BoxGeometry(1.03, 0.07, 1.03);
-        rail.translate(x + 0.5, TILE_HEIGHT, y + 0.5);
-        rails.push(rail);
+      if (charAt(grid, x, y) !== "#" || !rows(y)) continue;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, nz = y + dz;
+        if (nx < 0 || nz < 0 || nx >= grid.width || nz >= grid.height || charAt(grid, nx, nz) === "#") continue;
+        for (let t = GROOVE_EVERY / 2; t < 1; t += GROOVE_EVERY) {
+          const [gx, gz] = dx ? [x + 0.5 + dx * 0.506, y + t] : [x + t, y + 0.5 + dz * 0.506];
+          grooves.push(box(dx ? 0.012 : 0.018, gh, dx ? 0.018 : 0.012, gx, 0.14 + gh / 2, gz));
+        }
       }
-      const cap = new THREE.BoxGeometry(1.0, 0.03, 1.0);
-      cap.translate(x + 0.5, h + 0.015, y + 0.5);
-      caps.push(cap);
     }
   }
   const g = new THREE.Group();
@@ -99,8 +188,31 @@ function buildWalls(grid: Grid): THREE.Group {
   };
   add(lower, tileWallMaterial());
   add(upper, plasterMaterial());
-  add(rails, woodMaterial("walnut"));
+  add(rails, flat(ROOM.trim));
+  add(grooves, flat(ROOM.groove), false);
   add(caps, wallCapMaterial(), false);
+  return g;
+}
+
+/**
+ * The ceiling (close-up view only): boards facing down, crossed by beams. It
+ * never casts shadows, so the moon and lamps still light the room.
+ */
+function buildCeiling(grid: Grid): THREE.Group {
+  const g = new THREE.Group();
+  g.name = "ceiling";
+  const w = grid.width, d = grid.height;
+  const boards = new THREE.Mesh(new THREE.PlaneGeometry(w, d), ceilingMaterial());
+  boards.rotation.x = Math.PI / 2; // faces down
+  boards.position.set(w / 2, WALL_HEIGHT, d / 2);
+  g.add(boards);
+  const beams: THREE.BufferGeometry[] = [];
+  for (let x = 2.5; x < w - 1; x += 3) {
+    const b = new THREE.BoxGeometry(0.24, 0.28, d);
+    b.translate(x, WALL_HEIGHT - 0.14, d / 2);
+    beams.push(b);
+  }
+  if (beams.length) g.add(new THREE.Mesh(mergeGeometries(beams), flat(ROOM.trim)));
   return g;
 }
 
@@ -262,7 +374,7 @@ function buildExits(grid: Grid): THREE.Group {
     exit.add(spill);
     // A doormat just inside, with a gold arrow pointing out.
     // On the exit tiles themselves, so it never covers a squeaky board.
-    const mat = new THREE.Mesh(new THREE.PlaneGeometry(len * 0.95, 0.9), new THREE.MeshStandardMaterial({ map: doormatTexture(), roughness: 1 }));
+    const mat = new THREE.Mesh(new THREE.PlaneGeometry(len * 0.95, 0.9), new THREE.MeshLambertMaterial({ map: doormatTexture() }));
     mat.rotation.set(-Math.PI / 2, 0, Math.PI); // the arrow (texture "up") points out of the room
     mat.position.set(0, 0.012, -0.05);
     mat.receiveShadow = true;

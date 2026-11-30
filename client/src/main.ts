@@ -166,7 +166,7 @@ function enter(room: HeistRoom): void {
         scene?.sync(state);
       }
     }
-    if (devCard) devCard.textContent = `Dev mode ${state.code}: \` switch, E use, F hold, Q cover, F1 debug, wheel zoom`;
+    if (devCard) devCard.textContent = `Dev mode ${state.code}: \` switch, E use, F hold, Q cover, F1 debug, click + mouse look, wheel zoom`;
   });
 
   room.onLeave((code) => {

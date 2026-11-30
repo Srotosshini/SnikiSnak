@@ -4,7 +4,7 @@
 
 export const CARDS: Readonly<Record<string, string>> = {
   // Level 1
-  move_sneak: "WASD to move. Hold Shift to sneak: slower, much quieter.",
+  move_sneak: "WASD to move, mouse to look (click to grab it, Esc to let go). Hold Shift to sneak: slower, much quieter.",
   squeak: "Cracked boards squeak. Step around them.",
   hide: "Crawl under furniture to hide.",
   goal_escape: "Get all three of you to the cat flap.",

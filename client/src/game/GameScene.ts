@@ -17,6 +17,7 @@ import {
 import type { HeistRoom, HeistView, PlayerView } from "../net/Net";
 import { INTERP_DELAY_MS, Interp } from "../net/Interp";
 import type { Renderer } from "../render/Renderer";
+import { ThirdPersonCamera, type WallFace } from "../render/ThirdPersonCamera";
 import { LightRig } from "../render/Lights";
 import { Effects } from "../render/Effects";
 import { PALETTE } from "../render/palette";
@@ -47,6 +48,8 @@ interface Entity {
 /** How high an item sits on each character's back, and where a speech bubble goes. */
 const BACK_HEIGHT: Record<Role, number> = { kiwi: 0.3 * CHARACTER_SCALE, mochi: 0.32 * CHARACTER_SCALE, pip: 0.5 * CHARACTER_SCALE };
 const HEAD_HEIGHT: Record<Role, number> = { kiwi: 0.6 * CHARACTER_SCALE, mochi: 0.6 * CHARACTER_SCALE, pip: 0.95 * CHARACTER_SCALE };
+/** Where the third-person camera looks: a little above each character's head. */
+const LOOK_HEIGHT: Record<Role, number> = { kiwi: 0.85 * CHARACTER_SCALE, mochi: 0.85 * CHARACTER_SCALE, pip: 1.1 * CHARACTER_SCALE };
 
 export interface GameSceneOptions {
   /** Show the F1 overlay (dev mode or ?debug=1). */
@@ -66,6 +69,13 @@ export class GameScene {
   private readonly doors: Map<string, DoorView>;
   private readonly doorRings = new Map<string, ProgressRing>();
   private readonly briefingExtras = new THREE.Group();
+  private readonly closeUp: THREE.Group;
+  private readonly overview: THREE.Group;
+  private readonly camera3p: ThirdPersonCamera;
+  /** Shelves, windows and the like: hidden while their wall is cut away. */
+  private readonly wallDecor: THREE.Object3D[] = [];
+  /** True while the third-person camera has the view (playing, caught, complete). */
+  private close = false;
   private zone: Set<number>;
   private zoneKey = "";
   private readonly controller: LocalController;
@@ -101,6 +111,12 @@ export class GameScene {
 
     const built = buildLevel(this.level, this.grid);
     this.doors = built.doors;
+    this.closeUp = built.closeUp;
+    built.root.traverse((o) => { if (o.userData.wall) this.wallDecor.push(o); });
+    this.overview = built.overview;
+    this.camera3p = new ThirdPersonCamera(renderer.renderer.domElement, this.grid, () => this.openDoors());
+    // Always the same planes, so materials never need recompiling when they switch on and off.
+    renderer.renderer.clippingPlanes = this.camera3p.clips;
     for (const [id, door] of this.doors) {
       const ring = new ProgressRing(PALETTE.cheese, 0.25, 0.34);
       ring.mesh.position.copy(door.centre);
@@ -123,6 +139,13 @@ export class GameScene {
       owned.map((p) => ({ id: p.id, role: p.role as Role, x: p.x, z: p.z, facing: p.facing })),
       state.solo, () => this.openDoors(), (id) => this.markLocal(id),
     );
+    // The camera starts behind your character, looking toward the way out.
+    const start = this.controller.current;
+    if (start && this.grid.exits.length) {
+      const ex = this.grid.exits.reduce((n, t) => n + t.x + 0.5, 0) / this.grid.exits.length;
+      const ez = this.grid.exits.reduce((n, t) => n + t.y + 0.5, 0) / this.grid.exits.length;
+      this.camera3p.yaw = Math.atan2(ex - start.x, ez - start.z);
+    }
 
     this.hud = new Hud(opts.uiRoot, (a) => room.send(a.type, a.type === "select" ? { level: a.level } : {}), this.sound);
     this.hud.setLevel(`Level ${this.level.id} — ${this.level.name}`, this.level.listItem?.name ?? null);
@@ -190,6 +213,7 @@ export class GameScene {
       if (!e) {
         if (!ROLES.includes(p.role as Role)) return;
         const character = new Character(p.role as Role);
+        character.setMarker(!this.close);
         e = { id, character, interp: new Interp(), owned: p.owner === this.room.sessionId, jar: null };
         e.interp.reset({ t: now, x: p.x, z: p.z, facing: p.facing, moving: p.moving, sneaking: p.sneaking });
         character.setPose(p.x, p.z, p.facing);
@@ -231,6 +255,7 @@ export class GameScene {
 
   private markLocal(id: string): void {
     for (const e of this.entities.values()) e.character.setLocal(e.id === id);
+    this.camera3p.jump();
   }
 
   /** Voice chat speaking indicator: sound waves over that character's head. */
@@ -282,7 +307,9 @@ export class GameScene {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
     const phase = this.room.state.phase;
     if (phase !== "playing" && phase !== "briefing") return;
-    const p = this.pings.floorPoint(this.mouse.x, this.mouse.y, this.renderer.camera);
+    // With the mouse captured, ping wherever the middle of the screen points.
+    const at = this.camera3p.locked ? { x: window.innerWidth / 2, y: window.innerHeight / 2 } : this.mouse;
+    const p = this.pings.floorPoint(at.x, at.y, this.renderer.camera);
     if (!p) return;
     const msg: Record<string, unknown> = { kind: Number(e.code.slice(5)), x: p.x, z: p.z };
     if (this.room.state.solo) msg.who = this.controller.controlled;
@@ -345,6 +372,8 @@ export class GameScene {
     this.t += dt;
     const playing = state.phase === "playing";
     this.controller.enabled = playing;
+    this.camera3p.active = playing;
+    this.controller.cameraYaw = this.camera3p.yaw;
     this.controller.update(dt);
     const renderAt = performance.now() - INTERP_DELAY_MS;
     const open = this.openDoors();
@@ -399,11 +428,33 @@ export class GameScene {
 
     const me = this.controller.current;
     this.sound.sfx.setListener(me ? { x: me.x, z: me.z } : null);
-    this.renderer.follow(playing ? me?.x ?? null : null, playing ? me?.z ?? null : null);
+    this.updateCamera(state.phase, me);
     this.effects.update(dt);
     this.updateHud(state, open, suspicious);
     this.bubbles.update(this.renderer.camera);
     this.dev?.update(dt);
+  }
+
+  /**
+   * Intro and briefing: the overview from above (low south wall, no ceiling).
+   * Playing, caught and complete: the third-person camera behind your character.
+   */
+  private updateCamera(phase: string, me: { x: number; z: number; role: Role } | undefined): void {
+    const close = !!me && (phase === "playing" || phase === "caught" || phase === "complete");
+    if (me) this.camera3p.follow(me.x, me.z, LOOK_HEIGHT[me.role]);
+    if (close !== this.close) {
+      this.close = close;
+      this.renderer.setManualCamera(close ? this.camera3p.apply : null, { tilt: 0 });
+      this.renderer.setFog(close);
+      this.closeUp.visible = close;
+      this.overview.visible = !close;
+      for (const e of this.entities.values()) e.character.setMarker(!close);
+      if (close) this.camera3p.jump();
+      else this.camera3p.resetClip();
+    }
+    for (const o of this.wallDecor) o.visible = !(close && this.camera3p.isCut(o.userData.wall as WallFace));
+    if (phase !== "playing") this.camera3p.unlock();
+    if (!close) this.renderer.follow(null, null);
   }
 
   private updateHud(state: HeistView, open: OpenSet, suspicious: boolean): void {
@@ -530,6 +581,10 @@ export class GameScene {
     this.bubbles.dispose();
     this.flow.dispose();
     this.renderer.setTopDown(false);
+    this.camera3p.dispose();
+    this.renderer.setManualCamera(null);
+    this.renderer.setFog(false);
+    this.renderer.renderer.clippingPlanes = [];
     for (const e of this.entities.values()) e.character.dispose();
     this.root.removeFromParent();
   }

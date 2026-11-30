@@ -22,8 +22,9 @@ const EDGE_POINTS = CONE_RAYS + 3;
 const EDGE_VERTS = EDGE_POINTS * 2;
 const EDGE_WIDTH = 0.07;
 
-function ellipsoid(rx: number, ry: number, rz: number, seg = 20): THREE.BufferGeometry {
-  return new THREE.SphereGeometry(1, seg, Math.round(seg * 0.75)).scale(rx, ry, rz);
+/** Low-poly on purpose: flat shading shows the facets, like the room. */
+function ellipsoid(rx: number, ry: number, rz: number, seg = 11): THREE.BufferGeometry {
+  return new THREE.SphereGeometry(1, seg, Math.max(4, Math.round(seg * 0.75))).scale(rx, ry, rz);
 }
 
 function part(geo: THREE.BufferGeometry, color: number, x: number, y: number, z: number, outline = true): THREE.Mesh {
@@ -41,37 +42,37 @@ function buildCat(): { root: THREE.Group; body: THREE.Group; head: THREE.Group; 
   body.add(part(ellipsoid(0.52, 0.46, 0.95), PALETTE.crumbs, 0, 0.72, 0));
   body.add(part(ellipsoid(0.36, 0.3, 0.5), PALETTE.paper, 0, 0.58, 0.45, false)); // pale chest
   for (const z of [-0.45, -0.1, 0.25]) {
-    const stripe = part(new THREE.TorusGeometry(0.47, 0.05, 6, 24, Math.PI), STRIPE, 0, 0.76, z, false);
+    const stripe = part(new THREE.TorusGeometry(0.47, 0.055, 4, 11, Math.PI), STRIPE, 0, 0.76, z, false);
     stripe.rotation.y = Math.PI / 2;
     stripe.rotation.z = Math.PI / 2;
     body.add(stripe);
   }
   for (const [lx, lz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
-    body.add(part(new THREE.CylinderGeometry(0.11, 0.13, 0.5, 10), PALETTE.crumbs, lx * 0.28, 0.25, lz * 0.58));
-    body.add(part(ellipsoid(0.13, 0.07, 0.16, 10), PALETTE.paper, lx * 0.28, 0.04, lz * 0.58 + 0.04, false));
+    body.add(part(new THREE.CylinderGeometry(0.11, 0.13, 0.5, 7), PALETTE.crumbs, lx * 0.28, 0.25, lz * 0.58));
+    body.add(part(ellipsoid(0.13, 0.07, 0.16, 6), PALETTE.paper, lx * 0.28, 0.04, lz * 0.58 + 0.04, false));
   }
 
   const head = new THREE.Group();
   head.position.set(0, 1.0, 0.95);
   head.add(part(ellipsoid(0.42, 0.37, 0.38), PALETTE.crumbs, 0, 0, 0));
   head.add(part(ellipsoid(0.2, 0.13, 0.12), PALETTE.paper, 0, -0.1, 0.32, false)); // muzzle
-  head.add(part(ellipsoid(0.05, 0.035, 0.03, 10), PALETTE.jam, 0, -0.03, 0.42, false)); // nose
+  head.add(part(ellipsoid(0.05, 0.035, 0.03, 6), PALETTE.jam, 0, -0.03, 0.42, false)); // nose
   const eyes: THREE.Mesh[] = [];
   for (const sx of [-1, 1]) {
     const ear = part(new THREE.ConeGeometry(0.13, 0.26, 4), PALETTE.crumbs, sx * 0.22, 0.36, -0.02);
     ear.rotation.set(0, Math.PI / 4, -sx * 0.25);
     head.add(ear);
     // Smug, half-closed eyes.
-    const eye = part(ellipsoid(0.08, 0.025, 0.03, 12), PALETTE.ink, sx * 0.15, 0.07, 0.34, false);
+    const eye = part(ellipsoid(0.08, 0.025, 0.03, 7), PALETTE.ink, sx * 0.15, 0.07, 0.34, false);
     eye.rotation.z = sx * 0.15;
     head.add(eye);
     eyes.push(eye);
   }
   // Collar and bell.
-  const collar = part(new THREE.TorusGeometry(0.3, 0.05, 8, 24), PALETTE.jam, 0, -0.27, -0.12);
+  const collar = part(new THREE.TorusGeometry(0.3, 0.055, 5, 12), PALETTE.jam, 0, -0.27, -0.12);
   collar.rotation.x = Math.PI / 2 - 0.3;
   head.add(collar);
-  head.add(part(ellipsoid(0.07, 0.07, 0.07, 12), PALETTE.gold, 0, -0.36, 0.14));
+  head.add(part(ellipsoid(0.07, 0.07, 0.07, 7), PALETTE.gold, 0, -0.36, 0.14));
   body.add(head);
 
   // Tail: a chain of spheres curving up from the back.
@@ -80,7 +81,7 @@ function buildCat(): { root: THREE.Group; body: THREE.Group; head: THREE.Group; 
   for (let i = 0; i < 7; i++) {
     const a = i * 0.22;
     const r = 0.11 - i * 0.008;
-    tail.add(part(ellipsoid(r, r, r, 10), i === 6 ? STRIPE : PALETTE.crumbs, 0, Math.sin(a) * 0.55, -Math.cos(a) * 0.12 * i, i > 4));
+    tail.add(part(ellipsoid(r, r, r, 6), i === 6 ? STRIPE : PALETTE.crumbs, 0, Math.sin(a) * 0.55, -Math.cos(a) * 0.12 * i, i > 4));
   }
   body.add(tail);
 

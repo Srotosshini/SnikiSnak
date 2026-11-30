@@ -40,14 +40,15 @@ function contact(w: number, d: number, strength = 1): THREE.Mesh {
   return m;
 }
 
-function ellipsoid(rx: number, ry: number, rz: number, seg = 20): THREE.BufferGeometry {
-  return new THREE.SphereGeometry(1, seg, Math.round(seg * 0.7)).scale(rx, ry, rz);
+/** Low-poly on purpose: few segments, so flat shading shows the facets. */
+function ellipsoid(rx: number, ry: number, rz: number, seg = 8): THREE.BufferGeometry {
+  return new THREE.SphereGeometry(1, seg, Math.max(4, Math.round(seg * 0.7))).scale(rx, ry, rz);
 }
 
-/** A slumped burlap sack lying on its side. */
+/** A slumped burlap sack lying on its side, with a red printed band. */
 function sack(len: number, rand: () => number): THREE.Group {
   const g = new THREE.Group();
-  const body = mesh(new RoundedBoxGeometry(len, 0.38, 0.56, 4, 0.17), burlapMaterial());
+  const body = mesh(new RoundedBoxGeometry(len, 0.38, 0.56, 2, 0.14), burlapMaterial());
   // Slump: squash the top a little and bulge the sides.
   const pos = body.geometry.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i++) {
@@ -58,9 +59,10 @@ function sack(len: number, rand: () => number): THREE.Group {
   }
   body.geometry.computeVertexNormals();
   body.position.y = 0.19;
-  const tie = mesh(new THREE.ConeGeometry(0.12, 0.22, 10), burlapMaterial(), len / 2 + 0.06, 0.2, 0);
+  const tie = mesh(new THREE.ConeGeometry(0.12, 0.22, 6), burlapMaterial(), len / 2 + 0.06, 0.2, 0);
   tie.rotation.z = -Math.PI / 2;
-  g.add(body, tie);
+  const band = mesh(new RoundedBoxGeometry(0.1, 0.36, 0.6, 1, 0.08), plainMaterial(0xc4504a), len * 0.12, 0.18, 0);
+  g.add(body, tie, band);
   g.rotation.y = (rand() - 0.5) * 0.25;
   return g;
 }
@@ -68,8 +70,8 @@ function sack(len: number, rand: () => number): THREE.Group {
 function boot(color: number): THREE.Group {
   const g = new THREE.Group();
   const mat = rubberMaterial(color);
-  g.add(mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.42, 14), mat, 0, 0.21, 0));
-  const foot = mesh(new RoundedBoxGeometry(0.2, 0.1, 0.32, 3, 0.04), mat, 0, 0.05, 0.08);
+  g.add(mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.42, 8), mat, 0, 0.21, 0));
+  const foot = mesh(new RoundedBoxGeometry(0.2, 0.1, 0.32, 1, 0.04), mat, 0, 0.05, 0.08);
   g.add(foot);
   return g;
 }
@@ -81,14 +83,14 @@ function loaf(len: number): THREE.Mesh {
 }
 
 function baguette(len: number): THREE.Mesh {
-  return mesh(new THREE.CapsuleGeometry(0.045, len, 4, 10), breadMaterial());
+  return mesh(new THREE.CapsuleGeometry(0.045, len, 2, 6), breadMaterial());
 }
 
 /** A table or bench top on four legs, with a cross bar at the back only. */
 function tableFrame(r: Rect, top: number, wood: THREE.Material, thick = 0.09): THREE.Group {
   const g = new THREE.Group();
-  g.add(mesh(new RoundedBoxGeometry(r.w - 0.04, thick, r.h - 0.04, 3, 0.03), wood, 0, top, 0));
-  const legGeo = new THREE.CylinderGeometry(0.045, 0.035, top, 10);
+  g.add(mesh(new RoundedBoxGeometry(r.w - 0.04, thick, r.h - 0.04, 1, 0.03), wood, 0, top, 0));
+  const legGeo = new THREE.CylinderGeometry(0.05, 0.04, top, 6);
   const lx = r.w / 2 - 0.13, lz = r.h / 2 - 0.13;
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(mesh(legGeo, wood, sx * lx, top / 2, sz * lz));
   // Back stretcher only, so the open front clearly says "crawl under here".
@@ -111,7 +113,7 @@ const BUILDERS: Record<string, Builder> = {
     const b2 = boot(0x3d4a3a); b2.position.set(0.12, 0.6, 0.1); b2.rotation.set(0, -0.2, 1.3);
     g.add(b1, b2);
     // Spilt flour.
-    const dust = new THREE.Mesh(new THREE.CircleGeometry(r.w * 0.4, 24), new THREE.MeshBasicMaterial({ color: 0xf6f0e4, transparent: true, opacity: 0.16, depthWrite: false }));
+    const dust = new THREE.Mesh(new THREE.CircleGeometry(r.w * 0.4, 12), new THREE.MeshBasicMaterial({ color: 0xf6f0e4, transparent: true, opacity: 0.16, depthWrite: false }));
     dust.rotation.x = -Math.PI / 2;
     dust.position.set(0.35, 0.006, 0.45);
     g.add(contact(r.w * 1.15, r.h * 1.15), dust);
@@ -121,7 +123,7 @@ const BUILDERS: Record<string, Builder> = {
   /** Level 1 "shoe_bench" (hide spot): the baker's bench with bread on top. */
   shoe_bench: (r) => {
     const g = tableFrame(r, HIDE_TOP, woodMaterial("oak"), 0.11);
-    const board = mesh(new RoundedBoxGeometry(r.w * 0.45, 0.04, r.h * 0.6, 2, 0.015), woodMaterial("pine"), -r.w * 0.15, HIDE_TOP + 0.08, 0);
+    const board = mesh(new RoundedBoxGeometry(r.w * 0.45, 0.04, r.h * 0.6, 1, 0.015), woodMaterial("pine"), -r.w * 0.15, HIDE_TOP + 0.08, 0);
     g.add(board);
     for (let i = 0; i < 3; i++) {
       const l = loaf(0.45);
@@ -129,7 +131,7 @@ const BUILDERS: Record<string, Builder> = {
       l.rotation.y = 0.3 + i * 0.4;
       g.add(l);
     }
-    const pin = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.7, 12), woodMaterial("pine"), r.w * 0.22, HIDE_TOP + 0.11, 0);
+    const pin = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.7, 7), woodMaterial("pine"), r.w * 0.22, HIDE_TOP + 0.11, 0);
     pin.rotation.z = Math.PI / 2;
     pin.rotation.y = 0.5;
     g.add(pin);
@@ -140,8 +142,8 @@ const BUILDERS: Record<string, Builder> = {
   /** Level 1 "basket_side": one wicker side of Sir Crumbs's bed. */
   basket_side: (r) => {
     const g = new THREE.Group();
-    const wall = mesh(new RoundedBoxGeometry(r.w - 0.06, 0.5, r.h - 0.06, 4, 0.2), wickerMaterial(), 0, 0.25, 0);
-    const rim = mesh(new THREE.TorusGeometry(0.38, 0.06, 8, 24), wickerMaterial(), 0, 0.5, 0);
+    const wall = mesh(new RoundedBoxGeometry(r.w - 0.06, 0.5, r.h - 0.06, 2, 0.2), wickerMaterial(), 0, 0.25, 0);
+    const rim = mesh(new THREE.TorusGeometry(0.38, 0.07, 5, 12), wickerMaterial(), 0, 0.5, 0);
     rim.rotation.x = Math.PI / 2;
     g.add(wall, rim, contact(r.w * 1.2, r.h * 1.2));
     return g;
@@ -177,11 +179,11 @@ const BUILDERS: Record<string, Builder> = {
     const g = tableFrame(r, HIDE_TOP, woodMaterial("walnut"));
     const runner = mesh(new THREE.BoxGeometry(r.w * 0.9, 0.012, r.h * 0.35), ginghamMaterial(), 0, HIDE_TOP + 0.05, 0);
     g.add(runner);
-    const basket = mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.18, 18, 1, true), wickerMaterial(), 0, HIDE_TOP + 0.14, 0);
+    const basket = mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.18, 9, 1, true), wickerMaterial(), 0, HIDE_TOP + 0.14, 0);
     g.add(basket);
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
-      g.add(mesh(ellipsoid(0.1, 0.08, 0.1, 12), breadMaterial(), Math.cos(a) * 0.15, HIDE_TOP + 0.22, Math.sin(a) * 0.15));
+      g.add(mesh(ellipsoid(0.1, 0.08, 0.1, 7), breadMaterial(), Math.cos(a) * 0.15, HIDE_TOP + 0.22, Math.sin(a) * 0.15));
     }
     g.add(contact(r.w * 1.05, r.h * 1.05));
     return g;
@@ -193,10 +195,10 @@ const BUILDERS: Record<string, Builder> = {
     const profile = [
       [0.0, 0], [0.24, 0], [0.26, 0.04], [0.26, 0.5], [0.2, 0.62], [0.12, 0.7], [0.12, 0.8], [0.15, 0.82], [0.15, 0.86], [0, 0.86],
     ].map(([x, y]) => new THREE.Vector2(x, y));
-    const geo = new THREE.LatheGeometry(profile, 24);
+    const geo = new THREE.LatheGeometry(profile, 10);
     for (const sx of [-1, 1]) {
       const churn = mesh(geo, metalMaterial(), sx * r.w * 0.24, 0, 0);
-      const handle = mesh(new THREE.TorusGeometry(0.1, 0.018, 6, 14, Math.PI), metalMaterial(), sx * r.w * 0.24, 0.62, 0);
+      const handle = mesh(new THREE.TorusGeometry(0.1, 0.02, 4, 8, Math.PI), metalMaterial(), sx * r.w * 0.24, 0.62, 0);
       g.add(churn, handle);
     }
     g.add(contact(r.w * 1.1, r.h * 1.3));
@@ -208,7 +210,7 @@ const BUILDERS: Record<string, Builder> = {
 const fallbackSolid: Builder = (r, rand) => {
   const g = new THREE.Group();
   const h = 0.8 + rand() * 0.5;
-  g.add(mesh(new RoundedBoxGeometry(r.w - 0.06, h, r.h - 0.06, 3, 0.04), woodMaterial(rand() < 0.5 ? "oak" : "walnut"), 0, h / 2, 0));
+  g.add(mesh(new RoundedBoxGeometry(r.w - 0.06, h, r.h - 0.06, 1, 0.04), woodMaterial(rand() < 0.5 ? "oak" : "walnut"), 0, h / 2, 0));
   g.add(mesh(new THREE.BoxGeometry(r.w - 0.02, 0.06, r.h - 0.02), woodMaterial("walnut"), 0, h - 0.03, 0));
   g.add(contact(r.w * 1.1, r.h * 1.1));
   return g;

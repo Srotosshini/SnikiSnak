@@ -11,7 +11,7 @@
 
 import {
   type Carry, type ClientMessages, type Grid, type HoldKey, type OpenSet, type Role,
-  type ServerMessages, TUNING, facingFor, inputToDirection, movePlayer, moveSpeed,
+  type ServerMessages, TUNING, cameraRelative, facingFor, inputToDirection, movePlayer, moveSpeed,
 } from "@snikisnak/shared";
 
 export interface OwnedCharacter {
@@ -47,6 +47,8 @@ export class LocalController {
   controlled: string;
   /** False during the intro and briefing: no moving yet. */
   enabled = true;
+  /** The third-person camera's yaw: W walks away from the camera. Null = the old fixed view (W is north). */
+  cameraYaw: number | null = null;
   private readonly keys = new Set<string>();
   private sendTimer = 0;
   private seq = 0;
@@ -149,9 +151,10 @@ export class LocalController {
   update(dt: number): void {
     const me = this.current;
     if (!me || me.frozen || !this.enabled) return;
-    const dir = inputToDirection(
+    const keys = inputToDirection(
       this.held(MOVE_KEYS.up), this.held(MOVE_KEYS.down), this.held(MOVE_KEYS.left), this.held(MOVE_KEYS.right),
     );
+    const dir = keys && this.cameraYaw !== null ? cameraRelative(keys, this.cameraYaw) : keys;
     const sneaking = this.held(MOVE_KEYS.sneak);
     // Kiwi moves at sneak speed while covering (holding Q).
     const covering = me.role === "kiwi" && me.holding.has("Q");

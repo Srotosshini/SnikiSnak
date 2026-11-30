@@ -1,5 +1,26 @@
 # Changelog
 
+## Third-person camera and low-poly look (2026-12-01)
+
+- **Third-person camera** while playing:
+  - It sits behind the character you control and follows them.
+  - Click the game to capture the mouse, then move the mouse to look around. Esc lets go. Holding the right mouse button and dragging also turns it. The wheel zooms in and out.
+  - WASD now moves relative to the camera: W walks away from it.
+  - The camera starts looking toward the way out.
+- **Walls never hide you.** With room to spare, the camera moves in to stay inside the room. Backed into a wall, it stays behind the wall and that wall is cut away (like a doll's house). In a corner, both walls are cut. Shelves and windows on a cut wall hide with it.
+- **The overview stays** for the intro and briefing. The ceiling and full south wall show only in the close view; the overview keeps the low cut-away wall.
+- **Low-poly "cute realism" art** in place of the painted textures:
+  - Flat-shaded, matte, solid colours.
+  - A floor of separate honey-coloured planks.
+  - Sage beadboard walls with a walnut rail and baseboard, cream plaster above.
+  - A beamed ceiling.
+  - Faceted characters, cat, furniture and props.
+  - Flour sacks get a red band.
+- Characters are drawn at 1.1× instead of 1.35×, so Pip fits under a hide-spot table.
+- Soft fog in the close view; no tilt-shift blur there.
+- Pings (1–4) go to the middle of the screen while the mouse is captured.
+- **Tests:** camera-relative movement (`cameraRelative` in `shared/src/rules/movement.ts`), 121 shared tests in all.
+
 ## Phase 5 — Story, sound and feel for the LAN Party (2026-11-24)
 
 - **Screens:**

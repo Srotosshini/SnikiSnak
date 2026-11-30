@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  StepTimer, TUNING, covered, facingFor, footstepNoise, inputToDirection, isMoveAllowed,
+  StepTimer, TUNING, cameraRelative, covered, facingFor, footstepNoise, inputToDirection, isMoveAllowed,
   maxSpeed, moveSpeed, squeakNoise,
 } from "../src/index.js";
 
@@ -49,6 +49,24 @@ describe("input", () => {
   it("facing 0 looks toward +Z", () => {
     expect(facingFor({ x: 0, z: 1 })).toBeCloseTo(0, 9);
     expect(facingFor({ x: 1, z: 0 })).toBeCloseTo(Math.PI / 2, 9);
+  });
+
+  it("camera-relative: W walks the way the camera looks, D to its right", () => {
+    const close = (a: { x: number; z: number }, b: { x: number; z: number }): void => {
+      expect(a.x).toBeCloseTo(b.x, 9);
+      expect(a.z).toBeCloseTo(b.z, 9);
+    };
+    const W = { x: 0, z: -1 }, D = { x: 1, z: 0 };
+    // Looking north (yaw PI) matches the old fixed camera.
+    close(cameraRelative(W, Math.PI), { x: 0, z: -1 });
+    close(cameraRelative(D, Math.PI), { x: 1, z: 0 });
+    // Looking east (+X): W goes east, D goes south (+Z).
+    close(cameraRelative(W, Math.PI / 2), { x: 1, z: 0 });
+    close(cameraRelative(D, Math.PI / 2), { x: 0, z: 1 });
+    // Walking forward faces the way the camera looks.
+    expect(facingFor(cameraRelative(W, 0.7))).toBeCloseTo(0.7, 9);
+    const diag = cameraRelative(inputToDirection(true, false, true, false)!, 2.1);
+    expect(Math.hypot(diag.x, diag.z)).toBeCloseTo(1, 9);
   });
 });
 

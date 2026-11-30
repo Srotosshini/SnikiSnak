@@ -50,6 +50,18 @@ export function inputToDirection(up: boolean, down: boolean, left: boolean, righ
   return { x: x / len, z: z / len };
 }
 
+/**
+ * Turn a keyboard direction from inputToDirection (W = -Z, D = +X) into a world
+ * direction for a third-person camera looking along `yaw` (same convention as
+ * facing: 0 looks toward +Z, PI looks toward -Z). W walks away from the camera,
+ * D walks to the camera's right. Unit length in, unit length out.
+ */
+export function cameraRelative(dir: Vec2, yaw: number): Vec2 {
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const ahead = -dir.z, right = dir.x;
+  return { x: fx * ahead - fz * right, z: fz * ahead + fx * right };
+}
+
 /** Facing angle for a direction: 0 faces +Z (toward the camera), PI/2 faces +X. */
 export function facingFor(dir: Vec2): number {
   return Math.atan2(dir.x, dir.z);

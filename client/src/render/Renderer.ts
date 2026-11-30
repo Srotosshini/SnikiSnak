@@ -3,7 +3,8 @@
 // Camera: perspective, 28° field of view, looking down at about 55° from the
 // south. It frames the whole room with a margin, and drifts gently toward the
 // local player: target = room centre blended 25% toward the player.
-// Screens like the rooftop can take the camera over with setManualCamera().
+// Screens like the rooftop, and the third-person camera during play, take the
+// camera over with setManualCamera().
 // Post-processing runs unless Low graphics is on (which also turns off shadows).
 
 import * as THREE from "three";
@@ -29,6 +30,10 @@ const DRIFT = 0.25;
 const FOLLOW_RATE = 3;
 const WALL_HEIGHT = 3;
 const MIN_ZOOM = 0.25;
+/** Fog for close-up views: starts this far from the camera, full at FOG_FAR (metres). */
+const FOG_NEAR = 7;
+const FOG_FAR = 24;
+const FOG_COLOR = 0x241a26;
 
 export class Renderer {
   readonly renderer: THREE.WebGLRenderer;
@@ -48,6 +53,8 @@ export class Renderer {
   private readonly post: Post;
   private lowGraphics = false;
   private manual: ((camera: THREE.PerspectiveCamera, dt: number) => void) | null = null;
+  /** Tilt-shift blur (pixels) while a manual camera runs. */
+  private manualTilt = 3;
   /** Frames per second, measured over the last half second. */
   fps = 60;
   private fpsFrames = 0;
@@ -115,12 +122,20 @@ export class Renderer {
   }
 
   /** Let a screen (the rooftop, the cutscene) move the camera itself; null gives it back. */
-  setManualCamera(fn: ((camera: THREE.PerspectiveCamera, dt: number) => void) | null): void {
+  setManualCamera(fn: ((camera: THREE.PerspectiveCamera, dt: number) => void) | null, opts: { tilt?: number } = {}): void {
     this.manual = fn;
+    this.manualTilt = opts.tilt ?? 3;
     if (!fn) {
       this.camera.fov = FOV;
       this.camera.updateProjectionMatrix();
     }
+  }
+
+  /** Soft fog for close-up views; off for the overview, where the camera is far away. */
+  setFog(on: boolean): void {
+    if (on === (this.scene.fog !== null)) return;
+    this.scene.fog = on ? new THREE.Fog(FOG_COLOR, FOG_NEAR, FOG_FAR) : null;
+    this.scene.background = new THREE.Color(on ? FOG_COLOR : PALETTE.midnight);
   }
 
   /** How many draw calls the last frame took (Section 16: keep under 300). */
@@ -205,7 +220,7 @@ export class Renderer {
       this.placeCamera();
     }
     // Less tilt-shift blur when looking straight down in the briefing.
-    this.post.setTiltStrength(this.manual ? 3 : this.targetPitch === PITCH ? 1.6 : 0.6);
+    this.post.setTiltStrength(this.manual ? this.manualTilt : this.targetPitch === PITCH ? 1.6 : 0.6);
     if (this.post.enabled) this.post.render(dt);
     else this.renderer.render(this.scene, this.camera);
   }
