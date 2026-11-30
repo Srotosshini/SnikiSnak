@@ -12,6 +12,11 @@
   - Sliders, dropdowns and scrollbars match the palette.
 - Tape strips stay only on the tutorial cards. The ink stamps and the shopping-list receipt keep their hand-made look.
 - Palette colours only, no gradients, no blur, no glass. Animations stop when the system asks for reduced motion.
+- **Character photos** instead of letter icons (`render/Portraits.ts`):
+  - Each character is photographed from their real 3D model when the game starts: Kiwi, Mochi, Pip, Queen Corvina and Sir Crumbs.
+  - Close-ups go in the round HUD icons and next to every intro line, and the Queen appears in the tin-can frame.
+  - Whole-body "instant photos" are taped to the lobby cards and the cutscene name cards.
+  - Each character has a backdrop colour that makes them stand out.
 - **The rooftop behind the start screen** (`game/RooftopSet.ts`) gets the same low-poly look as the rooms:
   - A weathered plank deck and a brick parapet.
   - A brick chimney with clay pots and a crooked TV aerial, plus potted bushes and a crate.

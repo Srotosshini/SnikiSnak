@@ -12,6 +12,7 @@ import { LEVELS, ROLES, type Role } from "@snikisnak/shared";
 import { line } from "../content/script";
 import { CHARACTERS } from "../content/characters";
 import { el } from "./dom";
+import { portraitImg } from "../render/Portraits";
 import type { GameAudio } from "../audio";
 
 export interface Prompt {
@@ -175,8 +176,9 @@ export class Hud {
         const sheet = CHARACTERS[m.role];
         const card = el("div", `card portrait-card${m.me ? " me" : ""}`, this.team);
         card.dataset.role = m.role;
-        const face = el("div", "portrait", card, sheet.name[0]);
-        face.style.background = sheet.color;
+        const face = el("div", "portrait", card);
+        face.dataset.shot = m.role;
+        face.appendChild(portraitImg(m.role, "face", sheet.name));
         const info = el("div", "portrait-info", card);
         el("div", "portrait-name", info, m.me ? `${m.name} (you)` : m.name);
         const tags = el("div", "portrait-tags", info);

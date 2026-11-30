@@ -17,7 +17,7 @@ function ellipsoid(rx: number, ry: number, rz: number, seg = 10): THREE.BufferGe
 }
 
 /** Queen Corvina: a black crow with a bottle-cap crown and a tiny red cape. */
-function buildCrow(): { root: THREE.Group; head: THREE.Group; crown: THREE.Object3D } {
+export function buildCrow(): { root: THREE.Group; head: THREE.Group; crown: THREE.Object3D } {
   const root = new THREE.Group();
   const body = toonMesh(ellipsoid(0.22, 0.26, 0.3), PALETTE.crow);
   body.position.y = 0.35;

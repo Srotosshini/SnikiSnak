@@ -7,6 +7,7 @@ import { LEVELS, ROLES, type Role } from "@snikisnak/shared";
 import type { HeistRoom, HeistView, PlayerView } from "../../net/Net";
 import { CHARACTERS } from "../../content/characters";
 import { type Screen, button, el } from "../dom";
+import { portraitImg } from "../../render/Portraits";
 import { LOCAL_PEER, type Voice, saveVoiceSettings } from "../../net/Voice";
 
 export class LobbyScreen implements Screen {
@@ -43,9 +44,11 @@ export class LobbyScreen implements Screen {
       const sheet = CHARACTERS[role];
       const card = el("div", "card character-card", row);
       card.dataset.role = role;
-      const portrait = el("div", "portrait", card);
-      portrait.style.background = sheet.color;
-      portrait.textContent = sheet.name[0];
+      // A little instant photo of the character, pinned to the card.
+      const photo = el("div", "photo", card);
+      const shot = el("div", "photo-shot", photo);
+      shot.dataset.shot = role;
+      shot.appendChild(portraitImg(role, "full", sheet.name));
       el("div", "char-name", card, sheet.name);
       el("div", "char-tag", card, sheet.tagline);
       const list = el("ul", "char-traits", card);

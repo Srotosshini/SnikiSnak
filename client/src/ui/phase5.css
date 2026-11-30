@@ -50,9 +50,6 @@ h1, h2, h3, .logo, .title-name, .result-title, .char-name, .briefing-title, .lev
   border-radius: 6px 6px 10px 10px; background: var(--plaster, #c9b8a6);
   background-image: repeating-linear-gradient(0deg, transparent 0 8px, rgba(43, 29, 22, 0.25) 8px 10px);
 }
-.can-crow { position: absolute; left: 13px; top: 12px; width: 30px; height: 34px; border-radius: 50% 50% 45% 45%; background: var(--ink); }
-.can-crow::before { content: ""; position: absolute; left: 6px; top: -7px; width: 18px; height: 8px; background: var(--gold); border: 2px solid var(--ink); border-radius: 2px; }
-.can-crow::after { content: ""; position: absolute; left: 22px; top: 12px; border-left: 14px solid #8a8f99; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
 
 /* Cutscene. */
 .cutscene { position: fixed; inset: 0; z-index: 10; pointer-events: none; }

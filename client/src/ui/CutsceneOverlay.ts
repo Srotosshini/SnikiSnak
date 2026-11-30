@@ -3,13 +3,14 @@
 // the list unrolling like a receipt, the title card, and "Hold Space to skip (n/3)".
 // The rooftop (game/Rooftop.ts) does the camera shots; the server keeps the clock.
 
-import { TUNING } from "@snikisnak/shared";
+import { type Role, TUNING } from "@snikisnak/shared";
 import { OPENING, type Beat } from "../content/cutscenes";
 import { SPEAKER_NAMES, line } from "../content/script";
 import type { Rooftop } from "../game/Rooftop";
 import type { GameAudio } from "../audio";
 import type { Speech } from "../audio/Blips";
 import { el } from "./dom";
+import { portraitImg } from "../render/Portraits";
 
 const LIST = [
   "THE ROYAL SHOPPING LIST",
@@ -107,10 +108,14 @@ export class CutsceneOverlay {
   private nameCards(): void {
     this.bubble.hidden = true;
     const row = el("div", "name-cards", this.stage);
-    const cards: Array<[string, string]> = [["KIWI", "Professional Worrier"], ["MOCHI", "Will Eat That"], ["PIP", "'Professional'"]];
-    cards.forEach(([name, tag], i) => {
-      const c = el("div", "card name-card boil", row);
-      el("div", "nc-name", c, name);
+    const cards: Array<[Role, string, string]> = [["kiwi", "KIWI", "Professional Worrier"], ["mochi", "MOCHI", "Will Eat That"], ["pip", "PIP", "'Professional'"]];
+    cards.forEach(([role, name, tag], i) => {
+      const c = el("div", "card name-card", row);
+      const photo = el("div", "photo", c);
+      const shot = el("div", "photo-shot", photo);
+      shot.dataset.shot = role;
+      shot.appendChild(portraitImg(role, "full", name));
+      el("div", "nc-name boil", c, name);
       el("div", "nc-tag", c, tag);
       c.style.animationDelay = `${i * 1.6}s`;
       window.setTimeout(() => this.sound.sfx.play("stamp", undefined, 0.6, "ui"), i * 1600 + 200);

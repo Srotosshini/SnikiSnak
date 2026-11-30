@@ -9,6 +9,7 @@
 import { type LevelDef, TUNING } from "@snikisnak/shared";
 import { SPEAKER_NAMES, hasLine, line } from "../content/script";
 import { el } from "./dom";
+import { portraitImg } from "../render/Portraits";
 import type { GameAudio } from "../audio";
 import type { Speech } from "../audio/Blips";
 
@@ -64,12 +65,15 @@ export class FlowOverlay {
     el("div", "title-item", title, this.level.listItem ? `"${this.level.listItem.name}"` : "\"Get in. Don't get eaten.\"");
     const phone = el("div", "tin-can", this.body);
     const portrait = el("div", "can-portrait", phone);
-    el("div", "can-crow", portrait);
+    portrait.dataset.shot = "crow";
+    portrait.appendChild(portraitImg("crow", "face", "Queen Corvina"));
     for (const id of this.level.intro) {
       if (!hasLine(id)) continue;
       const l = line(id);
       const row = el("p", `phone-line who-${l.who}`, phone);
       row.dataset.id = id;
+      const face = row.appendChild(portraitImg(l.who, "face", "", "line-face"));
+      face.dataset.shot = l.who;
       el("strong", "", row, `${SPEAKER_NAMES[l.who]}: `);
       el("span", "phone-text", row, l.emote ? `(${l.emote}) ${l.text}` : l.text);
       row.hidden = true;

@@ -34,7 +34,7 @@ function part(geo: THREE.BufferGeometry, color: number, x: number, y: number, z:
 }
 
 /** Build the cat facing +Z: about 2.2 long and 1.2 tall at the shoulder. */
-function buildCat(): { root: THREE.Group; body: THREE.Group; head: THREE.Group; tail: THREE.Group; eyes: THREE.Mesh[] } {
+export function buildCat(): { root: THREE.Group; body: THREE.Group; head: THREE.Group; tail: THREE.Group; eyes: THREE.Mesh[] } {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);

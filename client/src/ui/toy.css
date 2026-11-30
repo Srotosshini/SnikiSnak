@@ -262,3 +262,39 @@
 .settings-card, .menu-card, .screen { scrollbar-color: var(--ink) var(--tape); scrollbar-width: thin; }
 /* The dev-mode hint sits under the prompt instead of behind it. */
 .dev-card { bottom: 3px; font-size: 10px; padding: 0 10px 2px; border-width: 2px; box-shadow: 0 2px 0 var(--ink); }
+
+/* ---------- Character photos (render/Portraits.ts) ---------- */
+/* A backdrop per character that makes them stand out (mixes of palette colours). */
+[data-shot="kiwi"] { background: color-mix(in srgb, var(--cheese) 38%, var(--paper)); }
+[data-shot="mochi"] { background: color-mix(in srgb, var(--blueberry) 32%, var(--paper)); }
+[data-shot="pip"] { background: color-mix(in srgb, var(--crumbs) 32%, var(--paper)); }
+[data-shot="crow"] { background: color-mix(in srgb, #9db4ff 55%, var(--paper)); }
+[data-shot="crumbs"] { background: color-mix(in srgb, var(--leaf) 32%, var(--paper)); }
+
+.portrait { overflow: hidden; padding: 0; }
+.portrait .portrait-img, .can-portrait .portrait-img, .photo-shot .portrait-img {
+  display: block; width: 100%; height: 100%; object-fit: cover; user-select: none;
+}
+
+/* An instant photo pinned to a card: paper frame, thick bottom edge, a little tilt. */
+.photo {
+  width: 132px; margin: 2px auto 8px; padding: 7px 7px 18px; background: var(--paper);
+  border: 2.5px solid var(--ink); border-radius: 6px; box-shadow: 0 4px 0 var(--ink);
+  transform: rotate(-3deg); position: relative;
+}
+.photo::before {
+  content: ""; position: absolute; top: -9px; left: 50%; width: 46px; height: 16px; margin-left: -23px;
+  background: var(--tape); border: 2px solid rgba(43, 29, 22, 0.25); border-radius: 3px; transform: rotate(3deg);
+}
+.photo-shot { width: 100%; aspect-ratio: 1; border: 2px solid var(--ink); border-radius: 3px; overflow: hidden; }
+.character-card:nth-child(2) .photo { transform: rotate(2deg); }
+.character-card:nth-child(3) .photo { transform: rotate(-1deg); }
+.character-card:hover .photo { transform: rotate(0deg) scale(1.05); transition: transform 0.16s var(--pop); }
+
+.name-card .photo { width: 150px; }
+
+.can-portrait { overflow: hidden; background-image: none; }
+.line-face {
+  width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid var(--ink); vertical-align: middle;
+  margin: -4px 6px 0 0; box-shadow: 0 2px 0 var(--ink); object-fit: cover;
+}
