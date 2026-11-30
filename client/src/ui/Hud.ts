@@ -153,7 +153,13 @@ export class Hud {
   setPrompt(p: Prompt | null): void {
     this.prompt.hidden = !p;
     if (!p) return;
-    this.promptText.textContent = p.text;
+    // "Hold E — Pick the lock": the key is drawn as a little keycap.
+    const m = /^(.*?)\b([A-Z])( — .*)$/.exec(p.text);
+    if (m) {
+      this.promptText.replaceChildren(m[1], el("span", "keycap", undefined, m[2]), m[3].replace(/^ — /, ""));
+    } else {
+      this.promptText.textContent = p.text;
+    }
     this.prompt.classList.toggle("disabled", !!p.disabled);
     this.promptBar.hidden = p.progress === undefined;
     if (p.progress !== undefined) this.promptFill.style.width = `${Math.round(p.progress * 100)}%`;

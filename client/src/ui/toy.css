@@ -1,0 +1,264 @@
+/* The "indie 3D" theme (PLAN.md pillar 5): chunky toy-box UI over the paper
+   basics in ui.css / screens.css / phase5.css. Those files keep the layout;
+   this one gives everything its look, so it's loaded last.
+
+   - Slabs: panels are thick, rounded, with an ink outline and a solid ink
+     "extrusion" under them (a hard shadow with no blur), plus a darker band
+     along the bottom of the face, so they read like chunky plastic toys.
+   - Buttons are keycaps: they lift on hover and press down when clicked.
+   - Titles are extruded letters: a fat ink outline and stacked ink shadows.
+   Palette colours only (and see-through versions of them). No gradients, no
+   blur, no glass, no emoji. */
+
+:root {
+  --edge: 3px solid var(--ink);
+  --radius: 16px;
+  --depth: 6px;
+  --face-shade: inset 0 -6px 0 rgba(43, 29, 22, 0.13);
+  --face-shine: inset 0 3px 0 rgba(243, 231, 207, 0.55);
+  --slab: var(--face-shade), 0 var(--depth) 0 var(--ink);
+  --pop: cubic-bezier(0.3, 1.7, 0.5, 1);
+  --pip: #8a8f99;
+  --mochi: #f2d1a0;
+  --blueberry: #4a6fd1;
+  --plaster: #c9b8a6;
+  --wood: #8a5a3b;
+}
+
+/* ---------- Slabs ---------- */
+.card {
+  border: var(--edge);
+  border-radius: var(--radius);
+  box-shadow: var(--slab);
+  padding: 12px 18px 16px;
+}
+/* The tape strips stay only on tutorial cards (the one hand-made touch on screen). */
+.card::before { display: none; }
+.tutorial-card::before {
+  display: block; top: -11px; width: 58px; margin-left: -29px; height: 20px; border-radius: 3px;
+  background: var(--tape); opacity: 0.95; border: 2px solid rgba(43, 29, 22, 0.25);
+}
+
+/* ---------- Extruded titles ---------- */
+.logo, .title-name, .result-title, .begin-text, .title-big, .nc-name {
+  color: var(--cheese);
+  -webkit-text-stroke: 7px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 var(--ink), 0 4px 0 var(--ink), 0 6px 0 var(--ink), 0 8px 0 var(--ink);
+  letter-spacing: 1.5px;
+}
+.title-name, .result-title { -webkit-text-stroke-width: 5px; text-shadow: 0 2px 0 var(--ink), 0 4px 0 var(--ink), 0 5px 0 var(--ink); }
+.begin-text { color: var(--paper); }
+.nc-name { color: var(--paper); }
+.settings-card h2, .menu-card h2, .ticket h2, .briefing-title, .char-name, .level-name, .cut-who {
+  color: var(--ink);
+}
+
+/* ---------- Keycap buttons ---------- */
+.paper-button {
+  font-family: var(--font-body); font-weight: 800; font-size: 17px; letter-spacing: 0.3px;
+  background: var(--cheese); color: var(--ink);
+  border: var(--edge); border-radius: 14px;
+  padding: 7px 22px 10px;
+  box-shadow: inset 0 -5px 0 rgba(43, 29, 22, 0.18), var(--face-shine), 0 5px 0 var(--ink);
+  transform: translateY(0);
+  transition: transform 0.14s var(--pop), box-shadow 0.14s var(--pop), background-color 0.1s;
+}
+.paper-button:hover {
+  filter: none;
+  transform: translateY(-2px) rotate(-1deg) scale(1.04);
+  box-shadow: inset 0 -5px 0 rgba(43, 29, 22, 0.18), var(--face-shine), 0 7px 0 var(--ink);
+}
+.paper-button:active {
+  transform: translateY(4px) scale(0.98);
+  box-shadow: inset 0 -2px 0 rgba(43, 29, 22, 0.18), var(--face-shine), 0 1px 0 var(--ink);
+}
+.paper-button:focus-visible { outline: 4px solid var(--blueberry); outline-offset: 3px; }
+.paper-button.primary { background: var(--leaf); }
+.paper-button.small { font-size: 12px; padding: 2px 10px 5px; border-width: 2.5px; border-radius: 10px; box-shadow: inset 0 -3px 0 rgba(43, 29, 22, 0.18), 0 3px 0 var(--ink); }
+.paper-button.small:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.paper-button:disabled, .go-stamp:disabled {
+  opacity: 0.45; cursor: not-allowed; transform: translateY(4px); box-shadow: 0 1px 0 var(--ink);
+}
+.go-stamp {
+  font-size: 30px; padding: 6px 30px 12px; background: var(--jam); color: var(--paper); border-color: var(--ink);
+  transform: rotate(-3deg); filter: none;
+  -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill;
+}
+.go-stamp:hover:not(:disabled) { transform: translateY(-3px) rotate(-4deg) scale(1.06); }
+
+/* Keycaps for keys shown on screen. */
+.keycap, .ability-key, .controls td.key span {
+  display: inline-block; min-width: 1.8em; text-align: center;
+  font-family: var(--font-body); font-weight: 800;
+  background: var(--paper); color: var(--ink);
+  border: 2.5px solid var(--ink); border-radius: 8px;
+  padding: 0 7px 2px;
+  box-shadow: inset 0 -3px 0 rgba(43, 29, 22, 0.15), 0 3px 0 var(--ink);
+}
+
+/* Form bits. */
+.tag-input, .code-box, .host-area select, .level-select { font-family: var(--font-body); }
+.host-area select, .level-select {
+  font-weight: 700; border: 2.5px solid var(--ink); border-radius: 10px; padding: 5px 8px; background: var(--paper);
+  box-shadow: 0 3px 0 var(--ink); cursor: pointer;
+}
+.code-box {
+  border: var(--edge); border-radius: 12px; background: var(--paper);
+  box-shadow: inset 0 -5px 0 rgba(43, 29, 22, 0.12), 0 5px 0 var(--ink);
+  transition: transform 0.12s var(--pop);
+}
+.code-box:focus { outline: none; transform: translateY(-3px); background: var(--cheese); }
+
+/* Pencil sliders become chunky toy sliders. */
+.pencil-slider { -webkit-appearance: none; appearance: none; height: 14px; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 999px; }
+.pencil-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: var(--cheese);
+  border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); cursor: pointer;
+}
+.pencil-slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--cheese); border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); }
+.check-row input, .ready-check input { accent-color: var(--leaf); width: 18px; height: 18px; vertical-align: -3px; }
+
+/* ---------- Meters (cat alert, mic, hold progress) ---------- */
+.meter-bar, .prompt-bar, .mic-meter, .portrait-card .meter-bar {
+  height: 12px; border: 2.5px solid var(--ink); border-radius: 999px; background: var(--paper); overflow: hidden;
+}
+.meter-fill, .prompt-fill, .mic-meter .meter-fill { box-shadow: inset 0 3px 0 rgba(243, 231, 207, 0.5); border-right: 2.5px solid var(--ink); }
+.portrait-card .meter-fill { background: var(--tape); }
+
+/* ---------- HUD ---------- */
+.hud-label { padding: 8px 14px 12px; border-radius: 14px; background: var(--paper); }
+.hud-label .level-name { font-size: 20px; line-height: 1.1; }
+.hud-label .level-item {
+  display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 700; background: var(--gold);
+  border: 2px solid var(--ink); border-radius: 999px; padding: 0 8px 1px;
+}
+.hud-label.done .level-item { background: var(--leaf); }
+
+.hud-cat { border-radius: 999px; padding: 4px 18px 8px 8px; gap: 10px; }
+.hud-cat .cat-face { width: 58px; height: 46px; filter: drop-shadow(0 3px 0 var(--ink)); }
+.cat-text { font-weight: 800; font-size: 15px; }
+.hud-cat:has(.cat-face[data-mood="suspicious"]) { background: var(--cheese); animation: bob 0.6s ease-in-out infinite alternate; }
+.hud-cat:has(.cat-face[data-mood="angry"]) { background: var(--jam); color: var(--paper); animation: shake 0.18s linear infinite; }
+@keyframes bob { from { margin-top: 0; } to { margin-top: 4px; } }
+@keyframes shake { 0%, 100% { margin-left: 0; } 25% { margin-left: -3px; } 75% { margin-left: 3px; } }
+
+.hud-team { gap: 10px; }
+.portrait-card { border-radius: 999px 18px 18px 999px; padding: 4px 14px 7px 4px; gap: 10px; }
+.portrait-card.me { padding: 5px 16px 9px 5px; background: var(--paper); }
+.portrait {
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 -4px 0 rgba(43, 29, 22, 0.18), inset 0 3px 0 rgba(243, 231, 207, 0.45);
+  font-family: var(--font-head); font-weight: 400; color: var(--ink);
+}
+.portrait-card .portrait { width: 34px; height: 34px; font-size: 19px; }
+.portrait-card.me .portrait { width: 48px; height: 48px; font-size: 26px; }
+.portrait-name { font-weight: 800; }
+.tag { font-weight: 700; border: 2px solid var(--ink); border-radius: 999px; padding: 0 7px 1px; box-shadow: 0 2px 0 var(--ink); margin-bottom: 2px; }
+.tag-jarred { background: var(--jam); color: var(--paper); }
+
+.hud-abilities { gap: 12px; }
+.ability-card { border-radius: 14px; padding: 8px 12px 12px; min-width: 84px; gap: 4px; }
+.ability-card:nth-child(2) { transform: rotate(-1.5deg); }
+.ability-key { font-size: 20px; }
+.ability-name { font-weight: 700; font-size: 12px; }
+
+.hud-prompt { border-radius: 999px; padding: 8px 24px 13px; font-weight: 800; display: flex; flex-direction: column; align-items: center; }
+.hud-prompt .prompt-text { display: inline-flex; align-items: center; gap: 10px; }
+.hud-prompt .keycap { font-size: 18px; }
+.hud-prompt .prompt-bar { align-self: stretch; margin-top: 7px; }
+.hud-prompt.disabled { background: var(--plaster); }
+
+.hud-toast {
+  border-radius: 999px; padding: 6px 18px 10px; font-weight: 800; background: var(--cheese);
+  animation: pop-in 0.35s var(--pop);
+}
+@keyframes pop-in { from { transform: scale(0.4) rotate(-6deg); opacity: 0; } to { transform: rotate(1deg); opacity: 1; } }
+
+.hud-voice { border-radius: 999px; padding: 3px 12px 6px; font-weight: 700; }
+
+.hud-result { border-radius: 22px; padding: 22px 30px 26px; --depth: 9px; animation: drop-in 0.45s var(--pop); }
+@keyframes drop-in { from { margin-top: -60px; opacity: 0; } to { margin-top: 0; opacity: 1; } }
+.hud-result .star { filter: drop-shadow(0 3px 0 var(--ink)); }
+.hud-result .star polygon { stroke-width: 2; }
+.hud-result .star:not(.filled) polygon { fill: var(--paper); }
+.receipt { border-radius: 6px; box-shadow: 0 4px 0 var(--ink); }
+
+/* ---------- Bubbles ---------- */
+.bubble { border: 3px solid var(--ink); border-radius: 16px; padding: 4px 12px 7px; box-shadow: 0 4px 0 var(--ink); font-weight: 600; }
+.bubble::after { border-right-width: 3px; border-bottom-width: 3px; bottom: -10px; }
+.bubble.thought { border-radius: 999px; padding: 8px 18px 10px; }
+.bubble.thought::after { border-width: 3px; box-shadow: 0 3px 0 var(--ink); }
+.bubble-who { font-weight: 800; }
+
+/* ---------- Screens ---------- */
+.begin-note { padding: 30px 50px 36px; border-radius: 24px; animation: float 2.4s ease-in-out infinite alternate; }
+.begin-note:hover { transform: rotate(-1deg) scale(1.05); }
+.begin-text { font-size: 52px; }
+@keyframes float { from { margin-top: 0; } to { margin-top: -10px; } }
+
+.start-card { border-radius: 26px; padding: 22px 30px 30px; --depth: 9px; }
+.start-card .logo { font-size: 76px; line-height: 1.05; margin-bottom: 4px; }
+.start-card .subtitle { font-weight: 700; font-style: normal; }
+.luggage-tag {
+  background: var(--tape); border: var(--edge); border-radius: 10px 30px 30px 10px;
+  box-shadow: inset 0 -5px 0 rgba(43, 29, 22, 0.12), 0 5px 0 var(--ink);
+}
+.error-card { background: var(--jam); color: var(--paper); border: var(--edge); border-radius: 12px; padding: 6px 12px 9px; box-shadow: 0 4px 0 var(--ink); }
+
+.ticket { border-style: solid; border-radius: 20px; }
+
+.sticky { background: var(--cheese); border-radius: 8px 8px 22px 8px; }
+.sticky-code { -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; color: var(--paper); text-shadow: 0 3px 0 var(--ink); }
+.character-card { border-radius: 20px; transition: transform 0.16s var(--pop), box-shadow 0.16s var(--pop); }
+.character-card:hover { transform: translateY(-5px) rotate(-1deg); box-shadow: var(--face-shade), 0 11px 0 var(--ink); }
+.character-card.mine { outline: 5px solid var(--leaf); outline-offset: 4px; }
+.character-card .portrait { width: 72px; height: 72px; font-size: 38px; }
+.character-card[data-role="kiwi"] { background: color-mix(in srgb, var(--leaf) 22%, var(--paper)); }
+.character-card[data-role="mochi"] { background: color-mix(in srgb, var(--mochi) 45%, var(--paper)); }
+.character-card[data-role="pip"] { background: color-mix(in srgb, var(--pip) 22%, var(--paper)); }
+.claimed-by { border-top-style: solid; }
+.lobby-controls { border-radius: 22px; }
+.ready-check { font-weight: 800; }
+
+.modal { background: rgba(29, 35, 64, 0.6); }
+.settings-card, .menu-card { border-radius: 22px; padding: 18px 26px 24px; }
+.controls td { border-bottom: 2px dotted rgba(43, 29, 22, 0.35); padding: 5px 4px; }
+.controls-details summary { font-weight: 800; }
+
+.tutorial-card { border-radius: 14px; background: var(--paper); animation: card-pop 0.4s var(--pop); }
+.tc-text { font-weight: 800; }
+@keyframes card-pop { from { transform: translateY(-40px) rotate(-8deg) scale(0.7); opacity: 0; } to { transform: rotate(-2deg); opacity: 1; } }
+
+.flow-panel { border-radius: 22px; }
+.title-level {
+  display: inline-block; font-weight: 800; background: var(--ink); color: var(--paper); border-radius: 999px; padding: 1px 12px 3px;
+}
+.title-name { font-size: 42px; line-height: 1.1; margin: 6px 0 2px; }
+.tin-can { border-top: 3px dotted rgba(43, 29, 22, 0.4); }
+.can-portrait { border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); background-image: none; background: var(--plaster); }
+.kitchen-timer {
+  color: var(--jam); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill;
+  text-shadow: 0 2px 0 var(--ink), 0 4px 0 var(--ink); font-size: 46px; line-height: 1.1;
+}
+
+.letterbox { border-width: 3px; }
+.cut-bubble { border-radius: 18px; }
+.name-card { border-radius: 18px; }
+.cut-skip { font-weight: 800; }
+
+.dev-card, .dev-panel { border-radius: 10px; box-shadow: 0 3px 0 var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .begin-note, .hud-cat, .hud-toast, .tutorial-card, .hud-result, .character-card { animation: none !important; transition: none !important; }
+}
+
+/* Small fixes found in the screenshots. */
+.flow-overlay.briefing { padding-top: 104px; }
+.settings-card select, .menu-card select {
+  font-family: var(--font-body); font-weight: 700; border: 2.5px solid var(--ink); border-radius: 10px;
+  padding: 4px 8px; background: var(--paper); color: var(--ink); box-shadow: 0 3px 0 var(--ink); cursor: pointer;
+}
+.settings-card, .menu-card, .screen { scrollbar-color: var(--ink) var(--tape); scrollbar-width: thin; }
+/* The dev-mode hint sits under the prompt instead of behind it. */
+.dev-card { bottom: 3px; font-size: 10px; padding: 0 10px 2px; border-width: 2px; box-shadow: 0 2px 0 var(--ink); }

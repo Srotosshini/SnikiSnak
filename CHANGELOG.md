@@ -1,5 +1,18 @@
 # Changelog
 
+## Indie 3D UI (2026-12-01)
+
+- **New look for every screen and the HUD** (`client/src/ui/toy.css`, loaded after the older stylesheets, which still handle layout):
+  - Chunky rounded panels with a thick ink outline and a solid ink "extrusion" underneath, like plastic toys.
+  - Buttons are keycaps: they lift on hover and press down when clicked. Green for the main action, yellow for others, red for GO.
+  - Extruded titles: the logo, level names, results and the kitchen timer.
+  - Pill-shaped meters, chips and toasts. Toasts and tutorial cards pop in with a bounce.
+  - The cat meter turns yellow and bobs when Sir Crumbs is suspicious, and turns red and shakes when he's angry.
+  - The interaction prompt draws its key as a keycap ("Hold [E] Pick the lock").
+  - Sliders, dropdowns and scrollbars match the palette.
+- Tape strips stay only on the tutorial cards. The ink stamps and the shopping-list receipt keep their hand-made look.
+- Palette colours only, no gradients, no blur, no glass. Animations stop when the system asks for reduced motion.
+
 ## Third-person camera and low-poly look (2026-12-01)
 
 - **Third-person camera** while playing:

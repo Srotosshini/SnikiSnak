@@ -17,10 +17,12 @@
 import "@fontsource/caveat-brush";
 import "@fontsource/shantell-sans/400.css";
 import "@fontsource/shantell-sans/700.css";
+import "@fontsource/shantell-sans/800.css";
 import "@fontsource/courier-prime";
 import "./ui/ui.css";
 import "./ui/screens.css";
 import "./ui/phase5.css";
+import "./ui/toy.css";
 import { Renderer } from "./render/Renderer";
 import { Net, serverUrl, type HeistRoom } from "./net/Net";
 import { GameScene } from "./game/GameScene";
