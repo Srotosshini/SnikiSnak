@@ -1,12 +1,13 @@
 // Items and jars (PLAN.md Sections 4.6, 4.7 and 11).
 //
 // Items: a small gold model on the floor, or on the carrier's back.
-// Jars: a see-through glass dome over a jarred player, with a ring that fills
+// Jars: a mason jar (lid on) around a jarred player, with a ring that fills
 // while two friends hold F to free them.
 
 import * as THREE from "three";
 import { PALETTE } from "../render/palette";
 import { toon, toonMesh } from "../render/Toon";
+import { LID_HEIGHT, LID_SEAT, buildMasonJar, buildMasonLid } from "./MasonJar";
 
 /** Placeholder item models by name (Route B). GLB models replace these in Phase 8. */
 function buildItem(model: string): THREE.Group {
@@ -65,7 +66,6 @@ export class ItemView {
   }
 }
 
-const glass = new THREE.MeshToonMaterial({ color: PALETTE.paper, transparent: true, opacity: 0.35, depthWrite: false });
 
 export class JarView {
   readonly root = new THREE.Group();
@@ -74,21 +74,15 @@ export class JarView {
 
   constructor() {
     this.root.name = "jar";
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.6, 1), glass);
-    dome.renderOrder = 3;
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.03, 4, 10), toon(PALETTE.paper));
-    rim.rotation.x = Math.PI / 2;
-    rim.position.y = 0.02;
-    // One highlight streak.
-    const streak = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.28), new THREE.MeshBasicMaterial({ color: PALETTE.paper, transparent: true, opacity: 0.8 }));
-    streak.position.set(-0.17, 0.3, 0.24);
-    streak.rotation.set(0, -0.6, 0.25);
-    this.root.add(dome, rim, streak);
+    // The mason jar the cat put you in, lid screwed on (game/MasonJar.ts).
+    const lid = buildMasonLid();
+    lid.position.y = LID_SEAT;
+    this.root.add(buildMasonJar(), lid);
 
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.27, 32, 1, 0, 0.01), new THREE.MeshBasicMaterial({
       color: PALETTE.leaf, transparent: true, opacity: 0.95, depthTest: false, side: THREE.DoubleSide,
     }));
-    this.ring.position.y = 0.9;
+    this.ring.position.y = LID_SEAT + LID_HEIGHT + 0.3;
     this.ring.renderOrder = 11;
     this.root.add(this.ring);
   }

@@ -632,6 +632,12 @@ export class Simulation {
   // -------------------------------------------------------------------------
 
   /** Queue a bark; it plays when the cooldowns allow (one per character every 4 s, one anywhere every 1.5 s). */
+  /** Dev mode only: jar a player right now, as if the cat had caught them. */
+  devJar(id: string): void {
+    const p = this.state.players.get(id);
+    if (p && !p.jarred && this.state.phase === "playing") this.putInJar(p);
+  }
+
   bark(who: Role, lineId: string): void {
     // One waiting bark per character is enough; a newer one replaces it.
     this.barkQueue = this.barkQueue.filter((b) => b.who !== who);

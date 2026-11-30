@@ -218,6 +218,19 @@ describe("heist room", () => {
       assert.ok(Math.abs(corrections[0].x - (start.x + 0.15)) < 1e-6);
     });
 
+    it("J (devJar) puts the character you name in a jar, in solo rooms only", async () => {
+      const { c, room } = await solo();
+      c.send("devJar", { who: "solo-mochi" });
+      await waitFor(() => room.state.players.get("solo-mochi")!.jarred);
+      assert.strictEqual(room.state.players.get("solo-kiwi")!.jarred, false);
+
+      const host = await colyseus.sdk.create("heist", { name: "Host" });
+      const normal = colyseus.getRoomById(host.roomId) as unknown as HeistRoom;
+      host.send("devJar", {});
+      await pause(120);
+      assert.ok([...normal.state.players.values()].every((pl) => !pl.jarred));
+    });
+
     it("doesn't allow one long jump after standing still", async () => {
       const { c, room } = await solo();
       const me = room.state.players.get("solo-kiwi")!;

@@ -25,6 +25,7 @@ import { toonMesh } from "../render/Toon";
 import { type DoorView, buildLevel } from "./LevelBuilder";
 import { CHARACTER_SCALE, Character } from "./Characters";
 import { CatView } from "./CatView";
+import { JarStage } from "./JarStage";
 import { ItemView, JarView, ProgressRing } from "./Props";
 import { LocalController } from "./LocalController";
 import { type DebugPlayer, DevPanel } from "../dev/DevPanel";
@@ -74,8 +75,13 @@ export class GameScene {
   private readonly camera3p: ThirdPersonCamera;
   /** Shelves, windows and the like: hidden while their wall is cut away. */
   private readonly wallDecor: THREE.Object3D[] = [];
-  /** True while the third-person camera has the view (playing, caught, complete). */
-  private close = false;
+  /** Who has the view: the overview (intro, briefing), the third-person camera, or the jar stage. */
+  private cameraMode: "overview" | "third" | "stage" = "overview";
+  private readonly jarStage: JarStage;
+  /** Letterbox bars for the caught scene. */
+  private readonly jarCut: HTMLDivElement;
+  /** Jarred last frame, per player, to spot the moment someone is caught or freed. */
+  private readonly wasJarred = new Map<string, boolean>();
   private zone: Set<number>;
   private zoneKey = "";
   private readonly controller: LocalController;
@@ -126,6 +132,8 @@ export class GameScene {
     this.cat = new CatView(this.grid, this.level.cat.fov);
     this.buildBriefingExtras();
     this.lights = new LightRig(this.level.lights, built.width, built.depth);
+    this.jarStage = new JarStage(this.sound);
+    this.root.add(this.jarStage.root);
     this.root.add(built.root, this.lights.root, this.effects.root, this.cat.root, this.briefingExtras, this.pings.root);
     renderer.scene.add(this.root);
     renderer.frameRoom(built.width, built.depth);
@@ -153,6 +161,11 @@ export class GameScene {
     this.cards = new Cards(opts.uiRoot, this.sound);
     this.flow = new FlowOverlay(opts.uiRoot, this.level, () => { this.sound.sfx.play("pap", undefined, 1, "ui"); room.send("ready", { ready: true }); },
       this.sound, () => this.showIntroCards());
+    this.jarCut = document.createElement("div");
+    this.jarCut.className = "cutscene jar-cut";
+    this.jarCut.innerHTML = '<div class="letterbox top"></div><div class="letterbox bottom"></div>';
+    this.jarCut.hidden = true;
+    opts.uiRoot.appendChild(this.jarCut);
     this.catBubbleSeq = state.cat.bubbleSeq;
     window.addEventListener("mousemove", this.onMouse);
     window.addEventListener("keydown", this.onPingKey);
@@ -213,7 +226,7 @@ export class GameScene {
       if (!e) {
         if (!ROLES.includes(p.role as Role)) return;
         const character = new Character(p.role as Role);
-        character.setMarker(!this.close);
+        character.setMarker(this.cameraMode === "overview");
         e = { id, character, interp: new Interp(), owned: p.owner === this.room.sessionId, jar: null };
         e.interp.reset({ t: now, x: p.x, z: p.z, facing: p.facing, moving: p.moving, sneaking: p.sneaking });
         character.setPose(p.x, p.z, p.facing);
@@ -278,7 +291,8 @@ export class GameScene {
   private showBark(who: Role, lineId: string): void {
     if (!hasLine(lineId)) return;
     const e = [...this.entities.values()].find((x) => x.character.role === who);
-    if (e) this.bubbles.say(e.character.root, HEAD_HEIGHT[who], CHARACTERS[who].name, line(lineId).text, who);
+    // On the jar stage, the bubble goes over the character there.
+    if (e) this.bubbles.say(this.jarStage.anchorFor(who) ?? e.character.root, HEAD_HEIGHT[who], CHARACTERS[who].name, line(lineId).text, who);
   }
 
   /** The level's tutorial cards, after the intro lines (or when the intro is skipped). */
@@ -307,6 +321,7 @@ export class GameScene {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
     const phase = this.room.state.phase;
     if (phase !== "playing" && phase !== "briefing") return;
+    if (this.cameraMode === "stage") return; // the jar stage isn't the room
     // With the mouse captured, ping wherever the middle of the screen points.
     const at = this.camera3p.locked ? { x: window.innerWidth / 2, y: window.innerHeight / 2 } : this.mouse;
     const p = this.pings.floorPoint(at.x, at.y, this.renderer.camera);
@@ -372,7 +387,7 @@ export class GameScene {
     this.t += dt;
     const playing = state.phase === "playing";
     this.controller.enabled = playing;
-    this.camera3p.active = playing;
+    this.camera3p.active = playing && this.cameraMode === "third";
     this.controller.cameraYaw = this.camera3p.yaw;
     this.controller.update(dt);
     const renderAt = performance.now() - INTERP_DELAY_MS;
@@ -428,6 +443,7 @@ export class GameScene {
 
     const me = this.controller.current;
     this.sound.sfx.setListener(me ? { x: me.x, z: me.z } : null);
+    this.updateJarStage(state, dt);
     this.updateCamera(state.phase, me);
     this.effects.update(dt);
     this.updateHud(state, open, suspicious);
@@ -436,25 +452,58 @@ export class GameScene {
   }
 
   /**
+   * The jar stage (game/JarStage.ts): when the character you control is caught,
+   * play the paw-and-lid scene; while you're jarred and friends are freeing you,
+   * or you're one of the friends holding F at the jar, show the rescue there;
+   * when the jar pops, play the hop-out.
+   */
+  private updateJarStage(state: HeistView, dt: number): void {
+    const players: PlayerView[] = [];
+    state.players.forEach((p) => players.push(p));
+    const meId = this.controller.controlled;
+    const me = state.players.get(meId);
+    for (const p of players) {
+      const was = this.wasJarred.get(p.id) ?? p.jarred;
+      if (p.jarred && !was && p.id === meId) this.jarStage.playCaught(p.role as Role);
+      if (!p.jarred && was && this.jarStage.active) this.jarStage.playFreed();
+      this.wasJarred.set(p.id, p.jarred);
+    }
+    const jarred = players.find((p) => p.jarred);
+    const helpers = players.filter((p) => p.holdKind === "rescue").sort((a, b) => ROLES.indexOf(a.role as Role) - ROLES.indexOf(b.role as Role));
+    const involved = !!jarred && !!me && state.phase === "playing"
+      && (me.id === jarred.id ? helpers.length > 0 : me.holdKind === "rescue");
+    if (jarred && involved) this.jarStage.setRescue(jarred.role as Role, helpers.map((h) => h.role as Role), jarred.rescue);
+    else if (!jarred || !involved) this.jarStage.stopRescue();
+    this.jarStage.update(dt);
+  }
+
+  /**
    * Intro and briefing: the overview from above (low south wall, no ceiling).
    * Playing, caught and complete: the third-person camera behind your character.
    */
   private updateCamera(phase: string, me: { x: number; z: number; role: Role } | undefined): void {
     const close = !!me && (phase === "playing" || phase === "caught" || phase === "complete");
+    const mode = this.jarStage.active ? "stage" : close ? "third" : "overview";
     if (me) this.camera3p.follow(me.x, me.z, LOOK_HEIGHT[me.role]);
-    if (close !== this.close) {
-      this.close = close;
-      this.renderer.setManualCamera(close ? this.camera3p.apply : null, { tilt: 0 });
-      this.renderer.setFog(close);
-      this.closeUp.visible = close;
-      this.overview.visible = !close;
-      for (const e of this.entities.values()) e.character.setMarker(!close);
-      if (close) this.camera3p.jump();
-      else this.camera3p.resetClip();
+    if (mode !== this.cameraMode) {
+      const from = this.cameraMode;
+      this.cameraMode = mode;
+      this.renderer.setManualCamera(mode === "stage" ? this.jarStage.apply : mode === "third" ? this.camera3p.apply : null, { tilt: 0 });
+      this.renderer.setFog(mode !== "overview");
+      this.closeUp.visible = mode !== "overview";
+      this.overview.visible = mode === "overview";
+      for (const e of this.entities.values()) e.character.setMarker(mode === "overview");
+      if (mode === "third" && from === "overview") this.camera3p.jump();
+      if (mode !== "third") { this.camera3p.resetClip(); this.camera3p.unlock(); }
+      this.jarCut.hidden = true;
     }
-    for (const o of this.wallDecor) o.visible = !(close && this.camera3p.isCut(o.userData.wall as WallFace));
+    // Letterbox bars while the paw does its thing.
+    const caughtScene = mode === "stage" && this.jarStage.isCaughtScene;
+    this.jarCut.hidden = !caughtScene;
+    this.hud.setCutscene(caughtScene);
+    for (const o of this.wallDecor) o.visible = !(mode === "third" && this.camera3p.isCut(o.userData.wall as WallFace));
     if (phase !== "playing") this.camera3p.unlock();
-    if (!close) this.renderer.follow(null, null);
+    if (mode === "overview") this.renderer.follow(null, null);
   }
 
   private updateHud(state: HeistView, open: OpenSet, suspicious: boolean): void {
@@ -582,6 +631,8 @@ export class GameScene {
     this.flow.dispose();
     this.renderer.setTopDown(false);
     this.camera3p.dispose();
+    this.jarStage.dispose();
+    this.jarCut.remove();
     this.renderer.setManualCamera(null);
     this.renderer.setFog(false);
     this.renderer.renderer.clippingPlanes = [];

@@ -1,5 +1,20 @@
 # Changelog
 
+## Jar scenes and the mason jar (2026-12-01)
+
+- **Getting jarred plays a little cutscene** for the player who was caught (`game/JarStage.ts`):
+  - Sir Crumbs's giant paw (pink toe beans and all) lowers you into a big mason jar and lets go.
+  - It comes back with the lid, screws it on with a clink, and gives it two smug taps.
+  - Letterbox bars show while the HUD steps aside. About 4 seconds.
+- **Rescues happen on the same stage.** While friends hold F at your jar, you and they see the stage:
+  - The helpers stand on crates either side of the jar, shoving at the lid. It twists and rises as the rescue fills.
+  - With only one helper, the lid just rocks.
+  - When it's done, the lid pops off spinning and the freed smuggler hops out while the helpers cheer.
+  - Speech bubbles follow the characters onto the stage.
+- **Mason jars** (`game/MasonJar.ts`) everywhere: aqua glass with a straight body, a rounded shoulder and a threaded neck, and a brass screw band over a flat lid. The room's jar is one too, lid on.
+- The server still decides everything (caught, rescue progress, the pop). The stage is only a picture of it, so nothing about the rules changed.
+- **Dev mode:** J puts the character you control in a jar, to try the scenes alone. The server only accepts it in solo dev rooms. Tested: 53 server tests.
+
 ## Indie 3D UI (2026-12-01)
 
 - **New look for every screen and the HUD** (`client/src/ui/toy.css`, loaded after the older stylesheets, which still handle layout):

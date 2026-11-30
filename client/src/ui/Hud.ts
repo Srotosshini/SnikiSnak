@@ -141,6 +141,11 @@ export class Hud {
     this.label.classList.toggle("done", done);
   }
 
+  /** Hide the whole HUD while a cutscene plays (the jar scene). */
+  setCutscene(on: boolean): void {
+    this.root.classList.toggle("in-cutscene", on);
+  }
+
   /** Show or hide the in-play parts (hidden during the intro, briefing and results). */
   setPlaying(playing: boolean): void {
     this.root.classList.toggle("not-playing", !playing);

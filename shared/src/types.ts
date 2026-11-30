@@ -92,6 +92,8 @@ export interface ClientMessages {
   next: { level?: number };
   retry: { level?: number };
   select: { level?: number };
+  /** Dev mode only (solo rooms): put this character in a jar, to test the jar scenes. */
+  devJar: { who?: string };
 }
 
 export interface ServerMessages {

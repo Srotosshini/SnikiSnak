@@ -59,6 +59,12 @@ export class HeistRoom extends Room<{ state: HeistState }> {
       this.startLevel(next);
     },
     pos: (client: Client, msg: ClientMessages["pos"]) => this.onPos(client, msg),
+    // Dev mode only: J puts the character you control in a jar.
+    devJar: (client: Client, msg: ClientMessages["devJar"]) => {
+      if (!this.state.solo) return;
+      const p = this.ownedPlayer(client, msg?.who);
+      if (p) this.sim.devJar(p.id);
+    },
     // Holding Space during the cutscene: everyone holding for 1 s skips it.
     skip: (client: Client, msg: ClientMessages["skip"]) => {
       if (msg?.holding === true) { if (!this.skipHeld.has(client.sessionId)) this.skipHeld.set(client.sessionId, this.elapsed); }

@@ -298,3 +298,7 @@
   width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid var(--ink); vertical-align: middle;
   margin: -4px 6px 0 0; box-shadow: 0 2px 0 var(--ink); object-fit: cover;
 }
+
+/* The jar scene: letterbox bars, and the HUD steps aside. */
+.hud.in-cutscene > * { visibility: hidden; }
+.jar-cut .letterbox { height: 9vh; }

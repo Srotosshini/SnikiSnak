@@ -94,6 +94,7 @@ export class LocalController {
     if (e.repeat || !this.enabled) return;
 
     if (down && e.code === "Backquote" && this.solo) this.switchCharacter();
+    if (down && e.code === "KeyJ" && this.solo) this.send("devJar", {});
     if (down && e.code === "KeyE") this.send("interact", {});
     const hold = HOLD_KEYS[e.code];
     if (hold) this.setHold(hold, down);
