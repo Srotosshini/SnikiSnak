@@ -8,10 +8,11 @@ import type { Role } from "@snikisnak/shared";
 import { PALETTE } from "../render/palette";
 import { toonMesh } from "../render/Toon";
 import { Character } from "./Characters";
+import { bigHouse, brickWall, chimney, deck, rooftopProps, stringLights } from "./RooftopSet";
 import type { Renderer } from "../render/Renderer";
 import type { Shot } from "../content/cutscenes";
 
-function ellipsoid(rx: number, ry: number, rz: number, seg = 18): THREE.BufferGeometry {
+function ellipsoid(rx: number, ry: number, rz: number, seg = 10): THREE.BufferGeometry {
   return new THREE.SphereGeometry(1, seg, Math.round(seg * 0.75)).scale(rx, ry, rz);
 }
 
@@ -22,7 +23,7 @@ function buildCrow(): { root: THREE.Group; head: THREE.Group; crown: THREE.Objec
   body.position.y = 0.35;
   const sheen = toonMesh(ellipsoid(0.2, 0.18, 0.26), PALETTE.crowSheen, { outline: false });
   sheen.position.set(0, 0.42, -0.04);
-  const cape = toonMesh(new THREE.ConeGeometry(0.3, 0.45, 16, 1, true, Math.PI * 0.6, Math.PI * 0.8), PALETTE.jam);
+  const cape = toonMesh(new THREE.ConeGeometry(0.3, 0.45, 8, 1, true, Math.PI * 0.6, Math.PI * 0.8), PALETTE.jam);
   cape.position.set(0, 0.33, -0.05);
   const tail = toonMesh(new THREE.ConeGeometry(0.12, 0.35, 6), PALETTE.crow);
   tail.position.set(0, 0.25, -0.35);
@@ -47,7 +48,7 @@ function buildCrow(): { root: THREE.Group; head: THREE.Group; crown: THREE.Objec
     pupil.position.set(sx * 0.07, 0.04, 0.14);
     head.add(eye, pupil);
   }
-  const crown = toonMesh(new THREE.CylinderGeometry(0.1, 0.11, 0.06, 14), PALETTE.gold);
+  const crown = toonMesh(new THREE.CylinderGeometry(0.1, 0.11, 0.06, 8), PALETTE.gold);
   crown.position.set(0, 0.16, 0);
   head.add(crown);
   root.add(head);
@@ -75,24 +76,21 @@ export class Rooftop {
     moonLight.position.set(-6, 10, -8);
     this.root.add(moonLight);
 
-    // The flat roof, a low parapet, a chimney and a drainpipe.
-    const roof = toonMesh(new THREE.BoxGeometry(10, 0.4, 6), PALETTE.darkWood, { outline: false });
-    roof.position.y = -0.2;
-    this.root.add(roof);
-    const parapet = toonMesh(new THREE.BoxGeometry(10, 0.3, 0.25), PALETTE.plaster);
-    parapet.position.set(0, 0.15, 2.9);
+    // The flat roof: a plank deck, a low brick parapet, a chimney, pots and a crate, and a drainpipe.
+    this.root.add(deck(10, 6));
+    const parapet = brickWall(-5, 5, 3, 2.87);
     this.root.add(parapet);
-    const chimney = toonMesh(new THREE.BoxGeometry(0.8, 1.6, 0.8), PALETTE.plaster);
-    chimney.position.set(-3.5, 0.8, -1.8);
-    this.root.add(chimney);
-    const pipe = toonMesh(new THREE.CylinderGeometry(0.08, 0.08, 4, 10), PALETTE.pip);
+    const stack = chimney(0.8, 1.6);
+    stack.position.set(-3.5, 0, -1.8);
+    this.root.add(stack, rooftopProps());
+    const pipe = toonMesh(new THREE.CylinderGeometry(0.08, 0.08, 4, 7), PALETTE.pip);
     pipe.position.set(4.6, -1.7, 3.05);
     this.root.add(pipe);
 
     // The throne of tin cans, and the Queen on top.
     const cans: Array<[number, number, number]> = [[-0.45, 0, 0], [0, 0, 0], [0.45, 0, 0], [-0.22, 0.42, 0], [0.22, 0.42, 0], [0, 0.84, 0]];
     for (const [x, y, z] of cans) {
-      const can = toonMesh(new THREE.CylinderGeometry(0.2, 0.2, 0.4, 16), y > 0.5 ? PALETTE.jam : PALETTE.pip);
+      const can = toonMesh(new THREE.CylinderGeometry(0.2, 0.2, 0.4, 9), y > 0.5 ? PALETTE.jam : PALETTE.pip);
       can.position.set(x, y + 0.2, z - 0.5);
       this.root.add(can);
     }
@@ -109,37 +107,14 @@ export class Rooftop {
       this.smugglers.push(c);
     });
 
-    // String lights between two poles.
-    for (const x of [-4.5, 4.5]) {
-      const pole = toonMesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 8), PALETTE.darkWood);
-      pole.position.set(x, 1.1, -2.6);
-      this.root.add(pole);
-    }
-    for (let i = 0; i <= 18; i++) {
-      const k = i / 18;
-      const x = -4.5 + k * 9;
-      const y = 2.15 - Math.sin(k * Math.PI) * 0.6;
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: i % 3 === 0 ? PALETTE.cheese : PALETTE.lamp }));
-      bulb.position.set(x, y, -2.6);
-      this.root.add(bulb);
-      this.lights.push(bulb);
-    }
+    // String lights on a sagging wire between two poles.
+    this.lights.push(...stringLights(-4.5, 4.5, 2.2, 0.6, -2.6, this.root));
 
-    // The Big House behind, with lit windows.
-    const house = toonMesh(new THREE.BoxGeometry(12, 7, 4), PALETTE.plaster, { outline: false });
-    house.position.set(0, -1.5, -14);
+    // The Big House behind: clapboard, a shingled roof, lit windows, two pines.
+    // Its front is at z = -12 and its base well below the rooftop (y = -5).
+    const house = bigHouse(12, 7, 4, [[-3.5, 5.5], [3.5, 5.5], [0, 2.8]]);
+    house.position.set(0, -5, -12);
     this.root.add(house);
-    const houseRoof = toonMesh(new THREE.ConeGeometry(8.6, 3.5, 4), PALETTE.darkWood, { outline: false });
-    houseRoof.rotation.y = Math.PI / 4;
-    houseRoof.scale.set(1, 1, 0.33);
-    houseRoof.position.set(0, 3.75, -14);
-    this.root.add(houseRoof);
-    const windowMat = new THREE.MeshBasicMaterial({ color: PALETTE.lamp });
-    for (const [x, y] of [[-3.5, 0.5], [3.5, 0.5], [0, -2.2]] as const) {
-      const w = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.4), windowMat);
-      w.position.set(x, y, -11.98);
-      this.root.add(w);
-    }
     // A cat silhouette that crosses the left window now and then.
     const cat = new THREE.Shape();
     cat.absellipse(0, 0, 0.55, 0.28, 0, Math.PI * 2, false, 0);
@@ -154,7 +129,7 @@ export class Rooftop {
       this.catShadow.add(ear);
     }
     this.catShadow.add(head);
-    this.catShadow.position.set(-5, 0.2, -11.96);
+    this.catShadow.position.set(-5, 0.2, -11.88); // between the window's glow and its crossbars
     this.catShadow.visible = false;
     this.root.add(this.catShadow);
 

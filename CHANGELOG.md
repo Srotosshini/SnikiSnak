@@ -12,6 +12,11 @@
   - Sliders, dropdowns and scrollbars match the palette.
 - Tape strips stay only on the tutorial cards. The ink stamps and the shopping-list receipt keep their hand-made look.
 - Palette colours only, no gradients, no blur, no glass. Animations stop when the system asks for reduced motion.
+- **The rooftop behind the start screen** (`game/RooftopSet.ts`) gets the same low-poly look as the rooms:
+  - A weathered plank deck and a brick parapet.
+  - A brick chimney with clay pots and a crooked TV aerial, plus potted bushes and a crate.
+  - String lights hanging on a real wire.
+  - The Big House has clapboard walls, a shingled gable roof, framed glowing windows and two pine trees.
 
 ## Third-person camera and low-poly look (2026-12-01)
 
