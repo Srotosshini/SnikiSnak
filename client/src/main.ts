@@ -14,6 +14,7 @@
 // Behind the start screen, lobby and opening cutscene is the 3D rooftop
 // (game/Rooftop.ts). Esc opens the menu in a room.
 
+import { TUNING } from "@snikisnak/shared";
 import "@fontsource/caveat-brush";
 import "@fontsource/shantell-sans/400.css";
 import "@fontsource/shantell-sans/700.css";
@@ -116,6 +117,8 @@ function enter(room: HeistRoom): void {
   let lobby: LobbyScreen | null = null;
   let scene: GameScene | null = null;
   let cutscene: CutsceneOverlay | null = null;
+  // Keep the cutscene's speech bubbles over the speakers every frame.
+  const removeCutFrame = renderer.addFrameCallback(() => cutscene?.frame(renderer.camera));
   const menu = new Menu(ui, null, () => void room.leave());
   const devCard = dev ? el("div", "card dev-card", ui) : null;
   const voice = dev ? null : startVoice(room);
@@ -176,6 +179,7 @@ function enter(room: HeistRoom): void {
     scene?.dispose();
     lobby?.unmount();
     cutscene?.dispose();
+    removeCutFrame();
     menu.dispose();
     devCard?.remove();
     voice?.dispose();
@@ -232,6 +236,35 @@ function fakeMic(): MediaStream {
   return dest.stream;
 }
 
+/**
+ * ?cutscene=1: watch the opening cutscene on your own (no room needed), on a
+ * local clock. Holding Space skips it, as in a real room. Then the start screen.
+ */
+function previewCutscene(): void {
+  rooftop.attach(renderer);
+  const total = TUNING.flow.cutscene;
+  let elapsed = 0;
+  let overlay: CutsceneOverlay | null = null;
+  const end = (): void => {
+    stop();
+    overlay?.dispose();
+    overlay = null;
+    startScreen();
+  };
+  let skipTimer = 0;
+  overlay = new CutsceneOverlay(ui, rooftop, audio(), (holding) => {
+    window.clearTimeout(skipTimer);
+    if (holding) skipTimer = window.setTimeout(end, TUNING.flow.skipHold * 1000);
+  });
+  Object.assign(window, { __cutscene: { time: () => elapsed } });
+  const stop = renderer.addFrameCallback((dt) => {
+    elapsed += dt;
+    overlay?.update(Math.max(0, total - elapsed), 0, 1);
+    overlay?.frame(renderer.camera);
+    if (elapsed >= total) end();
+  });
+}
+
 // Boot. Dev mode goes straight in; otherwise "Click to begin" unlocks audio first.
 const joinCode = params.get("join");
 const name = params.get("name") ?? savedName();
@@ -246,6 +279,7 @@ if (dev) {
     });
     begin.unmount();
     if (joinCode) void connect(() => net.join(joinCode, { name }));
+    else if (params.get("cutscene") === "1") previewCutscene();
     else startScreen();
   });
 }

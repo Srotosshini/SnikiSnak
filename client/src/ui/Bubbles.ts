@@ -26,17 +26,18 @@ export class Bubbles {
    * Show a line over an object (one bubble per object at a time). With a voice,
    * the text appears letter by letter in time with the blips.
    */
-  say(target: THREE.Object3D, height: number, speaker: string, text: string, voice?: Speaker): void {
+  say(target: THREE.Object3D, height: number, speaker: string, text: string, voice?: Speaker, slot?: number): void {
     for (const b of this.bubbles.filter((x) => x.target === target)) this.remove(b);
     const div = el("div", "bubble", this.root);
     el("span", "bubble-who", div, speaker);
     const body = el("span", "bubble-text", div, voice && this.blips ? "" : text);
     let speech: Speech | null = null;
-    let show: number = TUNING.bark.show;
+    // Barks show for about 2.2 s (Section 3); cutscene lines get their own slot.
+    let show: number = slot ?? TUNING.bark.show;
     if (voice && this.blips) {
-      // Barks show for about 2.2 s (Section 3): long ones are said a little faster to fit.
+      // Long lines are said a little faster to fit.
       speech = this.blips.speak(voice, text, (n) => { body.textContent = text.slice(0, n); }, show + 0.3);
-      show = Math.max(show, speech.duration + 0.8);
+      show = slot !== undefined ? slot + 0.4 : Math.max(show, speech.duration + 0.8);
     }
     this.bubbles.push({ div, target, height, until: performance.now() + show * 1000, speech });
   }
@@ -66,8 +67,15 @@ export class Bubbles {
     target.getWorldPosition(this.v);
     this.v.y += height;
     this.v.project(camera);
-    const x = (this.v.x * 0.5 + 0.5) * window.innerWidth;
-    const y = (-this.v.y * 0.5 + 0.5) * window.innerHeight;
+    // Someone off screen still gets their bubble: it waits at the nearest edge (no tail).
+    const behind = this.v.z > 1;
+    let nx = behind ? -this.v.x : this.v.x, ny = behind ? -1 : this.v.y;
+    const off = behind || Math.abs(nx) > 0.95 || ny > 0.95 || ny < -0.9;
+    nx = Math.min(0.8, Math.max(-0.8, nx));
+    ny = Math.min(0.55, Math.max(-0.62, ny));
+    div.classList.toggle("docked", off);
+    const x = (nx * 0.5 + 0.5) * window.innerWidth;
+    const y = (-ny * 0.5 + 0.5) * window.innerHeight;
     div.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
   }
 

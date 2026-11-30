@@ -39,7 +39,7 @@ export const TUNING = {
   // the Crow's lines; the briefing lasts up to 20 s; the opening cutscene is
   // skipped when everyone holds Space for 1 s. A bark plays after 20 s idle;
   // the cat shows at most one thought bubble every 3 s. Added in Phases 3 and 5.
-  flow: { introTitle: 2.5, introPerLine: 2.8, briefing: 20, cutscene: 86, skipHold: 1, idleBark: 20, catBubbleEvery: 3, pingEvery: 0.5 },
+  flow: { introTitle: 2.5, introPerLine: 2.8, briefing: 20, cutscene: 72, skipHold: 1, idleBark: 20, catBubbleEvery: 3, pingEvery: 0.5 },
 } as const;
 
 export type Tuning = typeof TUNING;

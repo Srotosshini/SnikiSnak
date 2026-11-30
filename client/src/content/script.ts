@@ -141,6 +141,12 @@ export const LINES: readonly Line[] = [
   { id: "cut_mochi_3", who: "mochi", text: "Which item is that?" },
   { id: "cut_crow_12", who: "crow", text: "Item eight. READ the list." },
   { id: "cut_crow_13", who: "crow", text: "Now go! And if you get caught... I have never met you." },
+  // The Queen's rules (added in the cutscene rework, approved lines).
+  { id: "cut_crow_rules_1", who: "crow", text: "Rule one. Tiptoe. The floorboards are tattletales." },
+  { id: "cut_crow_rules_2", who: "crow", text: "If he looks your way, hide under something. Or be a lamp." },
+  { id: "cut_crow_rules_3", who: "crow", text: "If he jars one of you, the other two pop the lid. Teamwork. Yuck." },
+  { id: "cut_pip_3", who: "pip", text: "And if he jars all of us?" },
+  { id: "cut_crow_hire", who: "crow", text: "Then I hire new smugglers." },
 
   // Results lines (Section 3, "Results lines (Crow)").
   { id: "results_3", who: "crow", text: "Flawless. I'm adding you to my collection. Of favourites." },

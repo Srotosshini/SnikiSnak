@@ -164,6 +164,7 @@ export class Character {
   private readonly arrow: THREE.Mesh;
   private local = false;
   private marker = true;
+  private tinted: THREE.MeshLambertMaterial[] | null = null;
   private targetFacing = 0;
 
   constructor(readonly role: Role) {
@@ -206,6 +207,28 @@ export class Character {
     this.arrow.visible = local && this.marker;
     this.ring.material.opacity = local ? 1 : 0.7;
     this.ring.scale.setScalar(local ? 1.15 : 1);
+  }
+
+  /**
+   * Tint the body colour toward another colour (0 = normal, 1 = fully tinted):
+   * Kiwi turning grey with fright in the opening cutscene. The first call gives
+   * this character its own copies of its body materials, so nobody else changes.
+   */
+  setTint(color: number, amount: number): void {
+    if (!this.tinted) {
+      this.tinted = [];
+      const base = ROLE_COLOR[this.role];
+      this.root.traverse((o) => {
+        if (!(o instanceof THREE.Mesh) || o.name === "outline") return;
+        const m = o.material as THREE.MeshLambertMaterial;
+        if (!m.color || m.color.getHex() !== base) return;
+        const own = m.clone();
+        o.material = own;
+        this.tinted!.push(own);
+      });
+    }
+    const from = new THREE.Color(ROLE_COLOR[this.role]), to = new THREE.Color(color);
+    for (const m of this.tinted) m.color.copy(from).lerp(to, Math.min(1, Math.max(0, amount)));
   }
 
   /** The gold "you" arrow: on in the overview, off behind the third-person camera. */

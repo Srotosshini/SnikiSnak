@@ -1,5 +1,20 @@
 # Changelog
 
+## Opening cutscene, acted out (2026-12-01)
+
+- **"The Royal Errand" is now acted out in 3D on the rooftop** instead of camera cuts over a subtitle bar. About 72 s, still skipped by everyone holding Space.
+  - The smugglers lounge about, then scramble into line. Two of them bow and Pip doesn't.
+  - The Queen flaps, her crown slips and she shoves it back, and later she points the way with a wing.
+  - A quick close-up and name card (with their photo) for each smuggler.
+  - The Big House windows go dark. The shopping list unrolls as a real paper receipt across the roof and down the wall, and the readable list pops up with tonight's item and the Golden Croissant highlighted. Mochi crayons item 9 onto it.
+  - Headlights catch Sir Crumbs sitting in a window. Kiwi really turns grey.
+  - A glowing Golden Croissant rises behind the Queen.
+  - The three slide down the drainpipe into a new yard (Pip smoothly, Mochi tumbling, Kiwi clinging) and go in through the Big House's cat flap. Then the title card.
+- **Speech bubbles over whoever is talking**, typed out with their blip voice. Someone speaking off screen gets their bubble at the edge of the screen. (In-game barks get this too.)
+- **New lines:** the Queen's rules ("Rule one. Tiptoe. The floorboards are tattletales." and two more) and the Pip and Queen joke ("Then I hire new smugglers."). Cut for time: "Which item is that? / Item eight." and Pip's "Item one".
+- The Queen has wings now. `?cutscene=1` plays the cutscene on its own, to preview it without three players.
+- PLAN.md's script is updated to match.
+
 ## Jar scenes and the mason jar (2026-12-01)
 
 - **Getting jarred plays a little cutscene** for the player who was caught (`game/JarStage.ts`):

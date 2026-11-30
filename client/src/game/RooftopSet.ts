@@ -232,12 +232,14 @@ export function bigHouse(w: number, h: number, depth: number, windows: ReadonlyA
     end.position.set(sx * (w / 2), h, -depth / 2);
     g.add(end);
   }
-  // Windows: a warm glow, a wooden frame with a cross, and a sill.
-  const glow = new THREE.MeshBasicMaterial({ color: PALETTE.lamp });
+  // Windows: a warm glow (each its own, so they can go dark), a wooden frame with a cross, and a sill.
   const frame = flat(0x4a3324);
+  const panes: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
+  g.userData.panes = panes;
   for (const [x, y] of windows) {
     const ww = 1.6, wh = 1.4;
-    const pane = new THREE.Mesh(new THREE.PlaneGeometry(ww, wh), glow);
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(ww, wh), new THREE.MeshBasicMaterial({ color: PALETTE.lamp }));
+    panes.push(pane);
     pane.position.set(x, y, 0.11); // in front of the leaning clapboards
     g.add(pane);
     const parts = [
@@ -265,5 +267,142 @@ export function bigHouse(w: number, h: number, depth: number, windows: ReadonlyA
     tree.position.set(x, 0, -depth * 0.3);
     g.add(tree);
   }
+  return g;
+}
+
+// ---------------------------------------------------------------------------
+// Pieces for the opening cutscene
+// ---------------------------------------------------------------------------
+
+/** The building under the roof: brick-coloured walls down to the yard, with dark windows. */
+export function buildingBody(w: number, d: number, h: number): THREE.Group {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(0x8c4a3a));
+  body.position.y = -0.4 - h / 2;
+  g.add(body);
+  const dark = flat(0x2a2036);
+  for (const z of [d / 2 + 0.01, -d / 2 - 0.01]) {
+    for (const x of [-3, 0, 3]) {
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.2), dark);
+      win.position.set(x, -2.2, z);
+      if (z < 0) win.rotation.y = Math.PI;
+      g.add(win);
+    }
+  }
+  return g;
+}
+
+/** The yard between the buildings (y = 0 is the ground): grass and a stepping-stone path. */
+export function yard(): THREE.Group {
+  const g = new THREE.Group();
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(34, 24), flat(0x2f4a33));
+  grass.rotation.x = -Math.PI / 2;
+  grass.position.set(0, 0, -7);
+  g.add(grass);
+  const stone = flat(0x8a8f99);
+  for (let i = 0; i < 7; i++) {
+    const k = i / 6;
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.06, 7), stone);
+    s.position.set(4.2 - k * 5.7, 0.03, -3.9 - k * 7.4);
+    s.rotation.y = i;
+    g.add(s);
+  }
+  return g;
+}
+
+/** A cat flap in the Big House's front wall: a frame, a dark hole and a hinged flap. */
+export function catFlap(): { root: THREE.Group; flap: THREE.Group } {
+  const root = new THREE.Group();
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.62, 0.08), flat(0x4a3324));
+  frame.position.y = 0.36;
+  const hole = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.46), flat(0x1a1420));
+  hole.position.set(0, 0.36, 0.045);
+  const flap = new THREE.Group();
+  flap.position.set(0, 0.59, 0.07);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.44, 0.02), flat(0xd9b04a));
+  door.position.y = -0.22;
+  flap.add(door);
+  root.add(frame, hole, flap);
+  return { root, flap };
+}
+
+/**
+ * The Royal Shopping List as a long paper strip that unrolls along a path
+ * (off the throne, across the roof, over the parapet and down the wall).
+ * reveal(0..1) shows that much of it, with a little paper roll at the front.
+ */
+export function receipt(path: THREE.Vector3[], width = 0.3): { root: THREE.Group; reveal(k: number): void } {
+  const root = new THREE.Group();
+  const curve = new THREE.CatmullRomCurve3(path, false, "catmullrom", 0.1);
+  const n = 120;
+  const pos = new Float32Array((n + 1) * 2 * 3);
+  const index: number[] = [];
+  for (let i = 0; i <= n; i++) {
+    const p = curve.getPoint(i / n);
+    pos.set([p.x - width / 2, p.y, p.z, p.x + width / 2, p.y, p.z], i * 6);
+    if (i < n) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  const strip = new THREE.Mesh(geo, flat(PALETTE.paper, { side: THREE.DoubleSide }));
+  const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, width + 0.02, 8), flat(PALETTE.paper));
+  roll.rotation.z = Math.PI / 2;
+  root.add(strip, roll);
+  const reveal = (k: number): void => {
+    const c = Math.max(0, Math.min(1, k));
+    root.visible = c > 0;
+    geo.setDrawRange(0, Math.floor(c * n) * 6);
+    const head = curve.getPoint(c);
+    roll.position.set(head.x, head.y + 0.06, head.z);
+    roll.scale.setScalar(1 - c * 0.7);
+    roll.visible = c < 1;
+  };
+  reveal(0);
+  return { root, reveal };
+}
+
+/** The Golden Croissant, in a soft halo: the Queen's vision. */
+export function goldenCroissant(): THREE.Group {
+  const g = new THREE.Group();
+  const gold = flat(PALETTE.gold);
+  const body = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.15, 6, 9, Math.PI * 1.15), gold);
+  body.rotation.z = Math.PI * 0.92;
+  const ridges = flat(0xc99a1c);
+  for (let i = 0; i < 5; i++) {
+    const a = Math.PI * 0.92 + (i + 0.5) * (Math.PI * 1.15 / 5);
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.025, 4, 9), ridges);
+    r.position.set(Math.cos(a) * 0.32, Math.sin(a) * 0.32, 0);
+    r.rotation.y = Math.PI / 2;
+    r.rotation.x = a;
+    g.add(r);
+  }
+  const halo = new THREE.Mesh(new THREE.CircleGeometry(0.75, 20), new THREE.MeshBasicMaterial({
+    color: PALETTE.cheese, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending,
+  }));
+  halo.position.z = -0.2;
+  g.add(halo, body);
+  return g;
+}
+
+/** Sir Crumbs sitting in a window: a big, round silhouette with ears and a curled tail. */
+export function sittingCat(): THREE.Group {
+  const g = new THREE.Group();
+  const ink = new THREE.MeshBasicMaterial({ color: PALETTE.ink });
+  const body = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16), ink);
+  body.scale.set(1, 1.15, 1);
+  const head = new THREE.Mesh(new THREE.CircleGeometry(0.27, 14), ink);
+  head.position.y = 0.55;
+  g.add(body, head);
+  for (const sx of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.CircleGeometry(0.13, 3), ink);
+    ear.position.set(sx * 0.15, 0.78, 0);
+    ear.rotation.z = Math.PI / 2 + sx * 0.25;
+    g.add(ear);
+  }
+  const tail = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.38, 12, 1, -0.4, 2.2), ink);
+  tail.position.set(0.35, -0.25, 0);
+  g.add(tail);
   return g;
 }
