@@ -1,5 +1,19 @@
 # Changelog
 
+## Level 3 is the bakery shop (2026-12-01)
+
+- **Level 3 is now "The Bakery Shop"**: the bakery's shop front, closed for the night. Same map and rules; new name, look and furniture.
+  - Pastel room: blush-pink panelling, mint walls, white trim, a cream-and-latte checker floor (two squares per tile, so tiles are easy to count), and bunting along the walls.
+  - The big glass display counter: layer cakes, cupcakes, doughnuts, croissants and macarons in the case, with the till, a bell, a tip jar and the cake of the day under a glass dome on top.
+  - A bread rack full of loaves, croissants and baguettes, and flour sacks for tomorrow.
+  - Hiding spots: a round café table with a gingham cloth and tea for two, a dessert trolley with a tiered cake stand, and the table by the shop window.
+  - A tower of cake boxes with ribbons, and a chalk sign by the door ("HONEY BUNS! today only (sorry cat)").
+  - On the walls: a menu chalkboard ("cat treats ... NO"), a clock, shelves of sweet jars, a "sorry, we're closed" sign with a little bell over the door, and the shop window with "Bakery" painted back to front (you're inside), seen in the close view.
+- **Room themes:** each level can set its own floor and wall colours (`THEMES` in `game/LevelBuilder.ts`).
+- **Furniture is baked** into a few meshes per piece (parts sharing a colour are merged), so a counter full of cakes stays cheap to draw.
+- **Odd-shaped furniture** is split into rectangles: the biggest gets the named builder and the rest get "<name>_extra" (Level 3's flour sacks).
+- **Fix:** friends' reaction lines during the jar scenes no longer pile up in the middle of the screen; they float at the sides of the stage.
+
 ## Level 2 look: the family's front hallway (2026-12-01)
 
 - **Furniture** in the low-poly style, matching Level 1:

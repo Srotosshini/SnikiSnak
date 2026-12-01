@@ -7,7 +7,10 @@
 // baker's bench, Sir Crumbs's wicker bed, bread crates, a little table and
 // milk churns. Level 2 is the family's front hallway: the staircase, a long
 // cluttered sideboard, an umbrella to hide under, the sewing basket, a hall
-// chair, a bench, the shoe cabinet and a big potted plant.
+// chair, a bench, the shoe cabinet and a big potted plant. Level 3 is the
+// bakery shop: the bread rack, the pastel display counter full of cakes, flour
+// sacks, a tower of cake boxes, a café table, a dessert trolley, the window
+// table and a chalk A-frame sign.
 // Names without a builder get a wooden crate (B) or table (T).
 
 import * as THREE from "three";
@@ -208,6 +211,139 @@ function breadBasket(): THREE.Group {
   return g;
 }
 
+
+// --- Bakery goodies (Level 3's shop) ---
+
+const STRAWBERRY = 0xf2a0a8, CHOCOLATE = 0x6b4430, LEMON = 0xf6dc7a, CREAM = 0xf7efe2, MINT = 0x9fd8c4, CHERRY = 0xc4314b;
+const PASTRY = 0xd9963f, SPONGE = 0xf0d39a;
+
+/** A layer cake: sponge, a frosting band and cap, a cherry on top. */
+function layerCake(frosting: number, r = 0.15, h = 0.17): THREE.Group {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(r, r, h, 10), plainMaterial(SPONGE), 0, h / 2, 0));
+  g.add(mesh(new THREE.CylinderGeometry(r * 1.02, r * 1.02, h * 0.3, 10), plainMaterial(frosting), 0, h * 0.5, 0));
+  g.add(mesh(new THREE.CylinderGeometry(r * 1.03, r * 1.03, h * 0.22, 10), plainMaterial(frosting), 0, h * 0.92, 0));
+  g.add(mesh(new THREE.SphereGeometry(r * 0.2, 6, 4), plainMaterial(CHERRY), 0, h * 1.12, 0));
+  return g;
+}
+
+/** A cupcake: paper case, a swirl of frosting, a cherry. */
+function cupcake(frosting: number): THREE.Group {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(0.055, 0.042, 0.06, 8), plainMaterial(CREAM), 0, 0.03, 0));
+  g.add(mesh(new THREE.ConeGeometry(0.065, 0.09, 8), plainMaterial(frosting), 0, 0.105, 0));
+  g.add(mesh(new THREE.SphereGeometry(0.018, 5, 4), plainMaterial(CHERRY), 0, 0.155, 0));
+  return g;
+}
+
+/** A macaron: two pastel shells and a cream filling. */
+function macaron(color: number): THREE.Group {
+  const g = new THREE.Group();
+  for (const y of [0.012, 0.042]) g.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.022, 8), plainMaterial(color), 0, y, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 8), plainMaterial(CREAM), 0, 0.027, 0));
+  return g;
+}
+
+/** A ring doughnut with icing. */
+function doughnut(icing: number): THREE.Group {
+  const g = new THREE.Group();
+  const dough = mesh(new THREE.TorusGeometry(0.06, 0.032, 5, 9), plainMaterial(PASTRY), 0, 0.032, 0);
+  dough.rotation.x = Math.PI / 2;
+  const top = mesh(new THREE.TorusGeometry(0.06, 0.028, 5, 9), plainMaterial(icing), 0, 0.045, 0);
+  top.rotation.x = Math.PI / 2;
+  g.add(dough, top);
+  return g;
+}
+
+/** A plump croissant. */
+function croissant(): THREE.Mesh {
+  const c = mesh(new THREE.TorusGeometry(0.07, 0.036, 5, 7, Math.PI * 1.15), plainMaterial(PASTRY), 0, 0.035, 0);
+  c.rotation.set(Math.PI / 2, 0, Math.PI * 0.92);
+  return c;
+}
+
+/** A slice of cake on a little plate (a wedge of sponge with a frosting top). */
+function cakeSlice(frosting: number): THREE.Group {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.015, 9), plainMaterial(CREAM), 0, 0.008, 0));
+  const wedge = mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.07, 8, 1, false, 0, Math.PI / 3), plainMaterial(SPONGE), -0.03, 0.05, -0.03);
+  const icing = mesh(new THREE.CylinderGeometry(0.092, 0.092, 0.018, 8, 1, false, 0, Math.PI / 3), plainMaterial(frosting), -0.03, 0.09, -0.03);
+  g.add(wedge, icing);
+  return g;
+}
+
+/** A cake box tied with a ribbon (and a bow if it's on top). */
+function cakeBox(w: number, h: number, d: number, color: number, ribbon: number, bow: boolean): THREE.Group {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(w, h, d), plainMaterial(color), 0, h / 2, 0));
+  g.add(mesh(new THREE.BoxGeometry(w + 0.012, h + 0.012, 0.05), plainMaterial(ribbon), 0, h / 2, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.05, h + 0.012, d + 0.012), plainMaterial(ribbon), 0, h / 2, 0));
+  if (bow) {
+    for (const s of [-1, 1]) {
+      const loop = mesh(new THREE.TorusGeometry(0.06, 0.02, 4, 8), plainMaterial(ribbon), s * 0.06, h + 0.05, 0);
+      loop.rotation.y = s * 0.5;
+      g.add(loop);
+    }
+  }
+  return g;
+}
+
+/** A chalkboard texture with a few handwritten lines (signs in the shop). */
+function chalkTexture(lines: Array<[string, number]>, w = 256, h = 192): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#2f3a33";
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = "rgba(243,231,207,0.92)";
+  g.textAlign = "center";
+  let y = 0;
+  for (const [text, size] of lines) {
+    y += size * 1.15;
+    g.font = `${size}px 'Caveat Brush', cursive`;
+    g.fillText(text, w / 2, y);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/**
+ * Bake a built piece of furniture into a few meshes: parts that share a plain
+ * material are merged into one, so a counter full of cakes costs a handful of
+ * draw calls instead of hundreds. Textured and see-through parts stay separate.
+ */
+function mergeByMaterial(root: THREE.Group): THREE.Group {
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const buckets = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  const keep: THREE.Mesh[] = [];
+  root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || Array.isArray(o.material)) return;
+    const mat = o.material as THREE.Material & { map?: THREE.Texture | null };
+    if (mat.map || mat.transparent) { keep.push(o); return; }
+    const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone());
+    for (const name of Object.keys(geo.attributes)) if (name !== "position" && name !== "normal") geo.deleteAttribute(name);
+    geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    const list = buckets.get(mat) ?? [];
+    list.push(geo);
+    buckets.set(mat, list);
+  });
+  const out = new THREE.Group();
+  for (const [mat, geos] of buckets) {
+    const m = new THREE.Mesh(mergeGeometries(geos), mat);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    out.add(m);
+  }
+  for (const o of keep) {
+    const m = o.clone(false);
+    new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld).decompose(m.position, m.quaternion, m.scale);
+    out.add(m);
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 
 const BUILDERS: Record<string, Builder> = {
@@ -312,6 +448,277 @@ const BUILDERS: Record<string, Builder> = {
       g.add(churn, handle);
     }
     g.add(contact(r.w * 1.1, r.h * 1.3));
+    return g;
+  },
+
+  // -------------------------------------------------------------------------
+  // Level 3: the bakery shop, closed for the night.
+  // -------------------------------------------------------------------------
+
+  /** Level 3 "bread_rack": tall bread shelves against the back wall, full of loaves, baguettes and croissants. */
+  bread_rack: (r) => {
+    const g = new THREE.Group();
+    const wood = woodMaterial("oak"), h = 2.3;
+    const back = -r.h / 2 + 0.05;
+    g.add(mesh(new THREE.BoxGeometry(r.w - 0.06, h, 0.06), woodMaterial("walnut"), 0, h / 2, back));
+    for (const x of [-r.w / 2 + 0.05, -1, 1, r.w / 2 - 0.05]) g.add(mesh(new THREE.BoxGeometry(0.08, h, r.h - 0.12), wood, x, h / 2, 0));
+    const shelves = [0.06, 0.62, 1.17, 1.72];
+    for (const y of shelves) g.add(mesh(new THREE.BoxGeometry(r.w - 0.08, 0.05, r.h - 0.14), wood, 0, y, 0));
+    // Little cream price tags along the shelf fronts.
+    for (const y of shelves.slice(1)) {
+      for (const x of [-2.2, -0.5, 1.3, 2.4]) g.add(mesh(new THREE.BoxGeometry(0.16, 0.08, 0.01), plainMaterial(CREAM), x, y - 0.06, r.h / 2 - 0.06));
+    }
+    // Bottom: wicker baskets of round loaves.
+    for (const x of [-2.0, 0, 2.0]) {
+      g.add(mesh(new THREE.CylinderGeometry(0.45, 0.38, 0.3, 9, 1, true), wickerMaterial(), x, 0.24, 0.02));
+      for (const dx of [-0.18, 0.12]) g.add(mesh(ellipsoid(0.17, 0.1, 0.15, 8), breadMaterial(), x + dx, 0.38, 0.02 + dx * 0.3));
+    }
+    // Second shelf: croissants in rows.
+    for (let x = -2.6; x <= 2.6; x += 0.32) { const c = croissant(); c.position.set(x, 0.66, -0.05 + (Math.round(x * 3) % 2) * 0.12); g.add(c); }
+    // Third shelf: loaves lying side by side.
+    for (let x = -2.6; x <= 2.6; x += 0.42) g.add(mesh(ellipsoid(0.18, 0.09, 0.11, 8), breadMaterial(), x, 1.27, 0));
+    // Top shelf: baguettes standing in baskets.
+    for (const x of [-2.0, 0, 2.0]) {
+      g.add(mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.24, 8, 1, true), wickerMaterial(), x, 1.86, 0));
+      for (let i = 0; i < 4; i++) {
+        const b = mesh(new THREE.CapsuleGeometry(0.04, 0.55, 2, 6), breadMaterial(), x - 0.09 + i * 0.06, 2.0, (i % 2) * 0.06 - 0.03);
+        b.rotation.z = (i - 1.5) * 0.12;
+        g.add(b);
+      }
+    }
+    // A sign on top.
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.34), new THREE.MeshLambertMaterial({ map: chalkTexture([["fresh bread", 54]], 256, 80) }));
+    sign.position.set(0, h - 0.18, back + 0.07);
+    g.add(sign, mesh(new THREE.BoxGeometry(1.2, 0.42, 0.04), woodMaterial("walnut"), 0, h - 0.18, back + 0.04));
+    return g;
+  },
+
+  /** Level 3 "display_counter": the big pastel counter, a glass case full of cakes, the till and a cake under a dome. */
+  display_counter: (r) => {
+    const g = new THREE.Group();
+    const pink = plainMaterial(0xe9ac9c), cream = plainMaterial(CREAM), top = 0.95;
+    g.add(mesh(new THREE.BoxGeometry(r.w - 0.2, 0.1, r.h - 0.2), cream, 0, 0.05, 0));
+    g.add(mesh(new THREE.BoxGeometry(r.w - 0.1, top - 0.15, r.h - 0.1), pink, 0, 0.1 + (top - 0.15) / 2, 0));
+    // Cream panels on the long sides and ends.
+    for (const side of [-1, 1]) {
+      for (let x = -r.w / 2 + 0.6; x < r.w / 2 - 0.3; x += 1) g.add(mesh(new THREE.BoxGeometry(0.8, 0.5, 0.03), cream, x + 0.0, 0.5, side * (r.h / 2 - 0.035)));
+      for (let z = -r.h / 2 + 0.6; z < r.h / 2 - 0.3; z += 1) g.add(mesh(new THREE.BoxGeometry(0.03, 0.5, 0.8), cream, side * (r.w / 2 - 0.035), 0.5, z));
+    }
+    g.add(mesh(new RoundedBoxGeometry(r.w + 0.04, 0.07, r.h + 0.04, 1, 0.02), plainMaterial(0xe6ddd0), 0, top + 0.035, 0));
+    const t = top + 0.07;
+    // The glass case along the room side (south), with a shelf: cakes below, little treats above.
+    const cw = r.w - 0.8, cd = 1.5, ch = 0.6, cz = r.h / 2 - 0.95;
+    const glass = new THREE.MeshLambertMaterial({ color: 0xdfe8ff, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
+    const box = new THREE.Mesh(new THREE.BoxGeometry(cw, ch, cd), glass);
+    box.position.set(0, t + ch / 2, cz);
+    box.renderOrder = 3;
+    g.add(box);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(mesh(new THREE.BoxGeometry(0.05, ch, 0.05), cream, sx * cw / 2, t + ch / 2, cz + sz * cd / 2));
+    g.add(mesh(new THREE.BoxGeometry(cw, 0.03, cd - 0.1), new THREE.MeshLambertMaterial({ color: 0xdfe8ff, transparent: true, opacity: 0.35 }), 0, t + 0.3, cz));
+    const cakes = [STRAWBERRY, CHOCOLATE, LEMON, MINT, STRAWBERRY, CHOCOLATE];
+    cakes.forEach((c, i) => { const k = layerCake(c); k.position.set(-cw / 2 + 0.45 + i * ((cw - 0.9) / 5), t, cz + 0.15); g.add(k); });
+    const treats: Array<() => THREE.Object3D> = [
+      () => cupcake(STRAWBERRY), () => doughnut(STRAWBERRY), () => croissant(), () => cupcake(MINT), () => doughnut(CHOCOLATE),
+      () => cupcake(LEMON), () => croissant(), () => doughnut(MINT), () => cupcake(CHOCOLATE), () => croissant(),
+    ];
+    treats.forEach((make, i) => { const o = make(); o.position.set(-cw / 2 + 0.3 + i * ((cw - 0.6) / 9), t + 0.315, cz + 0.25); g.add(o); });
+    [STRAWBERRY, MINT, LEMON, 0xc9b3e6, STRAWBERRY, MINT, LEMON, 0xc9b3e6, STRAWBERRY, MINT, LEMON, 0xc9b3e6].forEach((c, i) => {
+      const m = macaron(c);
+      m.position.set(-cw / 2 + 0.3 + i * ((cw - 0.6) / 11), t + 0.315, cz - 0.35);
+      g.add(m);
+    });
+    // The back half of the top: the till, a bell, a tip jar, a cake under a glass dome, paper bags and flowers.
+    const bz = -r.h / 2 + 0.85;
+    const till = new THREE.Group();
+    till.add(mesh(new THREE.BoxGeometry(0.62, 0.22, 0.5), plainMaterial(MINT), 0, 0.11, 0));
+    const keys = mesh(new THREE.BoxGeometry(0.6, 0.06, 0.3), plainMaterial(0x7fbfab), 0, 0.27, 0.06);
+    keys.rotation.x = 0.45;
+    till.add(keys);
+    for (let i = 0; i < 8; i++) till.add(mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.03, 6), cream, -0.21 + (i % 4) * 0.14, 0.31 - Math.floor(i / 4) * 0.05, 0.02 + Math.floor(i / 4) * 0.1));
+    till.add(mesh(new THREE.BoxGeometry(0.3, 0.16, 0.06), plainMaterial(0xf2c14e), 0, 0.42, -0.15));
+    till.add(mesh(new THREE.BoxGeometry(0.56, 0.08, 0.04), plainMaterial(0xe9ac9c), 0, 0.06, 0.26));
+    till.position.set(r.w / 2 - 1.1, t, bz);
+    till.rotation.y = Math.PI;
+    g.add(till);
+    g.add(mesh(new THREE.SphereGeometry(0.08, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), plainMaterial(0xe8b923), r.w / 2 - 2.0, t, bz + 0.2));
+    const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.22, 8, 1, true), glass);
+    tip.position.set(r.w / 2 - 2.5, t + 0.11, bz - 0.15);
+    g.add(tip);
+    for (let i = 0; i < 5; i++) g.add(mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 6), plainMaterial(0xe8b923), r.w / 2 - 2.5 + (i - 2) * 0.03, t + 0.01 + i * 0.013, bz - 0.15));
+    // The cake of the day on a stand, under a glass dome.
+    const sx = -1.2;
+    g.add(mesh(new THREE.CylinderGeometry(0.05, 0.12, 0.2, 8), cream, sx, t + 0.1, bz));
+    g.add(mesh(new THREE.CylinderGeometry(0.32, 0.3, 0.03, 10), cream, sx, t + 0.21, bz));
+    const big = layerCake(STRAWBERRY, 0.22, 0.24);
+    big.position.set(sx, t + 0.225, bz);
+    g.add(big);
+    const top2 = layerCake(CREAM, 0.14, 0.14);
+    top2.position.set(sx, t + 0.475, bz);
+    g.add(top2);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.6, 1), glass);
+    dome.position.set(sx, t + 0.22, bz);
+    dome.renderOrder = 3;
+    g.add(dome, mesh(new THREE.SphereGeometry(0.04, 6, 4), cream, sx, t + 0.78, bz));
+    // Paper bags and a little jug of flowers.
+    for (const [x, rot] of [[-2.9, 0.2], [-2.6, -0.3]] as const) {
+      const bag = mesh(new THREE.BoxGeometry(0.22, 0.3, 0.14), plainMaterial(0xd6c09a), x, t + 0.15, bz + 0.1);
+      bag.rotation.y = rot;
+      g.add(bag);
+    }
+    const jug = vase(0xf3e7cf);
+    jug.position.set(0.4, t, bz - 0.1);
+    g.add(jug);
+    g.add(contact(r.w * 1.05, r.h * 1.15));
+    return g;
+  },
+
+  /** Level 3 "display_counter_extra" (the 2x2 touching the counter): flour sacks for tomorrow's baking. */
+  display_counter_extra: (r, rand) => {
+    const g = new THREE.Group();
+    const s1 = sack(r.w * 0.85, rand); s1.position.set(0, 0, -r.h * 0.22);
+    const s2 = sack(r.w * 0.85, rand); s2.position.set(0, 0, r.h * 0.22);
+    const s3 = sack(r.w * 0.7, rand); s3.position.set(0.05, 0.34, 0);
+    s3.rotation.y += 0.5;
+    g.add(s1, s2, s3);
+    const scoop = mesh(new THREE.CylinderGeometry(0.07, 0.05, 0.12, 7, 1, true), metalMaterial(), 0.3, 0.75, 0.1);
+    scoop.rotation.z = 1.2;
+    g.add(scoop, contact(r.w * 1.15, r.h * 1.15));
+    return g;
+  },
+
+  /** Level 3 "cake_boxes": a wobbly tower of cake boxes tied with ribbons, a bow on top. */
+  cake_boxes: (r) => {
+    const g = new THREE.Group();
+    const stack: Array<[number, number, number, number, number, number]> = [
+      // w, h, d, colour, ribbon, rotation
+      [1.35, 0.42, 1.25, 0xf2b8c0, CREAM, 0.05],
+      [1.05, 0.38, 1.0, MINT, 0xe9ac9c, -0.12],
+      [0.85, 0.34, 0.8, CREAM, 0xd9534f, 0.15],
+      [0.55, 0.3, 0.55, 0xf2b8c0, 0x4a6fd1, -0.08],
+    ];
+    let y = 0;
+    stack.forEach(([w, h, d, c, rib, rot], i) => {
+      const b = cakeBox(w, h, d, c, rib, i === stack.length - 1);
+      b.position.set((i % 2 ? 0.05 : -0.04), y, (i % 2 ? -0.03 : 0.04));
+      b.rotation.y = rot;
+      g.add(b);
+      y += h;
+    });
+    g.add(contact(r.w * 1.05, r.h * 1.05));
+    return g;
+  },
+
+  /** Level 3 "cafe_table" (hide spot): a round café table with a gingham cloth, tea for two and a slice of cake. */
+  cafe_table: (r) => {
+    const g = new THREE.Group();
+    const R = Math.min(r.w, r.h) / 2 - 0.12, s = HIDE_TOP;
+    g.add(mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.05, 10), woodMaterial("walnut"), 0, 0.025, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.06, 0.08, s, 7), woodMaterial("walnut"), 0, s / 2, 0));
+    g.add(mesh(new THREE.CylinderGeometry(R, R, 0.04, 14), woodMaterial("oak"), 0, s, 0));
+    const cloth = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.04, R + 0.07, 0.16, 14, 1, true), ginghamMaterial(THREE.DoubleSide));
+    cloth.position.y = s - 0.06;
+    const clothTop = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.04, R + 0.04, 0.01, 14), ginghamMaterial());
+    clothTop.position.y = s + 0.025;
+    g.add(cloth, clothTop);
+    const t = s + 0.03;
+    // A teapot.
+    const pot = new THREE.Group();
+    pot.add(mesh(ellipsoid(0.13, 0.11, 0.13, 8), plainMaterial(MINT), 0, 0.11, 0));
+    const spout = mesh(new THREE.ConeGeometry(0.03, 0.14, 5), plainMaterial(MINT), 0.15, 0.14, 0);
+    spout.rotation.z = -0.9;
+    const handle = mesh(new THREE.TorusGeometry(0.06, 0.015, 4, 8, Math.PI * 1.3), plainMaterial(MINT), -0.13, 0.12, 0);
+    handle.rotation.z = Math.PI * 0.35;
+    pot.add(spout, handle, mesh(new THREE.SphereGeometry(0.025, 5, 4), plainMaterial(CREAM), 0, 0.225, 0));
+    pot.position.set(-0.15, t, -0.1);
+    g.add(pot);
+    for (const [x, z] of [[0.25, -0.25], [0.2, 0.3]] as const) {
+      g.add(mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.01, 9), plainMaterial(CREAM), x, t + 0.005, z));
+      g.add(mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.07, 8), plainMaterial(0xf2b8c0), x, t + 0.045, z));
+    }
+    const slice = cakeSlice(STRAWBERRY);
+    slice.position.set(-0.25, t, 0.3);
+    g.add(slice);
+    const bud = vase(0xe9ac9c);
+    bud.scale.setScalar(0.6);
+    bud.position.set(0.05, t, 0.05);
+    g.add(bud, contact(r.w * 0.95, r.h * 0.95));
+    return g;
+  },
+
+  /** Level 3 "dessert_trolley" (hide spot): a little cake trolley on wheels, with a tiered cake stand on top. */
+  dessert_trolley: (r) => {
+    const g = new THREE.Group();
+    const s = HIDE_TOP, legs = plainMaterial(MINT);
+    g.add(mesh(new RoundedBoxGeometry(r.w - 0.16, 0.05, r.h - 0.16, 1, 0.02), woodMaterial("oak"), 0, s, 0));
+    for (const side of [-1, 1]) {
+      g.add(mesh(new THREE.BoxGeometry(r.w - 0.16, 0.06, 0.03), legs, 0, s + 0.05, side * (r.h / 2 - 0.09)));
+      g.add(mesh(new THREE.BoxGeometry(0.03, 0.06, r.h - 0.16), legs, side * (r.w / 2 - 0.09), s + 0.05, 0));
+    }
+    const lx = r.w / 2 - 0.12, lz = r.h / 2 - 0.12;
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      g.add(mesh(new THREE.CylinderGeometry(0.025, 0.025, s - 0.06, 5), legs, sx * lx, s / 2 + 0.03, sz * lz));
+      const wheel = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 8), plainMaterial(0x2b1d16), sx * lx, 0.05, sz * lz);
+      wheel.rotation.z = Math.PI / 2;
+      g.add(wheel);
+    }
+    // Push handle at the north end.
+    const bar = mesh(new THREE.TorusGeometry(r.w / 2 - 0.12, 0.02, 4, 10, Math.PI), legs, 0, s + 0.05, -lz - 0.03);
+    g.add(bar);
+    // A three-tier cake stand with cupcakes and macarons, and a lemon tart.
+    const t = s + 0.03;
+    g.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.62, 5), plainMaterial(0xe8b923), 0, t + 0.31, 0.25));
+    [[0.3, 0.02, 4, true], [0.22, 0.24, 3, false], [0.15, 0.44, 2, true]].forEach(([rad, y, n, cups]) => {
+      g.add(mesh(new THREE.CylinderGeometry(rad as number, (rad as number) - 0.02, 0.015, 10), plainMaterial(CREAM), 0, t + (y as number), 0.25));
+      for (let i = 0; i < (n as number); i++) {
+        const a = (i / (n as number)) * Math.PI * 2;
+        const o = cups ? cupcake([STRAWBERRY, MINT, LEMON, CHOCOLATE][i % 4]) : macaron([STRAWBERRY, MINT, 0xc9b3e6][i % 3]);
+        o.position.set(Math.cos(a) * (rad as number) * 0.6, t + (y as number) + 0.01, 0.25 + Math.sin(a) * (rad as number) * 0.6);
+        g.add(o);
+      }
+    });
+    g.add(mesh(new THREE.CylinderGeometry(0.17, 0.15, 0.05, 10), plainMaterial(PASTRY), 0, t + 0.025, -0.45));
+    g.add(mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 10), plainMaterial(LEMON), 0, t + 0.05, -0.45));
+    g.add(contact(r.w * 1.1, r.h * 1.05));
+    return g;
+  },
+
+  /** Level 3 "window_table" (hide spot): the long table by the shop window, cake plates and flowers on a striped cloth. */
+  window_table: (r) => {
+    const g = tableFrame(r, HIDE_TOP, woodMaterial("oak"));
+    const t = HIDE_TOP + 0.045;
+    // A striped runner: pink and cream stripes across the table.
+    for (let x = -r.w / 2 + 0.25; x < r.w / 2 - 0.1; x += 0.2) {
+      g.add(mesh(new THREE.BoxGeometry(0.2, 0.01, r.h * 0.5), plainMaterial(Math.round((x + 5) * 5) % 2 ? 0xf2b8c0 : CREAM), x, t, 0));
+    }
+    for (const [x, c] of [[-0.9, STRAWBERRY], [0.0, CHOCOLATE], [0.9, LEMON]] as const) {
+      const sl = cakeSlice(c);
+      sl.position.set(x, t + 0.005, (x === 0 ? -0.2 : 0.25));
+      g.add(sl);
+    }
+    const jug = vase(0x9fd8c4);
+    jug.position.set(0.45, t, 0.2);
+    g.add(jug);
+    g.add(contact(r.w * 1.05, r.h * 1.05));
+    return g;
+  },
+
+  /** Level 3 "a_frame_sign": a chalk A-frame board ("HONEY BUNS!") by the door. */
+  a_frame_sign: () => {
+    const g = new THREE.Group();
+    const board = chalkTexture([["HONEY", 46], ["BUNS!", 46], ["today only", 28], ["(sorry cat)", 24]]);
+    for (const side of [-1, 1]) {
+      const leaf = new THREE.Group();
+      leaf.add(mesh(new THREE.BoxGeometry(0.68, 1.05, 0.04), woodMaterial("walnut"), 0, -0.52, 0));
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.92), new THREE.MeshLambertMaterial({ map: board }));
+      // Each leaf's chalk face looks outward (the back leaf's bottom swings to -z).
+      face.position.set(0, -0.52, -side * 0.022);
+      if (side > 0) face.rotation.y = Math.PI;
+      leaf.add(face);
+      leaf.position.set(0, 1.05, 0);
+      leaf.rotation.x = side * 0.28;
+      g.add(leaf);
+    }
+    g.add(contact(0.9, 0.9));
     return g;
   },
 
@@ -547,7 +954,7 @@ const fallbackHide: Builder = (r) => {
 export function buildFurniturePiece(name: string | undefined, r: Rect, hide: boolean): THREE.Group {
   const rand = seeded(r.x * 31 + r.y * 17 + 3);
   const builder = (name && BUILDERS[name]) || (hide ? fallbackHide : fallbackSolid);
-  const g = builder(r, rand);
+  const g = mergeByMaterial(builder(r, rand));
   g.position.set(r.x + r.w / 2, 0, r.y + r.h / 2);
   g.name = name ?? (hide ? "hide-spot" : "furniture");
   return g;

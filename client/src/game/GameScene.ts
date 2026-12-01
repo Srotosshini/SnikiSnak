@@ -118,7 +118,7 @@ export class GameScene {
     const built = buildLevel(this.level, this.grid);
     this.doors = built.doors;
     this.closeUp = built.closeUp;
-    built.root.traverse((o) => { if (o.userData.wall) this.wallDecor.push(o); });
+    built.root.traverse((o) => { if (o.userData.wall || o.userData.closeOnly) this.wallDecor.push(o); });
     this.overview = built.overview;
     this.camera3p = new ThirdPersonCamera(renderer.renderer.domElement, this.grid, () => this.openDoors());
     // Always the same planes, so materials never need recompiling when they switch on and off.
@@ -291,8 +291,13 @@ export class GameScene {
   private showBark(who: Role, lineId: string): void {
     if (!hasLine(lineId)) return;
     const e = [...this.entities.values()].find((x) => x.character.role === who);
-    // On the jar stage, the bubble goes over the character there.
-    if (e) this.bubbles.say(this.jarStage.anchorFor(who) ?? e.character.root, HEAD_HEIGHT[who], CHARACTERS[who].name, line(lineId).text, who);
+    // On the jar stage, the bubble goes over the character there, or floats at the side if they aren't in the scene.
+    if (e) {
+      const onStage = this.jarStage.anchorFor(who);
+      const offStage = this.jarStage.active && !onStage ? this.jarStage.offstageAnchor(ROLES.indexOf(who) % 2) : null;
+      const anchor = onStage ?? offStage ?? e.character.root;
+      this.bubbles.say(anchor, offStage ? 0 : HEAD_HEIGHT[who], CHARACTERS[who].name, line(lineId).text, who);
+    }
   }
 
   /** The level's tutorial cards, after the intro lines (or when the intro is skipped). */
@@ -501,7 +506,10 @@ export class GameScene {
     const caughtScene = mode === "stage" && this.jarStage.isCaughtScene;
     this.jarCut.hidden = !caughtScene;
     this.hud.setCutscene(caughtScene);
-    for (const o of this.wallDecor) o.visible = !(mode === "third" && this.camera3p.isCut(o.userData.wall as WallFace));
+    for (const o of this.wallDecor) {
+      const cut = mode === "third" && !!o.userData.wall && this.camera3p.isCut(o.userData.wall as WallFace);
+      o.visible = !cut && !(o.userData.closeOnly && mode === "overview");
+    }
     if (phase !== "playing") this.camera3p.unlock();
     if (mode === "overview") this.renderer.follow(null, null);
   }

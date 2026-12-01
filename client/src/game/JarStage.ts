@@ -141,6 +141,9 @@ export class JarStage {
     const fill = new THREE.PointLight(PALETTE.moon, 5, 9, 1.5);
     fill.position.set(-2.2, 1.6, 1.2);
     this.root.add(top, edge, curtain, pool, key, fill, this.jar, this.lid, this.paw.root, ...this.crates);
+    this.wings[0].position.set(-1.25, 1.05, 0.4);
+    this.wings[1].position.set(1.25, 1.05, 0.4);
+    this.root.add(...this.wings);
 
     for (const role of ["kiwi", "mochi", "pip"] as Role[]) {
       const c = new Character(role);
@@ -154,6 +157,14 @@ export class JarStage {
 
   get active(): boolean {
     return this.mode !== "off";
+  }
+
+  /** Spots at the sides of the stage for bubbles from friends who aren't in the scene. */
+  private readonly wings = [new THREE.Object3D(), new THREE.Object3D()];
+
+  /** A side spot for an off-stage speaker's bubble (0 = left, 1 = right). */
+  offstageAnchor(i: number): THREE.Object3D {
+    return this.wings[i % 2];
   }
 
   /** Who is on stage right now (bubbles over them move here too). */

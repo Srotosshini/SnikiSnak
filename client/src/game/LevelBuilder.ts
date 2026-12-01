@@ -1,8 +1,9 @@
 // Turns a level map into meshes, in the low-poly "cute realism" style: a floor
-// of separate honey-coloured planks, walls with sage beadboard below a walnut
-// rail and cream plaster above, a beamed ceiling (close-up view only), loose
+// of separate honey-coloured planks (or a checker floor), walls with beadboard
+// below a rail and plaster above, a beamed ceiling (close-up view only), loose
 // squeaky planks, the way out (a door with a glowing cat flap and a doormat
 // arrow), rugs, vents, latches and the furniture (game/Furniture.ts).
+// Each room can have its own colours (THEMES below): the bakery shop is pastel.
 // Everything that blocks you looks solid; hide spots are tables with open,
 // shadowed space underneath.
 
@@ -14,8 +15,7 @@ import { PALETTE, RUG_COLORS } from "../render/palette";
 import { toon, toonGradient, toonMesh } from "../render/Toon";
 import { rugTexture, seeded, ventTexture } from "../render/textures";
 import {
-  ROOM, ceilingMaterial, flat, floorMaterial, glowMaterial, metalMaterial, paint, plainMaterial, plasterMaterial,
-  tileWallMaterial, wallCapMaterial, woodMaterial,
+  ROOM, flat, floorMaterial, glowMaterial, metalMaterial, paint, plainMaterial, wallCapMaterial, woodMaterial,
 } from "../render/materials";
 import { buildFurniturePiece } from "./Furniture";
 import { buildDecor } from "./Decor";
@@ -33,6 +33,33 @@ const PLANK_MAX = 3;
 /** Beadboard grooves: one every this many metres along a wall. */
 const GROOVE_EVERY = 0.15;
 
+/** How a room is dressed: its floor and the colours of its walls, trim and ceiling. */
+interface RoomTheme {
+  floor: "planks" | "checker";
+  /** A checker floor's two tile colours. */
+  checker: [number, number];
+  wainscot: number;
+  groove: number;
+  plaster: number;
+  trim: number;
+  ceiling: number;
+  beams: number;
+}
+
+const DEFAULT_THEME: RoomTheme = {
+  floor: "planks", checker: [0, 0], wainscot: ROOM.wainscot, groove: ROOM.groove, plaster: ROOM.plaster,
+  trim: ROOM.trim, ceiling: ROOM.ceiling, beams: ROOM.trim,
+};
+
+/** Rooms that don't use the default look, by level key. */
+const THEMES: Record<string, Partial<RoomTheme>> = {
+  // Level 3, the bakery shop: blush-pink panelling, mint walls, white trim, a cream-and-latte checker floor.
+  shop: {
+    floor: "checker", checker: [0xe6d6b9, 0xc49a7c], wainscot: 0xe9ac9c, groove: 0xd8968a, plaster: 0xcde3d3,
+    trim: 0xf7f0e3, ceiling: 0xece0c8, beams: 0xf7f0e3,
+  },
+};
+
 export interface BuiltLevel {
   root: THREE.Group;
   /** Shown only in the close third-person view: the full south wall and the ceiling. */
@@ -47,16 +74,17 @@ export interface BuiltLevel {
 export function buildLevel(level: LevelDef, grid: Grid): BuiltLevel {
   const root = new THREE.Group();
   root.name = `level-${level.key}`;
-  root.add(buildFloor(grid));
+  const theme: RoomTheme = { ...DEFAULT_THEME, ...THEMES[level.key] };
+  root.add(theme.floor === "checker" ? buildCheckerFloor(grid, theme) : buildFloor(grid));
   const south = grid.height - 1;
-  root.add(buildWalls(grid, (y) => y !== south, WALL_HEIGHT));
+  root.add(buildWalls(grid, (y) => y !== south, WALL_HEIGHT, theme));
   const closeUp = new THREE.Group();
   closeUp.name = "close-up";
-  closeUp.add(buildWalls(grid, (y) => y === south, WALL_HEIGHT), buildCeiling(grid));
+  closeUp.add(buildWalls(grid, (y) => y === south, WALL_HEIGHT, theme), buildCeiling(grid, theme));
   closeUp.visible = false;
   const overview = new THREE.Group();
   overview.name = "overview";
-  overview.add(buildWalls(grid, (y) => y === south, SOUTH_WALL_HEIGHT));
+  overview.add(buildWalls(grid, (y) => y === south, SOUTH_WALL_HEIGHT, theme));
   root.add(closeUp, overview);
   root.add(buildTileDecals(grid));
   root.add(buildSqueakyPlanks(grid));
@@ -105,6 +133,33 @@ function buildFloor(grid: Grid): THREE.Group {
   return g;
 }
 
+/** A checker floor (the shop): two tile colours, two squares to each grid tile, so you can count tiles by eye. */
+function buildCheckerFloor(grid: Grid, theme: RoomTheme): THREE.Group {
+  const g = new THREE.Group();
+  g.name = "floor";
+  const c = document.createElement("canvas");
+  c.width = c.height = 2;
+  const ctx = c.getContext("2d")!;
+  const css = (hex: number): string => "#" + hex.toString(16).padStart(6, "0");
+  ctx.fillStyle = css(theme.checker[0]);
+  ctx.fillRect(0, 0, 2, 2);
+  ctx.fillStyle = css(theme.checker[1]);
+  ctx.fillRect(1, 0, 1, 1);
+  ctx.fillRect(0, 1, 1, 1);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.magFilter = THREE.NearestFilter;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  const w = grid.width - 2, d = grid.height - 2;
+  map.repeat.set(w, d);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ map }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(grid.width / 2, 0, grid.height / 2);
+  floor.receiveShadow = true;
+  g.add(floor);
+  return g;
+}
+
 /**
  * Walls: sage beadboard below (with grooves on the faces you can see), cream
  * plaster above, a walnut rail and baseboard, and a dark cap on top (seen in
@@ -144,7 +199,7 @@ function wallRuns(grid: Grid, rows: (y: number) => boolean): Array<{ x: number; 
   return out;
 }
 
-function buildWalls(grid: Grid, rows: (y: number) => boolean, height: number): THREE.Group {
+function buildWalls(grid: Grid, rows: (y: number) => boolean, height: number, theme: RoomTheme): THREE.Group {
   const lower: THREE.BufferGeometry[] = [], upper: THREE.BufferGeometry[] = [];
   const rails: THREE.BufferGeometry[] = [], caps: THREE.BufferGeometry[] = [];
   const grooves: THREE.BufferGeometry[] = [];
@@ -186,10 +241,10 @@ function buildWalls(grid: Grid, rows: (y: number) => boolean, height: number): T
     m.receiveShadow = true;
     g.add(m);
   };
-  add(lower, tileWallMaterial());
-  add(upper, plasterMaterial());
-  add(rails, flat(ROOM.trim));
-  add(grooves, flat(ROOM.groove), false);
+  add(lower, flat(theme.wainscot));
+  add(upper, flat(theme.plaster));
+  add(rails, flat(theme.trim));
+  add(grooves, flat(theme.groove), false);
   add(caps, wallCapMaterial(), false);
   return g;
 }
@@ -198,11 +253,11 @@ function buildWalls(grid: Grid, rows: (y: number) => boolean, height: number): T
  * The ceiling (close-up view only): boards facing down, crossed by beams. It
  * never casts shadows, so the moon and lamps still light the room.
  */
-function buildCeiling(grid: Grid): THREE.Group {
+function buildCeiling(grid: Grid, theme: RoomTheme): THREE.Group {
   const g = new THREE.Group();
   g.name = "ceiling";
   const w = grid.width, d = grid.height;
-  const boards = new THREE.Mesh(new THREE.PlaneGeometry(w, d), ceilingMaterial());
+  const boards = new THREE.Mesh(new THREE.PlaneGeometry(w, d), flat(theme.ceiling));
   boards.rotation.x = Math.PI / 2; // faces down
   boards.position.set(w / 2, WALL_HEIGHT, d / 2);
   g.add(boards);
@@ -212,7 +267,7 @@ function buildCeiling(grid: Grid): THREE.Group {
     b.translate(x, WALL_HEIGHT - 0.14, d / 2);
     beams.push(b);
   }
-  if (beams.length) g.add(new THREE.Mesh(mergeGeometries(beams), flat(ROOM.trim)));
+  if (beams.length) g.add(new THREE.Mesh(mergeGeometries(beams), flat(theme.beams)));
   return g;
 }
 
@@ -260,10 +315,39 @@ function buildGroup(group: TileGroup, level: LevelDef): THREE.Group {
   const hide = group.kind === "T";
   const isRect = group.tiles.length === group.w * group.h;
   if (isRect) return buildFurniturePiece(name, { x: group.x, y: group.y, w: group.w, h: group.h }, hide);
-  // Odd shapes (Level 3's island, Level 7's bed frame): tile by tile, no gaps.
+  // Odd shapes (Level 3's counter with the flour sacks touching it, Level 7's bed frame): split into
+  // rectangles. The biggest gets the named builder, the rest get "<name>_extra" (or a plain crate/table).
   const out = new THREE.Group();
   out.name = name ?? "furniture";
-  for (const t of group.tiles) out.add(buildFurniturePiece(undefined, { x: t.x, y: t.y, w: 1, h: 1 }, hide));
+  const rects = splitIntoRects(group.tiles).sort((a, b) => b.w * b.h - a.w * a.h);
+  rects.forEach((r, i) => out.add(buildFurniturePiece(name ? (i === 0 ? name : name + "_extra") : undefined, r, hide)));
+  return out;
+}
+
+type Rect = { x: number; y: number; w: number; h: number };
+
+/** Cover a set of tiles with rectangles: runs along each row, merged downward while the runs match. */
+function splitIntoRects(tiles: readonly { x: number; y: number }[]): Rect[] {
+  const rows = new Map<number, number[]>();
+  for (const t of tiles) rows.set(t.y, [...(rows.get(t.y) ?? []), t.x]);
+  const out: Rect[] = [];
+  let open = new Map<string, Rect>();
+  for (const y of [...rows.keys()].sort((a, b) => a - b)) {
+    const xs = rows.get(y)!.sort((a, b) => a - b);
+    const next = new Map<string, Rect>();
+    for (let i = 0; i < xs.length;) {
+      let j = i;
+      while (j + 1 < xs.length && xs[j + 1] === xs[j] + 1) j++;
+      const key = xs[i] + "-" + xs[j];
+      const prev = open.get(key);
+      if (prev && prev.y + prev.h === y) { prev.h++; next.set(key, prev); open.delete(key); }
+      else next.set(key, { x: xs[i], y, w: xs[j] - xs[i] + 1, h: 1 });
+      i = j + 1;
+    }
+    out.push(...open.values());
+    open = next;
+  }
+  out.push(...open.values());
   return out;
 }
 

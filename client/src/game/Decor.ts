@@ -3,7 +3,8 @@
 // Crumbs's cushion). It never covers a walkable tile with anything that looks
 // solid, so what you see still matches where you can walk.
 // Things hung on a wall carry userData.wall (a WallFace), so they hide when the
-// third-person camera cuts that wall away.
+// third-person camera cuts that wall away. Things on the south wall carry
+// userData.closeOnly: that wall is only full height in the close-up view.
 
 import * as THREE from "three";
 import type { WallFace } from "../render/ThirdPersonCamera";
@@ -274,7 +275,190 @@ function hallway(_grid: Grid): THREE.Group {
   return g;
 }
 
-const DECOR: Record<string, (grid: Grid) => THREE.Group> = { mudroom, hallway };
+// --- Level 3: the bakery shop ---
+
+/** A garland of little paper flags strung along a wall (built along +X at depth z, facing +Z). */
+function bunting(x0: number, x1: number, y: number, z: number): THREE.Group {
+  const g = new THREE.Group();
+  const colors = [0xf2a0a8, 0x9fd8c4, 0xf2c14e, 0x8fb0e6, 0xf3e7cf];
+  const sagAt = (x: number): number => {
+    const span = 3, k = ((x - x0) % span) / span;
+    return y - Math.sin(k * Math.PI) * 0.22;
+  };
+  const pts: THREE.Vector3[] = [];
+  for (let x = x0; x <= x1 + 1e-6; x += 0.25) pts.push(new THREE.Vector3(x, sagAt(x), z + 0.06));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, 0.008, 3), plainMaterial(0x2b1d16)));
+  const tri = new THREE.Shape([new THREE.Vector2(-0.11, 0), new THREE.Vector2(0.11, 0), new THREE.Vector2(0, -0.26)]);
+  const geo = new THREE.ShapeGeometry(tri);
+  let i = 0;
+  for (let x = x0 + 0.2; x < x1; x += 0.36) {
+    const flag = new THREE.Mesh(geo, flat(colors[i++ % colors.length], { side: THREE.DoubleSide }));
+    flag.position.set(x, sagAt(x), z + 0.065);
+    flag.rotation.x = 0.12;
+    g.add(flag);
+  }
+  return g;
+}
+
+/** The menu chalkboard. */
+function menuBoard(cx: number, z: number): THREE.Group {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 220;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#2f3a33";
+  ctx.fillRect(0, 0, 256, 220);
+  ctx.fillStyle = "rgba(243,231,207,0.92)";
+  ctx.textAlign = "center";
+  ctx.font = "40px 'Caveat Brush', cursive";
+  ctx.fillText("~ Menu ~", 128, 44);
+  ctx.textAlign = "left";
+  ctx.font = "24px 'Caveat Brush', cursive";
+  const rows: Array<[string, string]> = [["croissant", "2"], ["honey bun", "3"], ["lemon tart", "4"], ["cake slice", "4"], ["cat treats", "NO"]];
+  rows.forEach(([item, price], i) => {
+    ctx.fillText(item, 24, 86 + i * 28);
+    ctx.textAlign = "right";
+    ctx.fillText(price, 232, 86 + i * 28);
+    ctx.textAlign = "left";
+  });
+  // A doodled croissant in the corner.
+  ctx.strokeStyle = "rgba(242,193,78,0.9)";
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(214, 30, 14, Math.PI * 0.1, Math.PI * 1.1); ctx.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(1.5, 1.3, 0.06), woodMaterial("walnut"), cx, 1.95, z + 0.03));
+  g.add(mesh(new THREE.PlaneGeometry(1.36, 1.16), new THREE.MeshLambertMaterial({ map: tex }), cx, 1.95, z + 0.065, false));
+  return g;
+}
+
+/** The shop window in the south wall, seen from inside: the street at night, gold letters back to front, cakes on the sill. */
+function shopWindow(cx: number, width: number, zWall: number): THREE.Group {
+  const g = new THREE.Group();
+  const y0 = 0.95, h = 1.65, z = zWall - 0.005;
+  // The street outside: night sky, a lamppost, the moon.
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(width, h), glowMaterial(0x34497a));
+  pane.position.set(cx, y0 + h / 2, z);
+  pane.rotation.y = Math.PI;
+  g.add(pane);
+  const post = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 1.2), glowMaterial(0x1d2340));
+  post.position.set(cx - width * 0.3, y0 + 0.6, z - 0.002);
+  post.rotation.y = Math.PI;
+  const lampGlow = new THREE.Mesh(new THREE.CircleGeometry(0.12, 10), glowMaterial(0xffd27a));
+  lampGlow.position.set(cx - width * 0.3, y0 + 1.25, z - 0.002);
+  lampGlow.rotation.y = Math.PI;
+  const moon = new THREE.Mesh(new THREE.CircleGeometry(0.16, 12), glowMaterial(0xf3e7cf));
+  moon.position.set(cx + width * 0.32, y0 + h * 0.75, z - 0.002);
+  moon.rotation.y = Math.PI;
+  g.add(post, lampGlow, moon);
+  // Gold lettering painted on the glass for the street, so from in here it reads back to front.
+  const c = document.createElement("canvas");
+  c.width = 512; c.height = 128;
+  const ctx = c.getContext("2d")!;
+  ctx.translate(512, 0);
+  ctx.scale(-1, 1);
+  ctx.fillStyle = "#e8b923";
+  ctx.textAlign = "center";
+  ctx.font = "64px 'Caveat Brush', cursive";
+  ctx.fillText("Bakery", 256, 70);
+  ctx.font = "30px 'Caveat Brush', cursive";
+  ctx.fillText("fresh every morning", 256, 112);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const letters = new THREE.Mesh(new THREE.PlaneGeometry(width * 0.7, width * 0.175), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+  letters.position.set(cx, y0 + h * 0.62, z - 0.004);
+  letters.rotation.y = Math.PI;
+  g.add(letters);
+  // White frame, mullions and a deep sill with a little cake display.
+  const frame = woodMaterial("painted");
+  const bar = (w: number, hh: number, x: number, y: number): void => { g.add(mesh(new THREE.BoxGeometry(w, hh, 0.08), plainMaterial(0xf7f0e3), x, y, zWall - 0.04)); };
+  bar(width + 0.16, 0.1, cx, y0);
+  bar(width + 0.16, 0.1, cx, y0 + h);
+  bar(0.1, h, cx - width / 2, y0 + h / 2);
+  bar(0.1, h, cx + width / 2, y0 + h / 2);
+  bar(0.06, h, cx - width / 6, y0 + h / 2);
+  bar(0.06, h, cx + width / 6, y0 + h / 2);
+  g.add(mesh(new THREE.BoxGeometry(width + 0.3, 0.06, 0.35), frame, cx, y0 - 0.03, zWall - 0.17));
+  // Pink-and-cream striped valance along the top.
+  for (let x = cx - width / 2; x < cx + width / 2 - 0.01; x += 0.25) {
+    g.add(mesh(new THREE.BoxGeometry(0.25, 0.28, 0.03), plainMaterial(Math.round((x - cx) * 4) % 2 ? 0xf2a0a8 : 0xf3e7cf), x + 0.125, y0 + h - 0.1, zWall - 0.1));
+  }
+  return g;
+}
+
+/** "SORRY, WE'RE CLOSED" hanging by the front door (built facing +Z at z). */
+function closedSign(): THREE.Group {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 128;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#f3e7cf";
+  ctx.fillRect(0, 0, 256, 128);
+  ctx.strokeStyle = "#d9534f";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(6, 6, 244, 116);
+  ctx.fillStyle = "#d9534f";
+  ctx.textAlign = "center";
+  ctx.font = "34px 'Caveat Brush', cursive";
+  ctx.fillText("sorry, we're", 128, 54);
+  ctx.font = "48px 'Caveat Brush', cursive";
+  ctx.fillText("CLOSED", 128, 104);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(0.62, 0.32, 0.03), plainMaterial(0xf3e7cf), 0, 1.75, 0.03));
+  g.add(mesh(new THREE.PlaneGeometry(0.6, 0.3), new THREE.MeshLambertMaterial({ map: tex }), 0, 1.75, 0.047, false));
+  // The string it hangs from.
+  for (const s of [-1, 1]) {
+    const cord = mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.3, 3), plainMaterial(0x2b1d16), s * 0.14, 2.0, 0.03, false);
+    cord.rotation.z = -s * 0.7;
+    g.add(cord);
+  }
+  return g;
+}
+
+/** The bakery shop, closed for the night (Level 3). */
+function shop(grid: Grid): THREE.Group {
+  const g = new THREE.Group();
+  const north: WallFace = { axis: "z", face: 1 };
+  const west: WallFace = { axis: "x", face: 1 };
+  const east: WallFace = { axis: "x", face: grid.width - 1 };
+  g.add(onWall(bunting(1.5, grid.width - 1.5, 2.65, 1), north));
+  g.add(onWall(menuBoard(18.6, 1), north));
+  g.add(onWall(wallClock(4.3, 2.15, 1), north));
+  // The west wall: more bunting, and two shelves of cookie and sweet jars.
+  const wb = bunting(-5.5, 5.5, 2.65, 0);
+  wb.rotation.y = Math.PI / 2;
+  wb.position.set(1, 0, 7);
+  g.add(onWall(wb, west));
+  const shelves = new THREE.Group();
+  shelves.add(shelf(-1.6, 1.6, 1.5, 0, (x) => {
+    const k = Math.round((x + 5) * 10) % 4;
+    return k === 0 ? jar(0xf2a0a8, 0.26) : k === 1 ? jar(0xf2c14e, 0.3) : k === 2 ? canister(0x9fd8c4) : jar(0x8fb0e6, 0.24);
+  }));
+  shelves.add(shelf(-1.6, 1.6, 2.15, 0, (x) => (Math.round((x + 5) * 10) % 3 === 0 ? null : canister(0xf2a0a8))));
+  shelves.rotation.y = Math.PI / 2;
+  shelves.position.set(1, 0, 7.6);
+  g.add(onWall(shelves, west));
+  // The shop window on the street side (south). The south wall only stands in the close-up
+  // view, so the window only shows then.
+  const win = shopWindow(11.5, 4.6, grid.height - 1);
+  win.userData.closeOnly = true;
+  g.add(win);
+  // By the front door: the closed sign, and a little shop bell over the door.
+  const sign = closedSign();
+  sign.rotation.y = -Math.PI / 2;
+  sign.position.set(grid.width - 1, 0, 10.35);
+  g.add(onWall(sign, east));
+  const bell = new THREE.Group();
+  bell.add(mesh(new THREE.SphereGeometry(0.08, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), plainMaterial(0xe8b923), 0, 0, 0));
+  bell.add(mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.2, 3), plainMaterial(0x2b1d16), 0, 0.1, 0));
+  bell.add(mesh(new THREE.SphereGeometry(0.025, 5, 4), plainMaterial(0xe8b923), 0, -0.02, 0));
+  bell.position.set(grid.width - 1.18, 2.35, 12);
+  g.add(onWall(bell, east));
+  return g;
+}
+
+const DECOR: Record<string, (grid: Grid) => THREE.Group> = { mudroom, hallway, shop };
 
 export function buildDecor(level: LevelDef, grid: Grid): THREE.Group {
   const g = DECOR[level.key]?.(grid) ?? new THREE.Group();
