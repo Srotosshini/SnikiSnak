@@ -725,3 +725,123 @@ describe("Level 2: the thimble in the sewing basket", () => {
     assert.strictEqual(item.carriedBy, "kiwi");
   });
 });
+
+describe("Level 6: wires, lights out, the boost and the ledge", () => {
+  const holdE = (t: ReturnType<typeof setup>, id: string, seconds: number): void => {
+    t.sim.interact(id);
+    t.sim.setHold(id, "E", true);
+    t.run(seconds);
+    t.sim.setHold(id, "E", false);
+  };
+
+  it("Mochi holds E on a wire for 2 s: lights out for 25 s, he sees less; each wire works once", () => {
+    const t = setup(6, ["mochi", "pip"]);
+    t.skipGrace(); // he grooms with his eyes shut for the first 5 s
+    t.place("mochi", 22.5, 1.5); // beside the wire behind the washer at (23, 1)
+    t.sim.interact("mochi");
+    t.sim.setHold("mochi", "E", true);
+    t.run(TUNING.mochi.chewTime - 0.5);
+    assert.strictEqual(t.state.lightsOut, 0, "not yet");
+    assert.strictEqual(t.player("mochi").holdKind, "chew");
+    t.run(0.7);
+    t.sim.setHold("mochi", "E", false);
+    assert.ok(t.state.lightsOut > TUNING.lightsOut.time - 1, `lights out (${t.state.lightsOut})`);
+    assert.strictEqual(t.sim.brain.visionRange(), getLevel(6).cat.darkRange, "he can barely see");
+    assert.ok(t.log.noises.some((n) => n.startsWith("chew")), "chewing makes a little noise");
+    // The same wire again does nothing.
+    holdE(t, "mochi", TUNING.mochi.chewTime + 0.2);
+    assert.strictEqual(t.state.chewedWires.split(";").length, 1);
+    // Pip can't chew the other one.
+    t.place("pip", 2.5, 11.5);
+    t.sim.interact("pip");
+    t.run(TUNING.bark.perCharacter + 0.5); // barks wait their turn
+    assert.ok(t.log.barks.includes("pip:wrong_pip_wire"), t.log.barks.join(", "));
+    assert.strictEqual(t.state.chewedWires.split(";").length, 1, "Pip didn't chew it");
+    // Lights come back on.
+    t.run(TUNING.lightsOut.time);
+    assert.strictEqual(t.state.lightsOut, 0);
+    assert.strictEqual(t.sim.brain.lightsOut, false);
+  });
+
+  it("Pip and Kiwi hold F together at the machine: Kiwi goes up, takes the sock quietly, hops down with it", () => {
+    const t = setup(6, ["kiwi", "pip"]);
+    const sock = t.state.items.get("item")!;
+    assert.strictEqual(sock.onLedge, true, "the sock starts on the ledge");
+    t.place("pip", 13.5, 2.5); // the boost spot, under the ledge at (13, 1)
+    t.place("kiwi", 13.5, 3.3);
+    t.sim.setHold("pip", "F", true);
+    t.sim.setHold("kiwi", "F", true);
+    t.run(TUNING.pip.boostTime - 0.5);
+    assert.strictEqual(t.player("kiwi").mode, "", "not yet");
+    assert.strictEqual(t.player("kiwi").holdKind, "boost");
+    t.run(0.7);
+    const kiwi = t.player("kiwi");
+    assert.strictEqual(kiwi.mode, "ledge", "up she goes");
+    assert.strictEqual(kiwi.hidden, true, "nobody sees you up there");
+    t.sim.setHold("pip", "F", false);
+    t.sim.setHold("kiwi", "F", false);
+    const crashes = t.log.noises.filter((n) => n.startsWith("crash")).length;
+    t.sim.interact("kiwi");
+    assert.strictEqual(sock.carriedBy, "kiwi", "she has the sock");
+    assert.strictEqual(sock.onLedge, false);
+    t.run(0.1);
+    assert.strictEqual(t.log.noises.filter((n) => n.startsWith("crash")).length, crashes, "quietly");
+    t.sim.interact("kiwi");
+    assert.strictEqual(kiwi.mode, "", "hopped down");
+    assert.ok(Math.hypot(kiwi.x - 13.5, kiwi.z - 2.5) < 0.01, "beside the machine");
+    assert.strictEqual(sock.carriedBy, "kiwi", "still carrying it");
+  });
+
+  it("boosted Mochi pushes the sock off instead: it lands by Pip with a crash", () => {
+    const t = setup(6, ["mochi", "pip"]);
+    const sock = t.state.items.get("item")!;
+    t.place("pip", 13.5, 2.5);
+    t.place("mochi", 13.5, 3.3);
+    t.sim.setHold("pip", "F", true);
+    t.sim.setHold("mochi", "F", true);
+    t.run(TUNING.pip.boostTime + 0.2);
+    assert.strictEqual(t.player("mochi").mode, "ledge");
+    t.sim.interact("mochi");
+    t.run(0.1);
+    assert.strictEqual(sock.onLedge, false);
+    assert.strictEqual(sock.carriedBy, "");
+    assert.ok(Math.hypot(sock.x - 13.5, sock.z - 2.5) < 0.01, "it lands by Pip");
+    assert.ok(t.log.noises.includes(`crash:${TUNING.noise.crash[0]}`), "CRASH");
+  });
+
+  it("only Pip can boost", () => {
+    const t = setup(6, ["kiwi", "mochi"]);
+    t.place("kiwi", 13.5, 2.5);
+    t.place("mochi", 13.5, 3.3);
+    t.sim.setHold("kiwi", "F", true);
+    t.sim.setHold("mochi", "F", true);
+    t.run(TUNING.pip.boostTime + 1);
+    assert.strictEqual(t.player("kiwi").mode, "");
+    assert.strictEqual(t.player("mochi").mode, "");
+  });
+
+  it("the whole plan works: lights out, the boost, the sock, and everyone out", () => {
+    const t = setup(6);
+    t.skipGrace();
+    t.place("mochi", 22.5, 1.5);
+    holdE(t, "mochi", TUNING.mochi.chewTime + 0.1);
+    assert.ok(t.state.lightsOut > 0, "lights out");
+    t.place("pip", 13.5, 2.5);
+    t.place("kiwi", 13.5, 3.3);
+    t.sim.setHold("pip", "F", true);
+    t.sim.setHold("kiwi", "F", true);
+    t.run(TUNING.pip.boostTime + 0.1);
+    t.sim.setHold("pip", "F", false);
+    t.sim.setHold("kiwi", "F", false);
+    t.sim.interact("kiwi");
+    t.sim.interact("kiwi");
+    assert.strictEqual(t.player("kiwi").carrying, "item");
+    assert.ok(!t.player("kiwi").jarred && !t.player("pip").jarred, "nobody got caught in the dark");
+    t.place("kiwi", 24.5, 11.5);
+    t.place("mochi", 24.5, 12.5);
+    t.place("pip", 25.4, 11.8);
+    t.run(1);
+    assert.strictEqual(t.log.complete.length, 1, "level complete");
+    assert.strictEqual(t.log.complete[0].stars, 3);
+  });
+});

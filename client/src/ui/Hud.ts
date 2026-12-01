@@ -116,6 +116,7 @@ export class Hud {
   private teamKey = "";
   private abilityKey = "";
   private readonly callouts: HTMLDivElement;
+  private dark: HTMLDivElement | null = null;
   private readonly status: HTMLDivElement;
   private readonly stateCard: HTMLDivElement;
   private stateKey = "";
@@ -156,6 +157,17 @@ export class Hud {
     window.setTimeout(() => c.classList.add("out"), 4500);
     window.setTimeout(() => c.remove(), 5000);
     this.sound?.sfx.play("pap", undefined, 0.6, "ui");
+  }
+
+  /** Lights out (Section 13): a chalk timer at the top and darker screen edges. */
+  setLightsOut(left: number): void {
+    const on = left > 0;
+    this.root.classList.toggle("lights-out", on);
+    if (!on) { this.dark?.remove(); this.dark = null; return; }
+    if (!this.dark) this.dark = el("div", "card hud-lightsout", this.root);
+    const s = Math.ceil(left);
+    const text = `Lights out 0:${String(s).padStart(2, "0")}`;
+    if (this.dark.textContent !== text) this.dark.textContent = text;
   }
 
   /** Your own situation in a word or two, just above the prompt. */

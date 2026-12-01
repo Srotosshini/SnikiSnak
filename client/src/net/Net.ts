@@ -38,6 +38,9 @@ export interface HeistView {
   exitReady: boolean; exitHold: number; anyoneJarred: boolean; stars: number;
   /** Seconds until the counter bell can ring again (Level 3). */
   bellWait: number;
+  /** Seconds of lights out left, and the wires already chewed ("x,y" joined by ";") (Level 6). */
+  lightsOut?: number;
+  chewedWires?: string;
   players: MapView<PlayerView>;
   cat: CatView;
   items: MapView<ItemView>;

@@ -1,5 +1,24 @@
 # Changelog
 
+## Level 6: the laundry room, lights out and the boost (2026-12-01)
+
+- **Lights out.** Mochi holds E on a wire for 2 s: the lamps go out for 25 s. Sir Crumbs can barely see (2.5 tiles) but hears better. His eyes glow yellow so you can still find him, the screen edges darken, and a chalk timer counts down. Each wire works once. There are two: behind the washer, and the lamp cord.
+- **The boost.** Pip stands at the tall machine, a friend stands right next to him, and both hold F for 2 s. Up goes the friend onto the machine, hidden, where the cat ignores them.
+- **The sock.** Up there, Kiwi presses E to take the sparkly sock quietly. Boost Mochi instead and she pushes it off: CRASH, it lands by Pip and the cat comes running. Then E hops back down.
+- **The look:**
+  - The room: white tiled panelling, pale aqua walls and a grey-blue checker floor.
+  - Two dryers with clothes tumbling behind the glass, two washers full of suds, and the tall stacked machine in between whose top is the ledge.
+  - A utility sink, a detergent shelf, laundry-basket tables to hide under and a wicker hamper.
+  - A clothesline of shirts and socks, a "LOST SOCKS" board, a laundry rota ("Sun: a sock vanishes"), an ironing board, and a high curtained window for the moonlight.
+  - The green bath mat hides Kiwi with no food at all.
+- **On screen:**
+  - Tags for the wires and the boost spot.
+  - Prompts: "Hold E — Chew the wire", "Hold F — Boost Kiwi up (both hold F)", "Take the sock (quietly)", "Hop down".
+  - Callouts: "Lights out!", "Pip boosted Kiwi up!", "CRASH!".
+  - Level 6's plan and ability cards.
+- **Fix:** pressing E the moment you arrive now works. The server uses the newest position you sent, not the one from a moment before, so doors, vents, food and wires all feel snappier.
+- **Tests:** chewing and lights out, the boost, Kiwi taking the sock, Mochi pushing it off, only Pip boosting, and a run of the whole level (143 shared, 67 server).
+
 ## Level 2: the thimble starts in the sewing basket (2026-12-01)
 
 - **A first hand-off.** The thimble is now inside the sewing basket. Only Mochi fits: from beside it she presses E, climbs in and nudges it out onto the floor with a little clink the cat can hear ("Thimble incoming!"). Then Kiwi or Pip carries it home, since Mochi's arms are too short. Kiwi and Pip get a line if they try ("A basket full of pins? I'll pass, thanks.").

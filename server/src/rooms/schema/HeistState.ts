@@ -92,6 +92,10 @@ export const HeistState = schema({
   exitHold: t.number().default(0),
   /** Seconds until the counter bell can ring again (0 = ready). */
   bellWait: t.number().default(0),
+  /** Seconds of lights out left (0 = the lamps are on). Level 6. */
+  lightsOut: t.number().default(0),
+  /** Wires already chewed, as "x,y" separated by ";" (each works once). */
+  chewedWires: t.string().default(""),
   anyoneJarred: t.boolean().default(false),
   stars: t.number().default(0),
   players: t.map(PlayerState),

@@ -86,6 +86,24 @@ function buildItem(model: string): THREE.Group {
     nib.rotation.z = Math.PI / 2;
     nib.position.y = 0.05;
     g.add(nib);
+  } else if (model === "sock") {
+    // The sparkly sock: pink and cream stripes, a heel, and glitter.
+    const leg = new THREE.Group();
+    for (let i = 0; i < 4; i++) {
+      const band = toonMesh(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 9), i % 2 ? PALETTE.paper : 0xe8829a, { outline: i === 0 });
+      band.position.y = 0.06 + i * 0.06;
+      leg.add(band);
+    }
+    const foot = toonMesh(new THREE.CapsuleGeometry(0.06, 0.1, 3, 8), 0xe8829a);
+    foot.rotation.x = Math.PI / 2;
+    foot.position.set(0, 0.05, 0.07);
+    leg.add(foot);
+    for (const [x, y, z] of [[0.05, 0.2, 0.04], [-0.05, 0.13, 0.03], [0.02, 0.26, -0.05], [-0.03, 0.08, 0.12]] as const) {
+      const glitter = toonMesh(new THREE.OctahedronGeometry(0.018, 0), PALETTE.gold, { outline: false });
+      glitter.position.set(x, y, z);
+      leg.add(glitter);
+    }
+    g.add(leg);
   } else if (model === "blue_button") {
     // A big sewing button with four holes, standing on its edge so it shows as it turns.
     const button = new THREE.Group();
@@ -140,9 +158,9 @@ export class ItemView {
   }
 
   /** On the floor: gently bob and turn so it catches the eye. */
-  onFloor(x: number, z: number, dt: number): void {
+  onFloor(x: number, z: number, dt: number, base = 0): void {
     this.t += dt;
-    this.root.position.set(x, 0.03 + Math.sin(this.t * 2.5) * 0.03, z);
+    this.root.position.set(x, base + 0.03 + Math.sin(this.t * 2.5) * 0.03, z);
     this.root.rotation.y += dt * 0.8;
   }
 

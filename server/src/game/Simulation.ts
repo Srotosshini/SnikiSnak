@@ -19,6 +19,7 @@ import {
   covered, exitZone, footstepNoise, hiddenInHideSpot, inHideSpot, inZone, interactTarget,
   isMoveAllowed, isWalkableForPlayer, parseMap, playerSolid, raycast, squeakNoise, tileCenter,
   isWalkableForCat, levelGrid, worldToTile, FOOD_COLOR, colorFlashing, isBlended, onMatchingSurface, pouchList,
+  CAT_MOMENT_BUBBLES, hopDownSpot, ledgeBeside,
 } from "@snikisnak/shared";
 import { type HeistState, type PlayerState, CatState, DoorState, FoodState, ItemState } from "../rooms/schema/HeistState.js";
 import { type CatTarget, CatBrain } from "./CatBrain.js";
@@ -44,7 +45,8 @@ export interface SimEvents {
 /** A timed action a player started with E. */
 type Action =
   | { kind: "pick"; doorId: string }
-  | { kind: "latch"; doorId: string; latch: Tile; t: number };
+  | { kind: "latch"; doorId: string; latch: Tile; t: number }
+  | { kind: "chew"; wireId: string; t: number };
 
 /** Server-only data about each player (not synced). */
 interface PlayerRuntime {
@@ -78,6 +80,8 @@ interface PlayerRuntime {
   wasBlended: boolean;
   /** Kiwi already said her colour is fading (once per colour). */
   faded: boolean;
+  /** The ledge this player was boosted onto (Level 6). */
+  ledge: Tile | null;
 }
 
 interface DoorRuntime { lastHeldAt: number; clickIn: number; }
@@ -138,12 +142,16 @@ export class Simulation {
     this.syncCat();
     state.items.clear();
     const kind = level.listItem?.kind;
-    const tiles = kind === "small" ? this.grid.smallItems : kind === "heavy" ? this.grid.heavyItems : [];
+    // Level 6's sparkly sock sits on the ledge: a small item once it's down.
+    const tiles = kind === "small" ? this.grid.smallItems : kind === "heavy" ? this.grid.heavyItems : kind === "ledge" ? this.grid.ledges : [];
     tiles.forEach((t, i) => {
       const c = tileCenter(t);
       const id = i === 0 ? "item" : `item${i}`;
       // Level 2: the thimble starts in the sewing basket (hidden) until Mochi nudges it out.
-      state.items.set(id, new ItemState().assign({ id, kind: kind ?? "small", x: c.x, z: c.z, visible: !(this.grid.stash && i === 0) }));
+      state.items.set(id, new ItemState().assign({
+        id, kind: kind === "ledge" ? "small" : kind ?? "small", x: c.x, z: c.z,
+        visible: !(this.grid.stash && i === 0), onLedge: kind === "ledge",
+      }));
     });
     state.doors.clear();
     for (const d of this.grid.doors) {
@@ -165,7 +173,7 @@ export class Simulation {
       tileX: t.x, tileY: t.y, steps: new StepTimer(), lastCorrectionAt: -Infinity,
       holdE: false, holdF: false, holdQ: false, action: null, vent: null,
       wobbleReadyAt: 0, invulnerableUntil: 0, wasInHide: false, toldNeedFriend: false, coveredBy: "",
-      wasHidden: false, idleSince: this.time, movingAt: -Infinity, wasBlended: false, faded: false,
+      wasHidden: false, idleSince: this.time, movingAt: -Infinity, wasBlended: false, faded: false, ledge: null,
     });
   }
 
@@ -190,7 +198,7 @@ export class Simulation {
     const p = this.state.players.get(id);
     if (!rt || !p) return { ok: false, x: 0, z: 0, notify: false };
     // The server moves jarred players and players in vents itself.
-    if (p.jarred || p.mode === "vent") return { ok: false, x: rt.x, z: rt.z, notify: false };
+    if (p.jarred || p.mode === "vent" || p.mode === "ledge") return { ok: false, x: rt.x, z: rt.z, notify: false };
 
     const valid = [input.x, input.z, input.facing].every(Number.isFinite);
     // Time since the last accepted position, at least one tick (messages can
@@ -228,6 +236,9 @@ export class Simulation {
       return;
     }
 
+    // Up on a ledge, E takes or pushes the item, or hops back down.
+    if (p.mode === "ledge") { this.ledgeAction(p, rt); return; }
+
     if (p.carrying) {
       // Put it down gently: silent.
       const item = this.state.items.get(p.carrying);
@@ -236,7 +247,10 @@ export class Simulation {
       return;
     }
 
-    const target = interactTarget(this.grid, this.open, this.state.items.values(), role, p, this.interactExtra(p));
+    // Use the newest position the player sent (it lands on the next tick), so pressing E the moment
+    // you arrive works even if the last move hasn't been applied yet.
+    const at = rt.pending ? { x: rt.pending.x, z: rt.pending.z } : { x: p.x, z: p.z };
+    const target = interactTarget(this.grid, this.open, this.state.items.values(), role, at, this.interactExtra(p));
     if (!target) return;
     if (!target.allowed) {
       const line = WRONG_ROLE_BARKS[role]?.[target.action];
@@ -284,6 +298,11 @@ export class Simulation {
       case "stash":
         this.nudgeOut(p);
         break;
+      case "wire":
+        rt.action = { kind: "chew", wireId: target.id, t: 0 };
+        this.queueNoise(p, TUNING.noise.chew, "chew");
+        this.abilityBark(role, "chew");
+        break;
     }
   }
 
@@ -305,7 +324,7 @@ export class Simulation {
   /** Food spots and the other players, for the interaction rule (Level 5). */
   private interactExtra(p: PlayerState): InteractExtra {
     const friends = [...this.state.players.values()].filter((o) => o.id !== p.id && !o.jarred && o.connected && o.mode !== "vent");
-    return { food: this.state.food.values(), friends, pouch: pouchList(p.pouch).length, stashFull: this.stashFull() };
+    return { food: this.state.food.values(), friends, pouch: pouchList(p.pouch).length, stashFull: this.stashFull(), chewed: this.chewed };
   }
 
   setHold(id: string, key: string, down: boolean): void {
@@ -329,6 +348,7 @@ export class Simulation {
     if (this.finished) return;
     this.time += dt;
     this.state.bellWait = Math.max(0, Math.ceil((this.bellReadyAt - this.time) * 10) / 10);
+    this.updateLightsOut(dt);
     const players = [...this.state.players.values()];
 
     // 1. Positions, vents, carried items.
@@ -357,6 +377,8 @@ export class Simulation {
     this.updateLocks(players, dt);
     this.updateLatches(players, dt);
     this.updateRescues(players, dt);
+    this.updateChews(players, dt);
+    this.updateBoosts(players, dt);
 
     // 3. Status.
     for (const p of players) {
@@ -396,7 +418,7 @@ export class Simulation {
         id: p.id, x: p.x, z: p.z, hidden: p.hidden,
         sneaking: p.sneaking || p.mode === "covering",
         moving: this.isMoving(rt),
-        ignored: p.jarred || !p.connected || p.mode === "vent",
+        ignored: p.jarred || !p.connected || p.mode === "vent" || p.mode === "ledge",
         invulnerable: this.time < (rt?.invulnerableUntil ?? 0),
         carry: this.carryOf(p),
         blendMoving: p.role === "kiwi" && this.isMoving(rt) && (p.sneaking || p.mode === "covering")
@@ -430,7 +452,7 @@ export class Simulation {
   /** Section 4.3: hide spots, Kiwi's cover, vents, Kiwi blending. (Ledges come with Level 6.) */
   private isHidden(p: PlayerState, rt: PlayerRuntime): boolean {
     if (p.jarred || !p.connected) return false;
-    if (p.mode === "vent") return true;
+    if (p.mode === "vent" || p.mode === "ledge") return true;
     if (this.isBlended(p, rt)) return true;
     const moving = this.isMoving(rt);
     if (hiddenInHideSpot(this.grid, p, p.sneaking, moving)) return true;
@@ -515,7 +537,7 @@ export class Simulation {
     const input = rt.pending;
     if (!input) return;
     rt.pending = null;
-    if (p.jarred || p.mode === "vent") return;
+    if (p.jarred || p.mode === "vent" || p.mode === "ledge") return;
     if (input.x !== p.x || input.z !== p.z) rt.lastMovedAt = this.time;
     // The client says it stopped: no more footsteps, even within the grace time
     // (otherwise letting go of Shift and the arrow key together makes one loud step).
@@ -650,7 +672,7 @@ export class Simulation {
   // -------------------------------------------------------------------------
 
   private updateCover(players: PlayerState[]): void {
-    const free = (p: PlayerState): boolean => !p.jarred && p.connected && p.mode !== "vent";
+    const free = (p: PlayerState): boolean => !p.jarred && p.connected && p.mode !== "vent" && p.mode !== "ledge";
     for (const kiwi of players) {
       const rt = this.runtimes.get(kiwi.id);
       if (!rt?.holdQ || kiwi.role !== "kiwi" || !free(kiwi)) continue;
@@ -763,6 +785,112 @@ export class Simulation {
   /** Queue a bark; it plays when the cooldowns allow (one per character every 4 s, one anywhere every 1.5 s). */
   /** When the counter bell can ring again (simulation time). */
   private bellReadyAt = 0;
+  /** Wires chewed so far ("x,y"), and seconds of lights out left (Level 6). */
+  private readonly chewed = new Set<string>();
+  private lightsOutLeft = 0;
+  /** How long Pip and a friend have been holding F together at a ledge. */
+  private boostFor = 0;
+
+  /** Lights out counts down; the cat sees less and hears more while it lasts (Section 4.8). */
+  private updateLightsOut(dt: number): void {
+    if (this.lightsOutLeft > 0) {
+      this.lightsOutLeft = Math.max(0, this.lightsOutLeft - dt);
+      if (this.lightsOutLeft === 0) this.events.sfx("lightsOn");
+    }
+    this.brain.lightsOut = this.lightsOutLeft > 0;
+    this.state.lightsOut = Math.ceil(this.lightsOutLeft * 10) / 10;
+  }
+
+  /** Mochi holds E on a wire for TUNING.mochi.chewTime; then it's lights out. */
+  private updateChews(players: PlayerState[], dt: number): void {
+    for (const p of players) {
+      const rt = this.runtimes.get(p.id);
+      const a = rt?.action;
+      if (!rt || a?.kind !== "chew") continue;
+      const t = interactTarget(this.grid, this.open, [], p.role as Role, p, { chewed: this.chewed });
+      if (p.jarred || !rt.holdE || this.chewed.has(a.wireId) || t?.kind !== "wire" || t.id !== a.wireId) { rt.action = null; continue; }
+      a.t += dt;
+      p.holdKind = "chew";
+      p.hold = Math.min(1, a.t / TUNING.mochi.chewTime);
+      if (a.t >= TUNING.mochi.chewTime) {
+        rt.action = null;
+        this.chewWire(a.wireId, players);
+      }
+    }
+  }
+
+  /** Each wire works once: lights out for TUNING.lightsOut.time seconds. */
+  private chewWire(id: string, players: PlayerState[]): void {
+    this.chewed.add(id);
+    this.state.chewedWires = [...this.chewed].join(";");
+    this.lightsOutLeft = TUNING.lightsOut.time;
+    this.brain.lightsOut = true;
+    const [x, y] = id.split(",").map(Number);
+    this.events.sfx("zap", tileCenter({ x, y }));
+    const free = players.filter((o) => !o.jarred && o.connected);
+    if (free.length) this.eventBark(pick(free).role as Role, "lightsOut");
+    this.state.cat.bubble = CAT_MOMENT_BUBBLES.lightsOut;
+    this.state.cat.bubbleSeq += 1;
+  }
+
+  /** Pip beside a ledge and a friend close by, both holding F for TUNING.pip.boostTime: up goes the friend. */
+  private updateBoosts(players: PlayerState[], dt: number): void {
+    const ok = (p: PlayerState): boolean => !p.jarred && p.connected && p.mode !== "vent" && p.mode !== "ledge" && !!this.runtimes.get(p.id)?.holdF;
+    const pip = players.find((p) => p.role === "pip" && ok(p));
+    const ledge = pip ? ledgeBeside(this.grid, pip) : null;
+    const friend = pip && ledge
+      ? players.find((f) => f.id !== pip.id && ok(f) && Math.hypot(f.x - pip.x, f.z - pip.z) <= TUNING.pip.boostRange)
+      : undefined;
+    if (!pip || !ledge || !friend) { this.boostFor = 0; return; }
+    this.boostFor += dt;
+    const k = Math.min(1, this.boostFor / TUNING.pip.boostTime);
+    for (const p of [pip, friend]) if (p.holdKind === "") { p.holdKind = "boost"; p.hold = k; }
+    if (this.boostFor < TUNING.pip.boostTime) return;
+    this.boostFor = 0;
+    const c = tileCenter(ledge);
+    friend.mode = "ledge";
+    friend.x = c.x; friend.z = c.z; friend.moving = false;
+    const rt = this.runtimes.get(friend.id);
+    if (rt) { rt.x = c.x; rt.z = c.z; rt.pending = null; rt.lastMovedAt = -Infinity; rt.action = null; rt.ledge = ledge; rt.holdF = false; }
+    this.events.sfx("hup", c);
+    this.abilityBark("pip", "boost");
+  }
+
+  /** On a ledge (Section 4.8): Kiwi takes the item quietly, Mochi pushes it off with a crash; otherwise E hops down. */
+  private ledgeAction(p: PlayerState, rt: PlayerRuntime): void {
+    const ledge = rt.ledge;
+    const onIt = ledge ? [...this.state.items.values()].find((i) => {
+      const t = worldToTile(i.x, i.z);
+      return i.onLedge && t.x === ledge.x && t.y === ledge.y;
+    }) : undefined;
+    if (ledge && onIt && p.role === "kiwi") {
+      onIt.onLedge = false;
+      onIt.carriedBy = p.id;
+      p.carrying = onIt.id;
+      this.events.sfx("pickup", onIt);
+      this.abilityBark("kiwi", "ledgeTake");
+      if (onIt.id === "item") this.eventBark("kiwi", "grab");
+      return;
+    }
+    if (ledge && onIt && p.role === "mochi") {
+      // Over the edge it goes, landing by Pip with a crash.
+      const pip = [...this.state.players.values()].find((o) => o.role === "pip");
+      const land = hopDownSpot(this.grid, ledge, pip ?? p);
+      onIt.onLedge = false;
+      onIt.x = land.x; onIt.z = land.z;
+      this.queueNoise(land, TUNING.noise.crash, "crash");
+      this.events.sfx("crash", land);
+      this.abilityBark("mochi", "ledgePush");
+      return;
+    }
+    const spot = ledge ? hopDownSpot(this.grid, ledge, p) : { x: p.x, z: p.z };
+    p.mode = "";
+    p.x = spot.x; p.z = spot.z;
+    const t = worldToTile(spot.x, spot.z);
+    rt.x = spot.x; rt.z = spot.z; rt.acceptedAt = this.time; rt.lastMovedAt = -Infinity; rt.ledge = null;
+    rt.tileX = t.x; rt.tileY = t.y;
+    this.events.sfx("hup", spot);
+  }
 
   /**
    * Mochi rings the counter bell (Level 3): a ding everyone hears, and Sir

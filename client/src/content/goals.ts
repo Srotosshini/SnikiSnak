@@ -19,6 +19,8 @@ export type GoalCheck =
   | "cover_pip_carrying"  // Kiwi has covered Pip while he carried the heavy loot
   | "pouch_food"          // Mochi has had food in her cheeks
   | "kiwi_blue"           // Kiwi has been blue
+  | "lights_out"          // Mochi has chewed a wire (Level 6)
+  | "boosted"             // Pip has boosted someone onto a ledge
   | "none";
 
 export interface GoalStep {
@@ -128,6 +130,25 @@ export const GOALS: Readonly<Record<number, LevelGoal>> = {
       kiwi: [{ key: "E", name: "Eat food" }, { key: "Still", name: "Blend on a rug" }],
       mochi: [{ key: "E", name: "Vent & pouch food" }, { key: "E", name: "Give Kiwi food" }],
       pip: [{ key: "Hold E", name: "Pick the pet door" }, { key: "E", name: "Carry the button" }],
+    },
+  },
+  6: {
+    goal: "Get the sparkly sock off the top of the machine and get out.",
+    steps: [
+      { who: ["mochi"], text: `Mochi: hold E on a wire (behind the washer, or the lamp cord) for ${TUNING.lightsOut.time} s of lights out.`, check: "lights_out" },
+      { who: ["pip", "kiwi"], text: "Pip and Kiwi: stand together at the tall machine and both hold F. Pip boosts Kiwi up.", check: "boosted" },
+      { who: ["kiwi"], text: "Kiwi: E to take the sock quietly, then E again to hop down.", check: "item_carried" },
+      { who: "all", text: "The sock and everyone out by the dryer hose.", check: "item_home" },
+    ],
+    tips: [
+      "In the dark he can barely see, but he hears better: sneak everywhere.",
+      "The green bath mat hides Kiwi without any food: she's green already.",
+      "Mochi can be boosted too. She pushes the sock off. Loudly.",
+    ],
+    abilities: {
+      kiwi: [{ key: "F", name: "Get boosted up" }, { key: "E", name: "Take the sock" }],
+      mochi: [{ key: "Hold E", name: "Chew a wire" }, { key: "2", name: "Ping \"Cat!\"" }],
+      pip: [{ key: "F", name: "Boost a friend" }, { key: "Shift", name: "Sneak" }],
     },
   },
 };

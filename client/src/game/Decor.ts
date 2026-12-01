@@ -9,6 +9,7 @@
 import * as THREE from "three";
 import type { WallFace } from "../render/ThirdPersonCamera";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { cupcake, layerCake, photoTexture } from "./Furniture";
 import type { Grid, LevelDef } from "@snikisnak/shared";
 import {
@@ -1210,7 +1211,153 @@ function living_room(grid: Grid): THREE.Group {
   return g;
 }
 
-const DECOR: Record<string, (grid: Grid) => THREE.Group> = { mudroom, hallway, shop, study, living_room };
+// --- Level 6: the laundry room ---
+
+/** A clothesline across the room, sagging a little, with shirts, a towel and pairs of socks pegged on (close view). */
+function clothesline(x0: number, x1: number, z: number, y: number): THREE.Group {
+  const g = new THREE.Group();
+  const sag = (x: number): number => y - 0.25 * Math.sin(((x - x0) / (x1 - x0)) * Math.PI);
+  const rope: THREE.BufferGeometry[] = [];
+  const steps = 24;
+  for (let i = 0; i < steps; i++) {
+    const a = x0 + ((x1 - x0) * i) / steps, b = x0 + ((x1 - x0) * (i + 1)) / steps;
+    const ya = sag(a), yb = sag(b);
+    const len = Math.hypot(b - a, yb - ya);
+    const seg = new THREE.CylinderGeometry(0.012, 0.012, len, 4).rotateZ(Math.PI / 2 + Math.atan2(yb - ya, b - a)).translate((a + b) / 2, (ya + yb) / 2, z);
+    rope.push(seg);
+  }
+  g.add(mesh(mergeGeometries(rope), plainMaterial(0xe9d8bd), 0, 0, 0, false));
+  // What hangs on it: [x, kind, colour].
+  const things: Array<[number, "shirt" | "sock" | "towel", number]> = [
+    [3.5, "shirt", 0x9db4ff], [5.2, "sock", 0xe8826e], [5.6, "sock", 0xe8826e], [7.5, "towel", 0xf2c14e],
+    [10.5, "shirt", 0xf3e7cf], [12.4, "sock", 0x7cc26b], [12.8, "sock", 0x6b5b95], [15.5, "towel", 0x9fd8c4],
+    [18.5, "shirt", 0xe9ac9c], [20.6, "sock", 0x4a6fd1], [21.0, "sock", 0x4a6fd1], [23, "towel", 0xf3e7cf],
+  ];
+  for (const [x, kind, c] of things) {
+    const top = sag(x);
+    const mat = plainMaterial(c);
+    if (kind === "shirt") {
+      g.add(mesh(new THREE.BoxGeometry(0.5, 0.55, 0.03), mat, x, top - 0.3, z, false));
+      for (const s of [-1, 1]) {
+        const sleeve = mesh(new THREE.BoxGeometry(0.22, 0.14, 0.03), mat, x + s * 0.33, top - 0.1, z, false);
+        sleeve.rotation.z = -s * 0.5;
+        g.add(sleeve);
+      }
+    } else if (kind === "towel") {
+      g.add(mesh(new THREE.BoxGeometry(0.6, 0.7, 0.02), mat, x, top - 0.37, z, false));
+      g.add(mesh(new THREE.BoxGeometry(0.6, 0.05, 0.025), plainMaterial(0xf3f1ea), x, top - 0.6, z, false));
+    } else {
+      g.add(mesh(new THREE.CapsuleGeometry(0.045, 0.22, 3, 6), mat, x, top - 0.17, z, false));
+      g.add(mesh(new THREE.CapsuleGeometry(0.045, 0.08, 3, 6).rotateZ(Math.PI / 2), mat, x + 0.06, top - 0.32, z, false));
+    }
+    g.add(mesh(new THREE.BoxGeometry(0.025, 0.08, 0.04), woodMaterial("oak"), x, top - 0.01, z, false)); // the peg
+  }
+  return g;
+}
+
+/** A cork board of odd socks: "LOST SOCKS" (facing +Z at z). */
+function lostSocks(cx: number, z: number): THREE.Group {
+  const head = canvasTex(192, 40, (c) => {
+    c.fillStyle = "#f3e7cf"; c.fillRect(0, 0, 192, 40);
+    c.fillStyle = "#d9534f"; c.textAlign = "center"; c.font = "26px 'Caveat Brush', cursive"; c.fillText("LOST SOCKS", 96, 29);
+  });
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(1.3, 0.95, 0.04), woodMaterial("oak"), cx, 1.8, z + 0.02));
+  g.add(mesh(new THREE.BoxGeometry(1.2, 0.85, 0.02), plainMaterial(0xc19a6b), cx, 1.8, z + 0.04));
+  g.add(mesh(new THREE.PlaneGeometry(0.62, 0.13), new THREE.MeshLambertMaterial({ map: head }), cx, 2.13, z + 0.052, false));
+  const socks: Array<[number, number, number, number]> = [[-0.4, 1.78, 0xe8826e, 0.3], [-0.1, 1.72, 0x7cc26b, -0.2], [0.2, 1.8, 0x6b5b95, 0.15], [0.45, 1.7, 0xf2c14e, -0.35]];
+  for (const [dx, y, c, rot] of socks) {
+    const s = new THREE.Group();
+    s.add(mesh(new THREE.CapsuleGeometry(0.05, 0.22, 3, 6), plainMaterial(c), 0, 0, 0, false));
+    s.add(mesh(new THREE.CapsuleGeometry(0.05, 0.08, 3, 6).rotateZ(Math.PI / 2), plainMaterial(c), 0.06, -0.15, 0, false));
+    s.position.set(cx + dx, y, z + 0.08);
+    s.rotation.z = rot;
+    g.add(s, mesh(new THREE.SphereGeometry(0.018, 5, 4), plainMaterial(0xd9534f), cx + dx, y + 0.15, z + 0.1, false));
+  }
+  return g;
+}
+
+/** A folded ironing board leaning against a wall (facing +Z at z). */
+function ironingBoard(cx: number, z: number): THREE.Group {
+  const g = new THREE.Group();
+  const board = mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.35, 10, 1, false, 0, Math.PI), plainMaterial(0x9fd8c4), cx, 0.72, z + 0.08);
+  board.scale.set(1, 1, 0.25);
+  board.rotation.x = -0.12;
+  g.add(board);
+  for (const s of [-1, 1]) {
+    const leg = mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.25, 4), metalMaterial(), cx + s * 0.1, 0.65, z + 0.13);
+    leg.rotation.set(-0.12, 0, s * 0.08);
+    g.add(leg);
+  }
+  return g;
+}
+
+/** The laundry rota: a little chalkboard (facing +Z at z). */
+function laundryRota(cx: number, z: number): THREE.Group {
+  const tex = canvasTex(176, 132, (c) => {
+    c.fillStyle = "#2f3a34"; c.fillRect(0, 0, 176, 132);
+    c.fillStyle = "#f3e7cf"; c.textAlign = "left";
+    c.font = "20px 'Caveat Brush', cursive"; c.fillText("LAUNDRY", 12, 26);
+    c.font = "16px 'Caveat Brush', cursive";
+    c.fillText("Mon: whites", 12, 54); c.fillText("Wed: darks", 12, 76); c.fillText("Fri: towels", 12, 98);
+    c.fillStyle = "#e9ac9c"; c.fillText("Sun: a sock vanishes", 12, 120);
+  });
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(0.72, 0.56, 0.04), woodMaterial("oak"), cx, 1.7, z + 0.02));
+  g.add(mesh(new THREE.PlaneGeometry(0.64, 0.48), new THREE.MeshLambertMaterial({ map: tex }), cx, 1.7, z + 0.043, false));
+  return g;
+}
+
+/** A high shelf over the machines: detergent, a pot of pegs and a trailing plant (facing +Z at z). */
+function highShelf(x0: number, x1: number, z: number): THREE.Group {
+  const g = new THREE.Group();
+  const y = 2.4;
+  g.add(mesh(new THREE.BoxGeometry(x1 - x0, 0.05, 0.28), woodMaterial("pine"), (x0 + x1) / 2, y, z + 0.14));
+  const colors = [0x4a6fd1, 0xe8826e, 0x7cc26b, 0xf2c14e];
+  for (let i = 0; i < 4; i++) {
+    const x = x0 + 0.5 + i * 0.45;
+    g.add(mesh(new RoundedBoxGeometry(0.2, 0.3, 0.14, 1, 0.04), plainMaterial(colors[i]), x, y + 0.175, z + 0.14));
+  }
+  g.add(mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.16, 7), plainMaterial(0xe9d8bd), x1 - 1.4, y + 0.105, z + 0.14));
+  for (let i = 0; i < 5; i++) g.add(mesh(new THREE.BoxGeometry(0.02, 0.1, 0.03), woodMaterial("oak"), x1 - 1.45 + i * 0.025, y + 0.22, z + 0.14, false));
+  g.add(mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.15, 7), plainMaterial(0xb5653f), x1 - 0.5, y + 0.1, z + 0.14));
+  for (let i = 0; i < 6; i++) {
+    g.add(mesh(new THREE.IcosahedronGeometry(0.06, 0), plainMaterial(i % 2 ? 0x5f9a5a : 0x4f8a4c), x1 - 0.5 + Math.cos(i) * 0.08, y + 0.22, z + 0.14 + Math.sin(i) * 0.05));
+  }
+  for (let i = 0; i < 5; i++) g.add(mesh(new THREE.IcosahedronGeometry(0.045, 0), plainMaterial(0x5f9a5a), x1 - 0.42, y - 0.05 - i * 0.09, z + 0.26));
+  return g;
+}
+
+/** The family's laundry room (Level 6). */
+function laundry(grid: Grid): THREE.Group {
+  const g = new THREE.Group();
+  const north: WallFace = { axis: "z", face: 1 };
+  const sideWall = (o: THREE.Group, face: number, z: number, facing: 1 | -1): THREE.Group => {
+    o.rotation.y = facing * (Math.PI / 2);
+    o.position.set(face, 0, z);
+    return onWall(o, { axis: "x", face });
+  };
+  // Over the machines, a high shelf; by the washer, the lost-socks board.
+  g.add(onWall(highShelf(9.2, 17.8, 1), north));
+  g.add(onWall(lostSocks(20.6, 1), north));
+  g.add(onWall(laundryRota(5.5, 1), north));
+  // The ironing board on the west wall, the rota on the east wall.
+  g.add(sideWall(ironingBoard(0, 0), 1, 6.6, 1));
+  g.add(sideWall(laundryRota(0, 0), grid.width - 1, 5, -1));
+  // The high window the moonlight comes through, on the south wall (close view).
+  const win = windowOnNorth(0, 1.4, 0);
+  win.rotation.y = Math.PI;
+  win.position.set(20.5, 0.3, grid.height - 1);
+  win.userData.closeOnly = true;
+  g.add(win);
+  // The clothesline across the room (close view, so the overview stays clear).
+  const line = clothesline(1.2, grid.width - 1.2, 7, 2.55);
+  line.userData.closeOnly = true;
+  g.add(line);
+  return g;
+}
+
+const DECOR: Record<string, (grid: Grid) => THREE.Group> = { mudroom, hallway, shop, study, living_room, laundry };
 
 export function buildDecor(level: LevelDef, grid: Grid): THREE.Group {
   const g = DECOR[level.key]?.(grid) ?? new THREE.Group();

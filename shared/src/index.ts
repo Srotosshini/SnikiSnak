@@ -8,5 +8,6 @@ export * from "./rules/movement.js";
 export * from "./rules/noise.js";
 export * from "./rules/detection.js";
 export * from "./rules/blend.js";
+export * from "./rules/ledge.js";
 export * from "./interact.js";
 export * from "./barks.js";

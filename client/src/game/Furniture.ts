@@ -16,7 +16,9 @@
 // footstool, and a plum wingback armchair. Level 5 is the family's living room:
 // the long teal couch, the old TV on its cabinet with the toy chest in front, a
 // side table with the telephone, a magazine rack, and two coffee tables (a
-// half-done jigsaw on one, snakes and ladders on the other).
+// half-done jigsaw on one, snakes and ladders on the other). Level 6 is the
+// laundry room: rows of dryers and washers, a utility sink, a detergent shelf,
+// laundry-basket tables to hide under and a wicker hamper.
 // Names without a builder get a wooden crate (B) or table (T).
 
 import * as THREE from "three";
@@ -294,6 +296,55 @@ function cakeBox(w: number, h: number, d: number, color: number, ribbon: number,
   return g;
 }
 
+/**
+ * A row of front-loading machines filling the block (Level 6): dryers with
+ * clothes tumbling behind the glass, or washers full of blue suds. Fronts face
+ * into the room (south), with a control strip of knobs along the top.
+ */
+function machineRow(r: Rect, kind: "dryer" | "washer"): THREE.Group {
+  const g = new THREE.Group();
+  const body = plainMaterial(0xf3f1ea), trim = plainMaterial(0xc9d2d4), dark = plainMaterial(0x2b1d16);
+  const n = Math.max(1, Math.round(r.w / 2)), each = r.w / n, h = 1.2, d = r.h - 0.06;
+  for (let i = 0; i < n; i++) {
+    const x = -r.w / 2 + each * (i + 0.5);
+    g.add(mesh(new RoundedBoxGeometry(each - 0.08, h, d, 2, 0.05), body, x, h / 2, 0));
+    // Control strip with a little display and knobs.
+    g.add(mesh(new THREE.BoxGeometry(each - 0.14, 0.18, 0.04), trim, x, h - 0.13, d / 2));
+    g.add(mesh(new THREE.BoxGeometry(0.26, 0.09, 0.01), plainMaterial(kind === "dryer" ? 0x7cc26b : 0x9db4ff), x - 0.35, h - 0.13, d / 2 + 0.025));
+    for (const dx of [0.2, 0.42]) {
+      const knob = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 8), dark, x + dx, h - 0.13, d / 2 + 0.03);
+      knob.rotation.x = Math.PI / 2;
+      g.add(knob);
+    }
+    // The big round door: a chrome ring, glass, and what's inside.
+    const doorY = 0.5, rad = Math.min(0.38, each * 0.22);
+    const ring = mesh(new THREE.TorusGeometry(rad, 0.06, 6, 20), metalMaterial(), x, doorY, d / 2 + 0.02);
+    g.add(ring);
+    g.add(mesh(new THREE.CircleGeometry(rad - 0.02, 20), plainMaterial(kind === "dryer" ? 0x3d3540 : 0x4a6fd1), x, doorY, d / 2 + 0.012));
+    if (kind === "dryer") {
+      for (const [dx, dy, c] of [[-0.1, -0.08, 0xe8826e], [0.1, -0.12, 0xf2c14e], [0.02, 0.06, 0x9fd8c4]] as const) {
+        g.add(mesh(ellipsoid(rad * 0.38, rad * 0.22, 0.02, 6), plainMaterial(c), x + dx * rad * 2.4, doorY + dy * rad * 2.4, d / 2 + 0.018));
+      }
+    } else {
+      for (let k = 0; k < 6; k++) {
+        const a = k * 1.1;
+        g.add(mesh(new THREE.SphereGeometry(0.035 + (k % 3) * 0.012, 6, 4), plainMaterial(0xf3f1ea), x + Math.cos(a) * rad * 0.5, doorY + rad * 0.35 + Math.sin(a) * rad * 0.2, d / 2 + 0.02));
+      }
+    }
+    g.add(mesh(new THREE.BoxGeometry(0.07, 0.18, 0.05), trim, x + rad + 0.08, doorY, d / 2 + 0.03)); // handle
+  }
+  // On top: folded towels on the dryers, a detergent bottle and a cup on the washers.
+  if (kind === "dryer") {
+    [0xe9ac9c, 0xf3e7cf, 0x9fd8c4].forEach((c, i) => g.add(mesh(new THREE.BoxGeometry(0.55, 0.07, 0.4), plainMaterial(c), -r.w / 2 + 0.6, h + 0.035 + i * 0.07, 0)));
+  } else {
+    g.add(mesh(new RoundedBoxGeometry(0.24, 0.36, 0.16, 1, 0.05), plainMaterial(0x4a6fd1), r.w / 2 - 0.5, h + 0.18, -0.1));
+    g.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.07, 6), plainMaterial(0xf3f1ea), r.w / 2 - 0.46, h + 0.39, -0.1));
+    g.add(mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.08, 7), plainMaterial(0xf2c14e), r.w / 2 - 0.85, h + 0.04, 0.1));
+  }
+  g.add(contact(r.w * 1.02, r.h * 1.1));
+  return g;
+}
+
 /** A half-done jigsaw of a ginger kitten in a garden: the empty spots show the box lid underneath. */
 function jigsawTexture(): THREE.CanvasTexture {
   const c = document.createElement("canvas");
@@ -519,6 +570,120 @@ const BUILDERS: Record<string, Builder> = {
       g.add(churn, handle);
     }
     g.add(contact(r.w * 1.1, r.h * 1.3));
+    return g;
+  },
+
+  // -------------------------------------------------------------------------
+  // Level 6: the laundry room.
+  // -------------------------------------------------------------------------
+
+  /** Level 6 "dryer": two front-loading dryers against the back wall, clothes tumbling behind the glass. */
+  dryer: (r) => machineRow(r, "dryer"),
+
+  /** Level 6 "washer": two washing machines, blue suds behind the glass, detergent on top. */
+  washer: (r) => machineRow(r, "washer"),
+
+  /** Level 6 "sink_cabinet": a deep utility sink on a cabinet, with a tall tap, sponges and a bucket. */
+  sink_cabinet: (r) => {
+    const g = new THREE.Group();
+    const cab = plainMaterial(0x7fb0ac), white = plainMaterial(0xf3f1ea);
+    const w = r.w - 0.06, d = r.h - 0.06, h = 0.85;
+    g.add(mesh(new RoundedBoxGeometry(w, h, d, 1, 0.04), cab, 0, h / 2, 0));
+    // Cupboard doors and knobs on the front (south).
+    for (let i = 0; i < 4; i++) {
+      const x = -w / 2 + (w / 4) * (i + 0.5);
+      g.add(mesh(new THREE.BoxGeometry(w / 4 - 0.1, h - 0.2, 0.02), plainMaterial(0xb3d3d0), x, h / 2, d / 2 + 0.005));
+      g.add(mesh(new THREE.SphereGeometry(0.03, 6, 4), plainMaterial(PALETTE_GOLD), x + (i % 2 ? -0.3 : 0.3), h / 2 + 0.1, d / 2 + 0.03));
+    }
+    // The worktop and a deep basin with a tall tap.
+    g.add(mesh(new RoundedBoxGeometry(w + 0.04, 0.06, d + 0.04, 1, 0.02), white, 0, h + 0.03, 0));
+    const basin = new THREE.Group();
+    basin.add(mesh(new RoundedBoxGeometry(1.5, 0.3, 1.0, 2, 0.06), white, 0, 0.15, 0));
+    basin.add(mesh(new THREE.BoxGeometry(1.32, 0.04, 0.82), plainMaterial(0x7fa6c4), 0, 0.27, 0));
+    basin.position.set(-0.6, h + 0.06, 0);
+    g.add(basin);
+    g.add(mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.6, 6), metalMaterial(), -0.6, h + 0.36, -d / 2 + 0.25));
+    const spout = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.4, 6), metalMaterial(), -0.6, h + 0.66, -d / 2 + 0.42);
+    spout.rotation.x = Math.PI / 2;
+    g.add(spout);
+    // Sponges, a scrubbing brush, a stack of folded cloths.
+    g.add(mesh(new RoundedBoxGeometry(0.22, 0.08, 0.14, 1, 0.03), plainMaterial(0xf2c14e), 0.55, h + 0.1, 0.2));
+    g.add(mesh(new RoundedBoxGeometry(0.22, 0.04, 0.14, 1, 0.02), plainMaterial(0x7cc26b), 0.55, h + 0.16, 0.2));
+    g.add(mesh(new RoundedBoxGeometry(0.3, 0.07, 0.12, 1, 0.03), woodMaterial("oak"), 1.0, h + 0.1, -0.2));
+    [0xe8826e, 0xf3e7cf, 0x9fd8c4].forEach((c, i) => g.add(mesh(new THREE.BoxGeometry(0.4, 0.06, 0.32), plainMaterial(c), 1.4, h + 0.09 + i * 0.06, 0.3)));
+    g.add(contact(r.w * 1.05, r.h * 1.05));
+    return g;
+  },
+
+  /** Level 6 "detergent_shelf": a shelving unit of detergent bottles, powder boxes, folded towels and a peg basket. */
+  detergent_shelf: (r, rand) => {
+    const g = new THREE.Group();
+    const wood = woodMaterial("pine");
+    const w = r.w - 0.08, d = r.h - 0.1, h = 1.6;
+    // Solid sides and back, so it blocks like the B tiles it stands on.
+    for (const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.06, h, d), wood, sx * (w / 2 - 0.03), h / 2, 0));
+    g.add(mesh(new THREE.BoxGeometry(w, h, 0.04), wood, 0, h / 2, -d / 2 + 0.02));
+    g.add(mesh(new THREE.BoxGeometry(w, 0.2, d), wood, 0, 0.1, 0));
+    const shelves = [0.2, 0.7, 1.15, 1.58];
+    for (const y of shelves) g.add(mesh(new THREE.BoxGeometry(w, 0.04, d), wood, 0, y, 0));
+    const bottle = (x: number, y: number, z: number, c: number, tall: number): void => {
+      g.add(mesh(new RoundedBoxGeometry(0.2, tall, 0.14, 1, 0.04), plainMaterial(c), x, y + tall / 2, z));
+      g.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.06, 6), plainMaterial(0xf3f1ea), x + 0.04, y + tall + 0.03, z));
+    };
+    const colors = [0x4a6fd1, 0xe8826e, 0x7cc26b, 0xf2c14e, 0x6b5b95, 0x9fd8c4];
+    // Bottom shelf: big powder boxes. Middle: bottles. Top: folded towels and the peg basket.
+    for (let i = 0; i < 4; i++) {
+      const box = mesh(new THREE.BoxGeometry(0.5, 0.36, 0.4), plainMaterial(colors[(i + 2) % colors.length]), -w / 2 + 0.45 + i * 0.95, 0.4, 0.1);
+      box.rotation.y = (rand() - 0.5) * 0.2;
+      g.add(box);
+    }
+    for (let i = 0; i < 7; i++) bottle(-w / 2 + 0.35 + i * 0.53, 0.72, 0.05 + (i % 2) * 0.25, colors[i % colors.length], 0.3 + (i % 3) * 0.06);
+    [0xf3e7cf, 0xe9ac9c, 0x9fd8c4, 0xf3e7cf].forEach((c, i) => {
+      for (let k = 0; k < 3; k++) g.add(mesh(new THREE.BoxGeometry(0.55, 0.07, 0.4), plainMaterial(k % 2 ? 0xf3e7cf : c), -w / 2 + 0.5 + i * 0.95, 1.21 + k * 0.07, 0.1));
+    });
+    // On top: a peg basket, a stack of powder boxes and a little plant, so it reads from above too.
+    g.add(mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.16, 9, 1, true), wickerMaterial(), -w / 2 + 0.5, 1.68, 0));
+    for (let i = 0; i < 6; i++) g.add(mesh(new THREE.BoxGeometry(0.03, 0.12, 0.04), woodMaterial("oak"), -w / 2 + 0.42 + i * 0.03, 1.74, (i % 2) * 0.06));
+    [0xe8826e, 0x4a6fd1].forEach((c, i) => g.add(mesh(new THREE.BoxGeometry(0.5, 0.3, 0.38), plainMaterial(c), 0.1 + i * 0.05, 1.75 + i * 0.3, -0.1)));
+    g.add(mesh(new THREE.CylinderGeometry(0.12, 0.09, 0.16, 7), plainMaterial(0xb5653f), w / 2 - 0.4, 1.68, 0.1));
+    for (let i = 0; i < 6; i++) g.add(mesh(new THREE.IcosahedronGeometry(0.07, 0), plainMaterial(i % 2 ? 0x5f9a5a : 0x4f8a4c), w / 2 - 0.4 + Math.cos(i) * 0.09, 1.82 + (i % 2) * 0.04, 0.1 + Math.sin(i) * 0.07));
+    g.add(contact(r.w * 1.05, r.h * 1.05));
+    return g;
+  },
+
+  /** Level 6 "basket_table" (hide spot): a folding table with an overflowing laundry basket and a sheet hanging down. */
+  basket_table: (r) => {
+    const g = tableFrame(r, HIDE_TOP, woodMaterial("pine"));
+    const t = HIDE_TOP + 0.045;
+    const basket = new THREE.Group();
+    basket.add(mesh(new THREE.CylinderGeometry(0.55, 0.45, 0.42, 10, 1, true), wickerMaterial(), 0, 0.21, 0));
+    basket.add(mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.03, 10), wickerMaterial(), 0, 0.015, 0));
+    // A heap of clothes poking out of the top.
+    const heap: Array<[number, number, number, number]> = [[-0.18, 0.42, 0.05, 0xe8826e], [0.15, 0.45, -0.1, 0x4a6fd1], [0.05, 0.5, 0.18, 0xf3e7cf], [-0.1, 0.52, -0.15, 0x7cc26b], [0.2, 0.4, 0.2, 0xf2c14e]];
+    for (const [x, y, z, c] of heap) basket.add(mesh(ellipsoid(0.22, 0.12, 0.2, 6), plainMaterial(c), x, y, z));
+    basket.position.set(-0.2, t, -0.1);
+    g.add(basket);
+    // A sock flopped over the rim, and a sheet hanging off one side (still open underneath).
+    const sock = mesh(new THREE.CapsuleGeometry(0.05, 0.22, 3, 6), plainMaterial(0xe9ac9c), 0.38, t + 0.38, 0.32);
+    sock.rotation.z = 1.1;
+    g.add(sock);
+    g.add(mesh(new THREE.BoxGeometry(0.03, 0.45, r.h * 0.7), plainMaterial(0xf7efe2), r.w / 2 - 0.02, HIDE_TOP - 0.2, 0));
+    g.add(contact(r.w * 1.05, r.h * 1.05));
+    return g;
+  },
+
+  /** Level 6 "hamper" (hide spot): a wicker hamper with its lid ajar on a stand, a sleeve hanging out. */
+  hamper: (r) => {
+    const g = tableFrame(r, HIDE_TOP, woodMaterial("walnut"));
+    const t = HIDE_TOP + 0.045;
+    g.add(mesh(new RoundedBoxGeometry(r.w - 0.2, 0.6, r.h - 0.3, 2, 0.06), wickerMaterial(), 0, t + 0.3, 0));
+    const lid = mesh(new RoundedBoxGeometry(r.w - 0.14, 0.06, r.h - 0.24, 1, 0.03), woodMaterial("oak"), 0, t + 0.64, -0.05);
+    lid.rotation.x = -0.25;
+    g.add(lid);
+    const sleeve = mesh(new THREE.CapsuleGeometry(0.05, 0.3, 3, 6), plainMaterial(0x4a6fd1), r.w / 2 - 0.08, t + 0.45, 0.3);
+    sleeve.rotation.z = 0.5;
+    g.add(sleeve);
+    g.add(contact(r.w * 1.05, r.h * 1.05));
     return g;
   },
 

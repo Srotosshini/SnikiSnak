@@ -120,6 +120,9 @@ function markSprite(text: string, color: number): THREE.Sprite {
 export class CatView {
   readonly root = new THREE.Group();
   private readonly model = buildCat();
+  private eyeGlow: THREE.MeshBasicMaterial | null = null;
+  private eyeBase: THREE.Material[] = [];
+  private glowing = false;
   private readonly interp = new Interp();
   private readonly cone: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly edge: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
@@ -183,6 +186,17 @@ export class CatView {
   get position(): THREE.Vector3 { return this.model.root.position; }
   /** What thought bubbles hang over. */
   get anchor(): THREE.Object3D { return this.model.root; }
+
+  /** Lights out (Section 4.8): his eyes glow yellow so players can still find him. */
+  setLightsOut(on: boolean): void {
+    if (on === this.glowing) return;
+    this.glowing = on;
+    if (!this.eyeGlow) {
+      this.eyeGlow = new THREE.MeshBasicMaterial({ color: PALETTE.cheese });
+      this.eyeBase = this.model.eyes.map((e) => e.material as THREE.Material);
+    }
+    this.model.eyes.forEach((e, i) => { e.material = on ? this.eyeGlow! : this.eyeBase[i]; });
+  }
 
   /** Draw the cat. `suspicious` = some player's detection meter is over 0.35. */
   update(dt: number, suspicious: boolean): void {

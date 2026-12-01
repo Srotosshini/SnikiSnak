@@ -139,6 +139,14 @@
 .hud-status[data-kind="danger"] { background: var(--jam); color: var(--paper); animation: shake 0.18s linear infinite; }
 .hud.not-playing .hud-status, .hud.in-cutscene .hud-status { display: none; }
 
+/* ---------- Lights out: a chalk timer and darker edges ---------- */
+.hud.lights-out::before { content: ""; position: fixed; inset: 0; border: 36px solid rgba(29, 35, 64, 0.5); pointer-events: none; }
+.hud-lightsout {
+  left: 50%; top: 84px; transform: translateX(-50%) rotate(-1deg); padding: 3px 16px 6px; border-radius: 999px;
+  background: var(--midnight); color: var(--cheese); font-family: var(--font-head); font-size: 22px; letter-spacing: 1px;
+}
+.hud.not-playing .hud-lightsout { display: none; }
+
 /* ---------- Kiwi's colour and Mochi's pouch ---------- */
 .portrait { position: relative; }
 .portrait[data-color="red"] { border-color: var(--jam); box-shadow: 0 0 0 3px var(--jam); }

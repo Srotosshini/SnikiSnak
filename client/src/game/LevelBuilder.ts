@@ -74,6 +74,11 @@ const THEMES: Record<string, Partial<RoomTheme>> = {
     wainscot: 0x7a5236, groove: 0x5e3e28, plaster: 0x7a9a7c, trim: 0x4a3324, ceiling: 0x4a3426, beams: 0x3b2a1e,
     stripes: [0x7d9e80, 0x6c8d70], floorShades: [0x9a6640, 0x8c5a38, 0xa36e46, 0x82532f, 0x946240],
   },
+  // Level 6, the laundry room: white tiled panelling, pale aqua walls, a grey-blue checker floor.
+  laundry: {
+    floor: "checker", checker: [0xe4e9ea, 0xbccbd0], wainscot: 0xf1f3f0, groove: 0xcdd6d8, plaster: 0xbcdcd8,
+    trim: 0xf7f7f2, ceiling: 0xe6eceb, beams: 0xd2dcda,
+  },
   // Level 5, the living room: cream panelling, apricot wallpaper with little flowers, basket-weave parquet.
   living_room: {
     floor: "parquet", wainscot: 0xefe3cd, groove: 0xdccdb2, plaster: 0xe8b796, trim: 0xf8f1e4, ceiling: 0xf0e6d4, beams: 0xd9c2a0,
@@ -91,6 +96,105 @@ export interface BuiltLevel {
   width: number;
   depth: number;
   doors: Map<string, DoorView>;
+}
+
+/** How high a ledge's top is: where a boosted friend stands and the item sits (Level 6). */
+export const LEDGE_TOP = 1.45;
+
+/**
+ * Ledges (^): a tall, narrow stacked washer-dryer whose flat top is the ledge,
+ * with a step-stool look so the boost reads. Solid all the way down, like B.
+ */
+function buildLedges(grid: Grid): THREE.Group {
+  const g = new THREE.Group();
+  g.name = "ledges";
+  const white = flat(0xf3f1ea), trim = flat(0xc9d2d4), glass = flat(0x7fa6c4), dark = flat(0x2b1d16);
+  for (const l of grid.ledges) {
+    const cx = l.x + 0.5, cz = l.y + 0.5;
+    const body = new THREE.Mesh(new RoundedBoxGeometry(0.94, LEDGE_TOP, 0.94, 2, 0.05), white);
+    body.position.set(cx, LEDGE_TOP / 2, cz);
+    body.castShadow = true;
+    body.receiveShadow = true;
+    g.add(body);
+    // Two little round doors (a mini washer under a mini dryer), facing into the room.
+    for (const y of [0.42, 1.05]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.035, 6, 16), trim);
+      ring.position.set(cx, y, cz + 0.48);
+      const pane = new THREE.Mesh(new THREE.CircleGeometry(0.18, 16), glass);
+      pane.position.set(cx, y, cz + 0.475);
+      g.add(ring, pane);
+    }
+    for (const dx of [-0.25, -0.12, 0.25]) {
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 8), dx > 0 ? flat(0xd9534f) : dark);
+      knob.rotation.x = Math.PI / 2;
+      knob.position.set(cx + dx, LEDGE_TOP - 0.12, cz + 0.48);
+      g.add(knob);
+    }
+    // The top lip, so it reads as something you could stand on.
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.05, 0.98), trim);
+    lip.position.set(cx, LEDGE_TOP + 0.01, cz);
+    g.add(lip);
+  }
+  return g;
+}
+
+/** A wire (W): a power strip on the floor with a fat cable up to the wall socket. Mochi chews the cable. */
+export class WireView {
+  readonly root = new THREE.Group();
+  private readonly cable: THREE.Mesh;
+  private readonly bite: THREE.Mesh;
+  private readonly spark: THREE.Mesh;
+  private sparkT = 0;
+  private chewed = false;
+
+  constructor(grid: Grid, tile: { x: number; y: number }) {
+    const cx = tile.x + 0.5, cz = tile.y + 0.5;
+    // Which side is the wall? The cable runs to a socket on that wall.
+    const sides: Array<[number, number]> = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+    const [wx, wz] = sides.find(([dx, dz]) => charAt(grid, tile.x + dx, tile.y + dz) === "#") ?? [0, -1];
+    const strip = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.09, 0.2, 1, 0.03), flat(0xf3f1ea));
+    strip.position.set(cx, 0.045, cz);
+    strip.rotation.y = wx !== 0 ? Math.PI / 2 : 0;
+    strip.castShadow = true;
+    this.root.add(strip);
+    for (let i = -1; i <= 1; i++) {
+      const plug = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.07, 0.08), flat(0x2b1d16));
+      plug.position.set(cx + (wx !== 0 ? 0 : i * 0.18), 0.12, cz + (wx !== 0 ? i * 0.18 : 0));
+      this.root.add(plug);
+    }
+    // The socket on the wall and the cable up to it.
+    const wallX = cx + wx * 0.5, wallZ = cz + wz * 0.5;
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(wx !== 0 ? 0.02 : 0.16, 0.22, wz !== 0 ? 0.02 : 0.16), flat(0xf3f1ea));
+    plate.position.set(wallX - wx * 0.01, 0.42, wallZ - wz * 0.01);
+    this.root.add(plate);
+    const len = 0.5;
+    this.cable = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, len, 6), flat(0x2b1d16));
+    this.cable.position.set(cx + wx * 0.3, 0.26, cz + wz * 0.3);
+    this.cable.rotation.set(wz !== 0 ? -wz * 0.9 : 0, 0, wx !== 0 ? wx * 0.9 : 0);
+    this.root.add(this.cable);
+    // Once chewed: a bitten gap with frayed copper, and a spark.
+    this.bite = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.08, 6), flat(0xc98a2e));
+    this.bite.position.copy(this.cable.position);
+    this.bite.rotation.copy(this.cable.rotation);
+    this.bite.visible = false;
+    this.spark = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 0), glowMaterial(0xf6dc7a));
+    this.spark.position.copy(this.cable.position);
+    this.spark.visible = false;
+    this.root.add(this.bite, this.spark);
+  }
+
+  setChewed(chewed: boolean): void {
+    if (chewed && !this.chewed) this.sparkT = 0.9;
+    this.chewed = chewed;
+    this.bite.visible = chewed;
+  }
+
+  update(dt: number): void {
+    if (this.sparkT <= 0) { this.spark.visible = false; return; }
+    this.sparkT -= dt;
+    this.spark.visible = Math.sin(this.sparkT * 60) > 0;
+    this.spark.scale.setScalar(0.6 + Math.random() * 0.8);
+  }
 }
 
 export function buildLevel(level: LevelDef, grid: Grid): BuiltLevel {
@@ -111,6 +215,7 @@ export function buildLevel(level: LevelDef, grid: Grid): BuiltLevel {
   overview.add(buildWalls(grid, (y) => y === south, SOUTH_WALL_HEIGHT, theme));
   root.add(closeUp, overview);
   root.add(buildTileDecals(grid));
+  if (grid.ledges.length) root.add(buildLedges(grid));
   root.add(buildSqueakyPlanks(grid));
   root.add(buildExits(grid));
   for (const group of grid.groups) root.add(buildGroup(group, level));

@@ -10,7 +10,7 @@ import type { Role } from "./types.js";
 import { type Action, canDo, whoCan } from "./roles.js";
 import { type Grid, type OpenSet, type Tile, type Vec2, tileCenter } from "./grid.js";
 
-export type TargetKind = "item" | "food" | "friend" | "vent" | "latch" | "door" | "bell" | "stash";
+export type TargetKind = "item" | "food" | "friend" | "vent" | "latch" | "door" | "bell" | "stash" | "wire";
 
 export interface InteractItem {
   id: string;
@@ -35,6 +35,8 @@ export interface InteractExtra {
   pouch?: number;
   /** The list item is still hidden in the level's stash (Level 2's sewing basket). */
   stashFull?: boolean;
+  /** Wires already chewed ("x,y"): each works once (Level 6). */
+  chewed?: ReadonlySet<string>;
 }
 
 export interface InteractTarget {
@@ -56,7 +58,7 @@ export interface InteractTarget {
   food?: string;
 }
 
-const PRIORITY: Record<TargetKind, number> = { item: 0, food: 1, friend: 2, latch: 3, vent: 4, door: 5, bell: 6, stash: 7 };
+const PRIORITY: Record<TargetKind, number> = { item: 0, food: 1, friend: 2, latch: 3, vent: 4, door: 5, bell: 6, stash: 7, wire: 8 };
 
 function itemAction(kind: string): Action {
   return kind === "heavy" ? "liftHeavy" : kind === "croissant" ? "liftCroissant" : "pickUpSmall";
@@ -128,6 +130,14 @@ export function interactTargets(
   if (grid.stash && extra.stashFull) {
     const d = near(grid.stash);
     if (d <= TUNING.stash.reach) out.push(make("stash", "stash", "nudgeOut", role, grid.stash, d));
+  }
+  // Level 6: a wire in its wall outlet, chewed from the tile beside it. Each one works once.
+  for (const w of grid.wires) {
+    const id = `${w.x},${w.y}`;
+    if (extra.chewed?.has(id)) continue;
+    const c = tileCenter(w);
+    const d = near(c);
+    if (d <= reach + 0.05) out.push(make("wire", id, "chewWire", role, c, d));
   }
   return out.sort((x, y) => x.dist - y.dist || PRIORITY[x.kind] - PRIORITY[y.kind]);
 }

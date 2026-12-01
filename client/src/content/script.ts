@@ -61,6 +61,7 @@ export const LINES: readonly Line[] = [
   { id: "wrong_pip_food", who: "pip", text: "Not my department. I do loot, not lunch." },
   { id: "wrong_kiwi_stash", who: "kiwi", text: "A basket full of pins? I'll pass, thanks." },
   { id: "wrong_pip_stash", who: "pip", text: "I'd get stuck. Then I'm just a raccoon in a basket." },
+  { id: "wrong_kiwi_wire", who: "kiwi", text: "Chew a wire? I'd rather not glow, thanks." },
 
   // Ability barks (Section 3).
   { id: "ability_pip_lock", who: "pip", text: "Click... click... come on, sweetheart." },
@@ -119,6 +120,11 @@ export const LINES: readonly Line[] = [
   { id: "ability_mochi_give_2", who: "mochi", text: "Fresh from my face. You're welcome." },
   { id: "ability_mochi_nudge_1", who: "mochi", text: "Thimble incoming!" },
   { id: "ability_mochi_nudge_2", who: "mochi", text: "Found it! Also found a button. Keeping that." },
+  { id: "ability_mochi_chew_1", who: "mochi", text: "Nom nom nom... hang on... nom." },
+  { id: "ability_pip_boost_1", who: "pip", text: "Up you go. Lift with the legs." },
+  { id: "ability_pip_boost_2", who: "pip", text: "Hup! Professional boosting service." },
+  { id: "ability_kiwi_sock_1", who: "kiwi", text: "Got the sock. Very sparkly. Slightly damp." },
+  { id: "ability_mochi_push_1", who: "mochi", text: "Oops. Gravity did it." },
   { id: "ability_mochi_roomba", who: "mochi", text: "WHEEE... wheee.", emote: "whispers" },
 
   // Sir Crumbs's thought bubbles (Section 3). He never speaks.
