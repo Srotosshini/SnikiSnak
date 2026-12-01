@@ -1,5 +1,20 @@
 # Changelog
 
+## Level 2 look: the family's front hallway (2026-12-01)
+
+- **Furniture** in the low-poly style, matching Level 1:
+  - The staircase (left block): steps with a red runner, a banister and the cupboard under the stairs.
+  - The long sideboard (right block): drawers with brass knobs, with a key dish, flowers, family photos, books, a fruit bowl and a bread basket on top.
+  - An open umbrella propped on the floor to hide under, next to the umbrella stand.
+  - The wicker sewing basket with yarn and knitting needles.
+  - A tall hall chair with a gingham cushion, and a padded bench with a scarf left on it.
+  - The sage shoe cabinet with boots on top, and a big terracotta pot with a fiddle-leaf fig.
+- **Walls:**
+  - A coat rack with two coats, a scarf and a hat.
+  - An oval mirror, family photos and a clock stuck at ten to midnight.
+  - The moonlit window on the west wall, and key hooks by the front door.
+- The map and rules didn't change. The left "sideboard" is drawn as the staircase; PLAN.md says so now.
+
 ## Opening cutscene, acted out (2026-12-01)
 
 - **"The Royal Errand" is now acted out in 3D on the rooftop** instead of camera cuts over a subtitle bar. About 72 s, still skipped by everyone holding Space.

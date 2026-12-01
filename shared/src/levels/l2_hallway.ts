@@ -30,7 +30,7 @@ export const L2: LevelDef = {
   ],
   props: {
     "13,1": "sewing_basket",
-    "3,4": "sideboard",
+    "3,4": "staircase",
     "12,4": "sideboard",
     "6,10": "shoe_cabinet",
     "18,10": "plant_pot",
