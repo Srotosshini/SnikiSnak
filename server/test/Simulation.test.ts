@@ -524,3 +524,42 @@ describe("Phase 5: barks, thought bubbles and tutorial cards", () => {
     assert.deepStrictEqual((got as { home: string[] }).home.sort(), ["kiwi", "mochi", "pip"]);
   });
 });
+
+describe("Level 3: the counter bell", () => {
+  it("Mochi rings it, Sir Crumbs comes to look, and it rests before the next ring", () => {
+    const t = setup(3, ["mochi"]);
+    t.run(TUNING.cat.graceStart + 0.5); // let him finish grooming
+    t.place("mochi", 8.5, 6.5);
+    t.sim.interact("mochi");
+    t.run(0.1); // noises go out on the next tick
+    assert.ok(t.log.noises.includes(`bell:${TUNING.noise.bell[0]}`), "the bell dings");
+    assert.strictEqual(t.state.cat.state, "INVESTIGATE", "he comes to look");
+    assert.ok(t.log.barks.some((b) => b.startsWith("mochi:ability_mochi_bell")), "Mochi says something");
+    assert.ok(t.state.bellWait > 0, "the bell needs a moment");
+    // Ringing again straight away does nothing.
+    t.sim.interact("mochi");
+    t.run(0.1);
+    assert.strictEqual(t.log.noises.filter((n) => n.startsWith("bell")).length, 1);
+    // Mochi hides under the café table while he walks over.
+    t.place("mochi", 3.5, 4.5);
+    t.run(7);
+    const cat = t.state.cat;
+    assert.ok(Math.hypot(cat.x - 8.5, cat.z - 7) < 1.8, `he walked to the bell (at ${cat.x.toFixed(1)}, ${cat.z.toFixed(1)})`);
+    // After the rest, it rings again.
+    t.run(TUNING.bell.cooldown);
+    assert.strictEqual(t.state.bellWait, 0);
+    t.place("mochi", 8.5, 7.5);
+    t.sim.interact("mochi");
+    t.run(0.1);
+    assert.strictEqual(t.log.noises.filter((n) => n.startsWith("bell")).length, 2);
+  });
+
+  it("only Mochi can ring it: Pip gets a line instead", () => {
+    const t = setup(3, ["pip"]);
+    t.run(TUNING.cat.graceStart + 0.5);
+    t.place("pip", 8.5, 6.5);
+    t.sim.interact("pip");
+    assert.ok(!t.log.noises.some((n) => n.startsWith("bell")), "no ding");
+    assert.ok(t.log.barks.includes("pip:wrong_pip_bell"));
+  });
+});

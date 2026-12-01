@@ -1,7 +1,7 @@
 // "What would E do here?" (PLAN.md Sections 2 and 4.8).
 
 import { describe, expect, it } from "vitest";
-import { ALL_CLOSED, WRONG_ROLE_BARKS, getLevel, interactTarget, parseMap, tileCenter } from "../src/index.js";
+import { ALL_CLOSED, WRONG_ROLE_BARKS, getLevel, interactTarget, levelGrid, parseMap, tileCenter } from "../src/index.js";
 
 describe("interaction targets", () => {
   const g4 = parseMap(getLevel(4).map);
@@ -62,3 +62,30 @@ describe("interaction targets", () => {
     expect(WRONG_ROLE_BARKS.pip.chewWire).toBeDefined();
   });
 });
+
+describe("the counter bell (Level 3)", () => {
+  const g = levelGrid(getLevel(3));
+
+  it("comes from the level file, and only Mochi can ring it", () => {
+    expect(g.bells).toEqual([{ x: 9.2, z: 7 }]);
+    const at = tileCenter({ x: 8, y: 6 });
+    const mochi = interactTarget(g, ALL_CLOSED, [], "mochi", at)!;
+    expect(mochi.kind).toBe("bell");
+    expect(mochi.action).toBe("ringBell");
+    expect(mochi.allowed).toBe(true);
+    const pip = interactTarget(g, ALL_CLOSED, [], "pip", at)!;
+    expect(pip.allowed).toBe(false);
+    expect(pip.canBeDoneBy).toEqual(["mochi"]);
+    expect(WRONG_ROLE_BARKS.pip.ringBell).toBeTruthy();
+    expect(WRONG_ROLE_BARKS.kiwi.ringBell).toBeTruthy();
+  });
+
+  it("is out of reach two tiles away", () => {
+    expect(interactTarget(g, ALL_CLOSED, [], "mochi", tileCenter({ x: 6, y: 6 }))).toBeNull();
+  });
+
+  it("isn't in maps parsed without the level file", () => {
+    expect(parseMap(getLevel(3).map).bells).toEqual([]);
+  });
+});
+

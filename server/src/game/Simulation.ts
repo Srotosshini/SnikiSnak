@@ -16,7 +16,7 @@ import {
   WRONG_ROLE_BARKS, charAt, circleOverlapsSolid, pick,
   covered, exitZone, footstepNoise, hiddenInHideSpot, inHideSpot, inZone, interactTarget,
   isMoveAllowed, isWalkableForPlayer, parseMap, playerSolid, raycast, squeakNoise, tileCenter,
-  worldToTile,
+  isWalkableForCat, levelGrid, worldToTile,
 } from "@snikisnak/shared";
 import { type HeistState, type PlayerState, CatState, DoorState, ItemState } from "../rooms/schema/HeistState.js";
 import { type CatTarget, CatBrain } from "./CatBrain.js";
@@ -120,7 +120,7 @@ export class Simulation {
     readonly level: LevelDef,
     private readonly events: SimEvents,
   ) {
-    this.grid = parseMap(level.map);
+    this.grid = levelGrid(level);
     this.zone = exitZone(this.grid, this.open);
     if (!this.grid.catStart) throw new Error(`Level ${level.id} has no cat start`);
     this.brain = new CatBrain(this.grid, level.cat, level.lights, this.grid.waypoints.map((w) => w.tile), this.grid.catStart);
@@ -256,6 +256,9 @@ export class Simulation {
         rt.action = { kind: "pick", doorId: target.id };
         this.abilityBark(role, "lockStart");
         break;
+      case "bell":
+        this.ringBell(p, target.at);
+        break;
     }
   }
 
@@ -279,6 +282,7 @@ export class Simulation {
   tick(dt: number): void {
     if (this.finished) return;
     this.time += dt;
+    this.state.bellWait = Math.max(0, Math.ceil((this.bellReadyAt - this.time) * 10) / 10);
     const players = [...this.state.players.values()];
 
     // 1. Positions, vents, carried items.
@@ -632,6 +636,22 @@ export class Simulation {
   // -------------------------------------------------------------------------
 
   /** Queue a bark; it plays when the cooldowns allow (one per character every 4 s, one anywhere every 1.5 s). */
+  /** When the counter bell can ring again (simulation time). */
+  private bellReadyAt = 0;
+
+  /**
+   * Mochi rings the counter bell (Level 3): a ding everyone hears, and Sir
+   * Crumbs comes over to the tile beside the bell to look. Then it rests.
+   */
+  private ringBell(p: PlayerState, at: Vec2): void {
+    if (this.time < this.bellReadyAt) return;
+    this.bellReadyAt = this.time + TUNING.bell.cooldown;
+    this.queueNoise(at, TUNING.noise.bell, "bell");
+    const spot = this.nearestOpenTile(at, (x, y) => isWalkableForCat(this.grid, x, y, this.open));
+    this.brain.lure(spot);
+    this.abilityBark(p.role as Role, "bellRing");
+  }
+
   /** Dev mode only: jar a player right now, as if the cat had caught them. */
   devJar(id: string): void {
     const p = this.state.players.get(id);

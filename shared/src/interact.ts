@@ -2,14 +2,14 @@
 // server (to act) and the client (to show the prompt), so they always agree.
 //
 // The nearest thing within reach wins: an item to pick up or lift, a vent, a
-// latch, or a locked door. `allowed` says whether this role can do it.
+// latch, a locked door, or a bell to ring. `allowed` says whether this role can do it.
 
 import { TUNING } from "./tuning.js";
 import type { Role } from "./types.js";
 import { type Action, canDo, whoCan } from "./roles.js";
 import { type Grid, type OpenSet, type Tile, type Vec2, tileCenter } from "./grid.js";
 
-export type TargetKind = "item" | "vent" | "latch" | "door";
+export type TargetKind = "item" | "vent" | "latch" | "door" | "bell";
 
 export interface InteractItem {
   id: string;
@@ -23,7 +23,7 @@ export interface InteractItem {
 
 export interface InteractTarget {
   kind: TargetKind;
-  /** Item id, door id, or "x,y" of the vent or latch tile. */
+  /** Item id, door id, "x,y" of the vent or latch tile, or the bell's index. */
   id: string;
   action: Action;
   allowed: boolean;
@@ -38,7 +38,7 @@ export interface InteractTarget {
   ventTo?: Tile;
 }
 
-const PRIORITY: Record<TargetKind, number> = { item: 0, latch: 1, vent: 2, door: 3 };
+const PRIORITY: Record<TargetKind, number> = { item: 0, latch: 1, vent: 2, door: 3, bell: 4 };
 
 function itemAction(kind: string): Action {
   return kind === "heavy" ? "liftHeavy" : kind === "croissant" ? "liftCroissant" : "pickUpSmall";
@@ -84,6 +84,10 @@ export function interactTargets(
     }
     if (best <= reach + 0.05) out.push(make("door", door.id, "pickLock", role, at, best));
   }
+  grid.bells.forEach((b, i) => {
+    const d = near(b);
+    if (d <= TUNING.bell.reach) out.push(make("bell", String(i), "ringBell", role, b, d));
+  });
   return out.sort((x, y) => x.dist - y.dist || PRIORITY[x.kind] - PRIORITY[y.kind]);
 }
 

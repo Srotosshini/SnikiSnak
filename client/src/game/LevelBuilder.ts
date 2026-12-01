@@ -95,6 +95,7 @@ export function buildLevel(level: LevelDef, grid: Grid): BuiltLevel {
   root.add(buildExits(grid));
   for (const group of grid.groups) root.add(buildGroup(group, level));
   root.add(buildDecor(level, grid));
+  grid.bells.forEach((b, i) => root.add(buildBell(b.x, level.bells?.[i]?.y ?? 1.02, b.z, i)));
   const doors = new Map<string, DoorView>();
   for (const d of grid.doors) {
     const view = new DoorView(grid, d);
@@ -312,6 +313,57 @@ function buildCeiling(grid: Grid, theme: RoomTheme): THREE.Group {
     beams.push(b);
   }
   if (beams.length) g.add(new THREE.Mesh(mergeGeometries(beams), flat(theme.beams)));
+  return g;
+}
+
+/**
+ * A counter bell (Level 3): a brass service bell with a little "ring me" card,
+ * and a pink ribbon down the side of the counter so small paws can reach it.
+ * The dome is named so GameScene can make it wobble when it rings.
+ */
+function buildBell(x: number, y: number, z: number, index: number): THREE.Group {
+  const g = new THREE.Group();
+  g.name = "shop-bell";
+  g.userData.bell = index;
+  g.position.set(x, y, z);
+  const brass = plainMaterial(PALETTE.gold);
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.03, 10), woodMaterial("walnut")).translateY(0.015));
+  const dome = new THREE.Group();
+  dome.name = "bell-dome";
+  dome.position.y = 0.03;
+  dome.add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), brass));
+  dome.add(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.05, 6), brass).translateY(0.1));
+  dome.add(new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 4), brass).translateY(0.13));
+  g.add(dome);
+  // The ribbon hangs down the counter's side to the floor, with a bow at the bottom.
+  const pink = plainMaterial(0xf2a0a8);
+  const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.012, y - 0.08, 0.07), pink);
+  ribbon.position.set(-0.22, -(y - 0.08) / 2 + 0.02, 0);
+  ribbon.name = "bell-ribbon";
+  g.add(ribbon);
+  for (const s of [-1, 1]) {
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.015, 4, 8), pink);
+    loop.position.set(-0.23, -y + 0.16, s * 0.05);
+    loop.rotation.y = Math.PI / 2;
+    g.add(loop);
+  }
+  // A tiny card: "ring for service".
+  const c = document.createElement("canvas");
+  c.width = 128; c.height = 64;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#f3e7cf";
+  ctx.fillRect(0, 0, 128, 64);
+  ctx.fillStyle = "#6b4430";
+  ctx.textAlign = "center";
+  ctx.font = "26px 'Caveat Brush', cursive";
+  ctx.fillText("ring me!", 64, 40);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const card = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.1), new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide }));
+  card.position.set(0.05, 0.08, 0.2);
+  card.rotation.set(-0.3, -0.6, 0);
+  g.add(card);
+  g.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
 }
 

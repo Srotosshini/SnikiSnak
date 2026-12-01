@@ -176,6 +176,13 @@ const SOUNDS: Record<string, Maker> = {
   whoosh: (s, o, t) => noise(s, o, t, { dur: 0.3, gain: 0.25, freq: 400, freqTo: 2500, q: 2 }),
   patpat: (s, o, t) => { for (const d of [0, 0.25, 0.9, 1.15]) noise(s, o, t, { dur: 0.06, gain: 0.25, type: "lowpass", freq: 400, at: d }); },
   // Jars
+  shopBell: (s, o, t) => {
+    for (const at of [0, 0.2]) {
+      tone(s, o, t, { type: "triangle", from: 1975, dur: 0.9, gain: 0.16, at });
+      tone(s, o, t, { from: 2960, dur: 0.6, gain: 0.06, at });
+      tone(s, o, t, { from: 3950, dur: 0.35, gain: 0.03, at });
+    }
+  },
   jarClink: (s, o, t) => { tone(s, o, t, { from: 2400, dur: 0.35, gain: 0.12 }); tone(s, o, t, { from: 3300, dur: 0.3, gain: 0.08, at: 0.08 }); },
   jarPop: (s, o, t) => {
     tone(s, o, t, { from: 300, to: 1200, dur: 0.08, gain: 0.2 });

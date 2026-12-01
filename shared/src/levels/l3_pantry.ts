@@ -38,6 +38,8 @@ export const L3: LevelDef = {
     "10,11": "window_table",
   },
   intro: ["l3_crow_1", "l3_pip_1", "l3_kiwi_1", "l3_pip_2"],
-  cards: ["heavy_loot", "cover", "distract"],
+  cards: ["heavy_loot", "cover", "bell"],
+  // The counter bell, on the west end of the display counter. Mochi rings it from (8, 6) or (8, 7).
+  bells: [{ x: 9.2, z: 7 }],
   music: "calm",
 };

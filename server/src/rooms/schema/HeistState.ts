@@ -78,6 +78,8 @@ export const HeistState = schema({
   /** "Hold F — Call it a night" is available (2+ free players in the exit zone, item delivered). */
   exitReady: t.boolean().default(false),
   exitHold: t.number().default(0),
+  /** Seconds until the counter bell can ring again (0 = ready). */
+  bellWait: t.number().default(0),
   anyoneJarred: t.boolean().default(false),
   stars: t.number().default(0),
   players: t.map(PlayerState),

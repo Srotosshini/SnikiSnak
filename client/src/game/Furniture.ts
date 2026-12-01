@@ -554,7 +554,6 @@ const BUILDERS: Record<string, Builder> = {
     till.position.set(r.w / 2 - 1.1, t, bz);
     till.rotation.y = Math.PI;
     g.add(till);
-    g.add(mesh(new THREE.SphereGeometry(0.08, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), plainMaterial(0xe8b923), r.w / 2 - 2.0, t, bz + 0.2));
     const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.22, 8, 1, true), glass);
     tip.position.set(r.w / 2 - 2.5, t + 0.11, bz - 0.15);
     g.add(tip);

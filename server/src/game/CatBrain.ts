@@ -125,6 +125,20 @@ export class CatBrain {
     this.heard.push(noise);
   }
 
+  /**
+   * A bell rang (Level 3): he always comes to look, wherever he is, unless he's
+   * chasing or catching someone, or still grooming at the start.
+   */
+  lure(at: Vec2): void {
+    const s = this.state;
+    if (this.grace > 0 || s === "CHASE" || s === "POUNCE" || s === "CATCH" || s === "GIVE_UP") return;
+    this.alert = Math.max(this.alert, TUNING.cat.investigateAt);
+    this.lastNoise = { x: at.x, z: at.z };
+    if (s === "SLEEP") { this.enter("STIR"); this.facing = angleTo(this, at); return; }
+    if (s === "INVESTIGATE") { this.pawAt = null; this.retarget(at); return; }
+    this.startInvestigate(at);
+  }
+
   /** A player ducked into a hide spot while he was suspicious of them (Section 4.3). */
   rememberHide(spot: Vec2): void {
     const s = this.state;

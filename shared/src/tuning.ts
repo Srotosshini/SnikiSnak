@@ -8,7 +8,7 @@ export const TUNING = {
             croissantWalk: 1.6, croissantSneak: 1.2, interactRange: 1.0 },
   noise: {
     stepEvery: 0.38, sneakStepEvery: 0.5,
-    walk: [2.5, 0.15], sneak: [0.8, 0.05], heavy: [4.0, 0.25], heavySneak: [2.5, 0.2],
+    walk: [2.5, 0.15], sneak: [0.8, 0.05], heavy: [4.0, 0.25], heavySneak: [2.5, 0.2], bell: [8.0, 0.6],
     croissant: [6.0, 0.35], croissantSneak: [4.0, 0.3],
     squeak: [7.0, 0.8], squeakSneak: [4.0, 0.5],
     lockClick: [5.0, 0.3], crash: [5.0, 0.8], jarBreak: [3.0, 0.4],
@@ -24,6 +24,8 @@ export const TUNING = {
          alertDrain: 0.08, sleepDrain: 0.05, sleepHearing: 0.6, investigateAt: 0.4,
          huntEvery: 4, huntOffset: 2, graceStart: 5, repath: 0.25 },
   rescue: { range: 1.3, time: 2.5, drain: 0.5, invuln: 2 },
+  // The counter bell (Level 3): Mochi rings it, the cat always comes to look. Then it needs a rest.
+  bell: { cooldown: 12, reach: 1.3 },
   kiwi: { colorTime: 20, flashLast: 3, stillToBlend: 0.3, coverRange: 1.2 },
   mochi: { ventTime: 1.2, latchTime: 1, chewTime: 2, pouchMax: 3 },
   pip: { pickTime: 4, clickEvery: 0.8, pickHold: 2, pickDrain: 0.1, boostTime: 2,

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   LEVELS, type Grid, type Tile, getLevel, parseMap, playerReach, reachableOrAdjacent,
-  tileIndex, validateMap,
+  tileIndex, validateBells, validateMap,
 } from "../src/index.js";
 
 describe.each(LEVELS.map((l) => [l.id, l.name, l] as const))("Level %i — %s", (_id, _name, level) => {
@@ -139,3 +139,14 @@ describe.skipIf(!existsSync(planPath))("maps match PLAN.md", () => {
     expect(level.map[0].length).toBe(p.w);
   });
 });
+
+describe("bells", () => {
+  it("every bell can be rung by a player and visited by the cat", () => {
+    for (const level of LEVELS) expect(validateBells(level), `level ${level.id}`).toEqual([]);
+  });
+
+  it("a bell in the middle of a wall fails", () => {
+    expect(validateBells({ map: LEVELS[0].map, bells: [{ x: 0.5, z: 0.5 }] }).length).toBeGreaterThan(0);
+  });
+});
+

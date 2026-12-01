@@ -19,6 +19,7 @@ export const CARDS: Readonly<Record<string, string>> = {
   heavy_loot: "Only Pip can lift the honey. Heavy loot means loud footsteps.",
   cover: "Kiwi: hold Q next to Pip to cover him. He gets much quieter.",
   distract: "Noise somewhere else pulls the cat away.",
+  bell: "Mochi: ring the counter bell (E). Sir Crumbs comes to look. Then run!",
   // Level 4
   pick_lock: "Locked! Pip can pick it: hold E. It clicks.",
   vent_latch: "Or Mochi takes the vent and opens the latch from the other side. Silent.",

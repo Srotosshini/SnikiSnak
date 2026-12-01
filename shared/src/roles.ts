@@ -13,6 +13,7 @@ export type Action =
   | "vent"            // crawl through a vent
   | "latch"           // open a door's latch from the inside
   | "chewWire"        // lights out
+  | "ringBell"        // ring a bell to call the cat over (Level 3)
   | "pickLock"        // open a locked door, noisily
   | "cover"           // hold Q: make a teammate quieter and hidden
   | "boost"           // hold F with a teammate at a ledge (Pip is the booster)
@@ -27,7 +28,7 @@ const EVERYONE: readonly Action[] = ["rideRoomba", "rescue", "callItANight", "hi
 
 export const ROLE_ACTIONS: Readonly<Record<Role, readonly Action[]>> = {
   kiwi: [...EVERYONE, "pickUpSmall", "eatFood", "cover", "ledgeTake"],
-  mochi: [...EVERYONE, "pouchFood", "giveFood", "vent", "latch", "chewWire", "ledgePush"],
+  mochi: [...EVERYONE, "pouchFood", "giveFood", "vent", "latch", "chewWire", "ledgePush", "ringBell"],
   pip: [...EVERYONE, "pickUpSmall", "liftHeavy", "liftCroissant", "pickLock", "boost"],
 };
 

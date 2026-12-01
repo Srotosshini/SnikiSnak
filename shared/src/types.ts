@@ -23,7 +23,7 @@ export type PlayerMode = "" | "vent" | "ledge" | "roomba" | "covering" | "covere
 
 export type NoiseKind =
   | "step" | "squeak" | "lockClick" | "crash" | "jarBreak" | "wobble"
-  | "chew" | "roomba" | "breadboxDing";
+  | "chew" | "roomba" | "breadboxDing" | "bell";
 
 export type PingKind = 1 | 2 | 3 | 4; // 1 "Go here", 2 "Cat!", 3 "Wait", 4 "Help"
 export type HoldKey = "E" | "F" | "Q";
@@ -56,6 +56,9 @@ export interface ListItemDef {
   model: string;
 }
 
+/** A bell someone can ring to call the cat over (Level 3's counter bell). y is its height (default: counter top). */
+export interface BellDef { x: number; z: number; y?: number; }
+
 export interface LevelDef {
   id: number;
   key: string;
@@ -71,6 +74,8 @@ export interface LevelDef {
   /** Tutorial card ids. */
   cards: string[];
   music: "calm" | "tense";
+  /** Bells Mochi can ring to call the cat over (Level 3). */
+  bells?: BellDef[];
 }
 
 // ---------------------------------------------------------------------------

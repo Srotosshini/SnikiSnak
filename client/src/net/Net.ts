@@ -30,6 +30,8 @@ interface MapView<T> {
 export interface HeistView {
   phase: string; level: number; run: number; timer: number; skipping: number; hostId: string; code: string; solo: boolean;
   exitReady: boolean; exitHold: number; anyoneJarred: boolean; stars: number;
+  /** Seconds until the counter bell can ring again (Level 3). */
+  bellWait: number;
   players: MapView<PlayerView>;
   cat: CatView;
   items: MapView<ItemView>;

@@ -12,7 +12,7 @@
 import * as THREE from "three";
 import {
   type Carry, type Grid, type LevelDef, type OpenSet, type Role, type ServerMessages, ROLES, TUNING,
-  exitZone, findPath, getLevel, inZone, interactTarget, isWalkableForCat, moveSpeed, parseMap,
+  exitZone, findPath, getLevel, inZone, interactTarget, isWalkableForCat, moveSpeed, levelGrid, parseMap,
 } from "@snikisnak/shared";
 import type { HeistRoom, HeistView, PlayerView } from "../net/Net";
 import { INTERP_DELAY_MS, Interp } from "../net/Interp";
@@ -73,6 +73,8 @@ export class GameScene {
   private readonly closeUp: THREE.Group;
   private readonly overview: THREE.Group;
   private readonly camera3p: ThirdPersonCamera;
+  /** Counter bells (Level 3): t counts up after a ring while the dome wobbles. */
+  private readonly bellViews: Array<{ root: THREE.Object3D; dome: THREE.Object3D; ribbon: THREE.Object3D | null; t: number }> = [];
   /** Shelves, windows and the like: hidden while their wall is cut away. */
   private readonly wallDecor: THREE.Object3D[] = [];
   /** Who has the view: the overview (intro, briefing), the third-person camera, or the jar stage. */
@@ -112,13 +114,17 @@ export class GameScene {
     const state = room.state;
     this.run = state.run;
     this.level = getLevel(state.level);
-    this.grid = parseMap(this.level.map);
+    this.grid = levelGrid(this.level);
     this.zone = exitZone(this.grid);
 
     const built = buildLevel(this.level, this.grid);
     this.doors = built.doors;
     this.closeUp = built.closeUp;
     built.root.traverse((o) => { if (o.userData.wall || o.userData.closeOnly) this.wallDecor.push(o); });
+    built.root.traverse((o) => {
+      const dome = o.name === "shop-bell" ? o.getObjectByName("bell-dome") : undefined;
+      if (dome) this.bellViews.push({ root: o, dome, ribbon: o.getObjectByName("bell-ribbon") ?? null, t: 9 });
+    });
     this.overview = built.overview;
     this.camera3p = new ThirdPersonCamera(renderer.renderer.domElement, this.grid, () => this.openDoors());
     // Always the same planes, so materials never need recompiling when they switch on and off.
@@ -307,11 +313,22 @@ export class GameScene {
     this.cards.show(this.level.cards);
   }
 
+  /** The counter bell nearest a ding wobbles for a moment. */
+  private ringBell(at: { x: number; z: number }): void {
+    let best: { root: THREE.Object3D; dome: THREE.Object3D; ribbon: THREE.Object3D | null; t: number } | null = null, bestD = Infinity;
+    for (const b of this.bellViews) {
+      const d = Math.hypot(b.root.position.x - at.x, b.root.position.z - at.z);
+      if (d < bestD) { bestD = d; best = b; }
+    }
+    if (best) best.t = 0;
+  }
+
   /** The sound of a server noise: footsteps, squeaks, lock clicks, crashes. */
   private noiseSound(m: ServerMessages["noise"]): void {
     const at = { x: m.x, z: m.z };
     switch (m.kind) {
       case "step": this.sound.sfx.play(m.radius >= 4 ? "stepHeavy" : "step", at, m.radius < 1 ? 0.4 : 0.8); break;
+      case "bell": this.sound.sfx.play("shopBell", at, 1); this.ringBell(at); break;
       case "squeak": this.sound.sfx.play("squeak", at); break;
       case "lockClick": this.sound.sfx.play("lockClick", at); break;
       case "crash": this.sound.sfx.play("crash", at); break;
@@ -428,6 +445,12 @@ export class GameScene {
     });
 
     for (const door of this.doors.values()) door.update(dt);
+    for (const b of this.bellViews) {
+      b.t += dt;
+      const wob = b.t < 1.4 ? Math.sin(b.t * 38) * 0.35 * Math.exp(-b.t * 3) : 0;
+      b.dome.rotation.z = wob;
+      if (b.ribbon) b.ribbon.rotation.x = wob * 0.4;
+    }
     state.doors?.forEach((d, id) => this.doorRings.get(id)?.update(d.open ? 0 : d.pick, this.renderer.camera));
 
     let suspicious = false;
@@ -601,6 +624,9 @@ export class GameScene {
       case "vent": return { text: "E — Crawl into the vent" };
       case "latch": return { text: "E — Open the latch" };
       case "door": return { text: "Hold E — Pick the lock" };
+      case "bell": return state.bellWait > 0
+        ? { text: "The bell needs a moment...", disabled: true }
+        : { text: "E — Ring the bell" };
     }
   }
 

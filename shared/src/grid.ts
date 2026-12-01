@@ -55,6 +55,8 @@ export interface Grid {
   food: FoodSpot[];
   squeaks: Tile[];
   roombaDock: Tile | null;
+  /** Bells from the level file (not in the map): where they sit. */
+  bells: Vec2[];
   groups: TileGroup[];
   /** Tile index -> door id, for every D tile. */
   doorIdAt: ReadonlyMap<number, string>;
@@ -88,7 +90,7 @@ export function parseMap(map: readonly string[]): Grid {
     width, height, rows,
     spawns: [], catStart: null, exits: [], waypoints: [], vents: [], ventPairs: [],
     doors: [], orphanLatches: [], latches: [], breadbox: [], plates: [], wires: [],
-    smallItems: [], heavyItems: [], ledges: [], food: [], squeaks: [], roombaDock: null,
+    smallItems: [], heavyItems: [], ledges: [], food: [], squeaks: [], roombaDock: null, bells: [],
     groups: [], doorIdAt: new Map(), ventPartnerAt: new Map(),
   };
 
@@ -156,6 +158,13 @@ export function parseMap(map: readonly string[]): Grid {
       });
     }
   }
+  return g;
+}
+
+/** A level's grid: the map, plus things the level file adds on top (its bells). */
+export function levelGrid(level: { map: readonly string[]; bells?: ReadonlyArray<{ x: number; z: number }> }): Grid {
+  const g = parseMap(level.map);
+  g.bells = (level.bells ?? []).map((b) => ({ x: b.x, z: b.z }));
   return g;
 }
 

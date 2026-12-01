@@ -1,5 +1,16 @@
 # Changelog
 
+## Mochi's counter bell (2026-12-01)
+
+- **New in Level 3: the counter bell.** A brass service bell on the end of the display counter, with a pink ribbon down to the floor so small paws can reach.
+  - Only Mochi can ring it (E). Sir Crumbs always comes over to look, wherever he is, unless he's already chasing someone. Ring it, then run.
+  - It needs 12 seconds before it rings again. The prompt says "The bell needs a moment..." meanwhile.
+  - Kiwi and Pip get a line instead: "Ring a bell? On purpose? Absolutely not." / "I don't ring bells. I'm a professional."
+  - Mochi says "Ding ding! Shop's open, big guy!" or "Yoo-hoo! Free samples over here!" when she rings it.
+  - A ding-ding sound, the bell wobbles, and a new tutorial card replaces the old "distract" card in Level 3.
+- Level files can now list bells (`bells` in a LevelDef). The level checks make sure every bell can be reached and has a spot beside it for the cat.
+- **Tests:** who can ring it, its reach, the level check, the cat coming over, the cooldown, and Pip getting a line (126 shared, 55 server).
+
 ## Level 3 is the bakery shop (2026-12-01)
 
 - **Polish pass:**

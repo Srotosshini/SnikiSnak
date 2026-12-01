@@ -5,6 +5,8 @@ import {
   type Grid, type OpenSet, type Tile, ALL_CLOSED, BREADBOX_ID, LEGEND,
   charAt, floodFill, isWalkableForCat, isWalkableForPlayer, parseMap, tileIndex,
 } from "../grid.js";
+import { TUNING } from "../tuning.js";
+import type { LevelDef } from "../types.js";
 
 /** Open every door (and the breadbox) in a grid. */
 export function allOpen(g: Grid): OpenSet {
@@ -99,5 +101,29 @@ export function validateMap(map: readonly string[]): string[] {
     }
   }
 
+  return errors;
+}
+
+/**
+ * A level's bells: each needs a tile players can reach whose centre is within
+ * ringing reach, and a tile the cat can walk to beside it (where he comes to look).
+ */
+export function validateBells(level: Pick<LevelDef, "map" | "bells">): string[] {
+  const errors: string[] = [];
+  const g = parseMap(level.map);
+  const reach = playerReach(g, { doorsOpen: true, vents: true });
+  for (const b of level.bells ?? []) {
+    let canRing = false, catCanCome = false;
+    for (let y = 0; y < g.height; y++) {
+      for (let x = 0; x < g.width; x++) {
+        const d = Math.hypot(x + 0.5 - b.x, y + 0.5 - b.z);
+        if (d > TUNING.bell.reach) continue;
+        if (reach.has(tileIndex(g, x, y))) canRing = true;
+        if (isWalkableForCat(g, x, y)) catCanCome = true;
+      }
+    }
+    if (!canRing) errors.push(`bell at (${b.x}, ${b.z}) can't be reached by a player`);
+    if (!catCanCome) errors.push(`bell at (${b.x}, ${b.z}) has no tile beside it for the cat`);
+  }
   return errors;
 }
