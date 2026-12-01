@@ -97,6 +97,10 @@ const RECEIPT_PATH = [
   [0.5, 0.41, 3.0], [0.5, 0.0, 3.08], [0.5, -4.8, 3.08],
 ].map(([x, y, z]) => new THREE.Vector3(x, y, z));
 const GREY = PALETTE.pip;
+/** Dawn colours for the ending (the coquette pastels from the bedroom). */
+const DAWN_SKY = 0xf7c9d2;
+const DAWN_SUN = 0xffd9b0;
+const DAWN_GLASS = 0xe7d6ef;
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 const smooth = (v: number): number => { const t = clamp01(v); return t * t * (3 - 2 * t); };
@@ -120,6 +124,15 @@ export class Rooftop {
   private readonly croissant = goldenCroissant();
   private readonly beam: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private readonly flap: THREE.Group;
+  // The ending at dawn: a blush sky, a low peach sun, and lights that warm up.
+  private readonly hemi: THREE.HemisphereLight;
+  private readonly sun: THREE.DirectionalLight;
+  private readonly dawnSky: THREE.Mesh;
+  private readonly nightBits: THREE.Object3D[] = [];
+  /** Crumbs falling off the croissant when she bites it. */
+  private readonly crumbBits: THREE.Mesh[] = [];
+  /** Pip's bottle cap for the mid-credits payback. */
+  private readonly cap: THREE.Mesh;
   private tracks: Track[] = [];
   private t = 0;
   private shot: Shot | "orbit" = "orbit";
@@ -134,10 +147,29 @@ export class Rooftop {
 
   constructor() {
     this.root.name = "rooftop";
-    this.root.add(new THREE.HemisphereLight(PALETTE.hemiSky, PALETTE.hemiGround, 1.8));
+    this.hemi = new THREE.HemisphereLight(PALETTE.hemiSky, PALETTE.hemiGround, 1.8);
+    this.root.add(this.hemi);
     const moonLight = new THREE.DirectionalLight(PALETTE.moon, 1.6);
     moonLight.position.set(-6, 10, -8);
+    this.sun = moonLight;
     this.root.add(moonLight);
+    // Dawn: a sky dome and a sun disk, hidden until the ending.
+    this.dawnSky = new THREE.Mesh(new THREE.SphereGeometry(95, 24, 12), new THREE.MeshBasicMaterial({ color: DAWN_SKY, side: THREE.BackSide, fog: false }));
+    const sunDisk = new THREE.Mesh(new THREE.CircleGeometry(5, 32), new THREE.MeshBasicMaterial({ color: DAWN_SUN, fog: false }));
+    sunDisk.position.set(22, 3, -80);
+    sunDisk.lookAt(0, 0, 0);
+    this.dawnSky.add(sunDisk);
+    this.dawnSky.visible = false;
+    this.root.add(this.dawnSky);
+    for (let i = 0; i < 12; i++) {
+      const bit = toonMesh(new THREE.BoxGeometry(0.035, 0.025, 0.03), PALETTE.gold, { outline: false });
+      bit.visible = false;
+      this.crumbBits.push(bit);
+      this.root.add(bit);
+    }
+    this.cap = toonMesh(new THREE.CylinderGeometry(0.07, 0.07, 0.03, 12), PALETTE.jam);
+    this.cap.visible = false;
+    this.root.add(this.cap);
 
     // The flat roof (a plank deck on a brick building), a low parapet, a chimney, pots and a crate.
     this.root.add(deck(10, 6), buildingBody(10, 6, 4.6), brickWall(-5, 5, 3, 2.87));
@@ -225,11 +257,14 @@ export class Rooftop {
     }
     const sg = new THREE.BufferGeometry();
     sg.setAttribute("position", new THREE.BufferAttribute(stars, 3));
-    this.root.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: PALETTE.paper, size: 0.25 })));
+    const starField = new THREE.Points(sg, new THREE.PointsMaterial({ color: PALETTE.paper, size: 0.25 }));
+    this.root.add(starField);
+    this.nightBits.push(starField);
     const moon = new THREE.Mesh(new THREE.CircleGeometry(2.2, 32), new THREE.MeshBasicMaterial({ color: PALETTE.paper }));
     moon.position.set(-14, 16, -40);
     moon.lookAt(0, 0, 0);
     this.root.add(moon);
+    this.nightBits.push(moon);
 
     this.resetScene();
   }
@@ -263,6 +298,7 @@ export class Rooftop {
   /** Where a speech bubble goes for this speaker: over their head. */
   anchorFor(who: string): { target: THREE.Object3D; height: number } | null {
     if (who === "crow") return { target: this.crow.head, height: BUBBLE_HEIGHT.crow };
+    if (who === "crumbs") return { target: this.bigCat, height: 1.2 };
     const c = this.cast.get(who as Role);
     return c ? { target: c.root, height: BUBBLE_HEIGHT[who as Role] } : null;
   }
@@ -293,6 +329,31 @@ export class Rooftop {
     this.crow.wings[0].rotation.set(0, 0, REST_WING);
     this.crow.wings[1].rotation.set(0, 0, -REST_WING);
     this.flap.rotation.x = 0;
+    this.setDawn(false);
+    this.croissant.scale.setScalar(1);
+    this.croissant.rotation.set(0, 0, 0);
+    for (const b of this.crumbBits) b.visible = false;
+    this.cap.visible = false;
+    this.crow.head.rotation.x = 0;
+  }
+
+  /** Night or dawn: the sky, the sun, the stars and the window glow. */
+  private setDawn(on: boolean): void {
+    this.dawnSky.visible = on;
+    for (const b of this.nightBits) b.visible = !on;
+    this.hemi.color.setHex(on ? DAWN_SKY : PALETTE.hemiSky);
+    this.hemi.intensity = on ? 2.1 : 1.8;
+    this.sun.color.setHex(on ? DAWN_SUN : PALETTE.moon);
+    this.sun.position.set(on ? 8 : -6, on ? 4 : 10, on ? -8 : -8);
+  }
+
+  /** Where the croissant sits while the three carry it: between them, a little above. */
+  private carried(): THREE.Vector3 {
+    const c = new THREE.Vector3();
+    for (const r of ROLES_ON_ROOF) c.add(this.pos.get(r)!);
+    c.multiplyScalar(1 / 3);
+    c.y += 0.6;
+    return c;
   }
 
   /** The model inside a character (spin and tumble it without fighting its facing). */
@@ -484,6 +545,118 @@ export class Rooftop {
       case "slide":
         this.slide(sfx);
         break;
+      case "dawn":
+        this.resetScene();
+        this.setDawn(true);
+        for (const pane of this.panes) pane.material.color.setHex(DAWN_GLASS);
+        // Everyone starts down the drainpipe, out of sight.
+        for (const r of ROLES_ON_ROOF) { this.pos.get(r)!.set(PIPE.x, -1.6, PIPE.z); this.cast.get(r)!.root.visible = false; }
+        break;
+      case "haul": {
+        // Up the drainpipe one by one, then drag the croissant to the throne together.
+        const order: Role[] = ["pip", "mochi", "kiwi"];
+        const spot: Record<Role, [number, number]> = { pip: [3.9, -2.2], mochi: [4.2, -1.7], kiwi: [3.6, -1.6] };
+        this.croissant.visible = true;
+        this.croissant.scale.setScalar(0.75);
+        let heaved = false;
+        this.track(6.5, (_k, t) => {
+          order.forEach((r, i) => {
+            const a = i * 0.5, p = this.pos.get(r)!;
+            if (t < a) return;
+            this.cast.get(r)!.root.visible = true;
+            if (t < a + 0.9) {
+              p.set(PIPE.x, -1.6 + 1.6 * smooth(span(t, a, a + 0.9)), PIPE.z);
+              this.face.set(r, 0);
+            } else {
+              const from = new THREE.Vector3(PIPE.x, 0, PIPE.z);
+              this.walkTo(r, spot[r][0], spot[r][1], t, a + 0.9, a + 1.5, from);
+              this.walkTo(r, LINEUP[r][0], LINEUP[r][1] - 0.2, t, 2.6, 5.6, new THREE.Vector3(spot[r][0], 0, spot[r][1]));
+              if (t >= 2.6 && t < 5.6) this.speed.set(r, 1.2); // a slow, heavy drag
+            }
+          });
+          // The croissant comes up last and rides between them.
+          const up = smooth(span(t, 1.6, 2.4));
+          const c = this.carried();
+          this.croissant.position.set(t < 2.4 ? PIPE.x : c.x, t < 2.4 ? -1 + up * 1.6 : 0.55 + Math.abs(Math.sin(t * 6)) * 0.05, t < 2.4 ? PIPE.z : c.z);
+          this.croissant.rotation.set(-Math.PI / 2 + Math.sin(t * 3) * 0.08, 0, t * 0.4);
+          if (t > 2.4 && !heaved) { heaved = true; sfx("pap", 0.8); }
+          if (t >= 5.6) for (const r of ROLES_ON_ROOF) this.face.set(r, Math.PI);
+        });
+        break;
+      }
+      case "present":
+        // The croissant floats up to the Queen. She leans in.
+        this.track(1.6, (k) => {
+          const from = this.carried();
+          const e = smooth(k);
+          this.croissant.position.set(from.x + (0.32 - from.x) * e, 0.55 + e * 0.42, from.z + (0.25 - from.z) * e);
+          this.croissant.rotation.set(-Math.PI / 2 + 0.5 * e, 0, 0.4 * e);
+          this.croissant.scale.setScalar(0.75 - 0.15 * e);
+          this.crow.root.rotation.x = 0.2 * e;
+        });
+        sfx("breadboxDing", 0.5);
+        break;
+      case "bite": {
+        // One tiny royal bite. Crumbs everywhere.
+        this.track(2.6, (_k, t) => {
+          const dip = hold(span(t, 0, 0.6), 0.4);
+          this.crow.head.rotation.x = 0.5 * dip;
+          if (t > 0.3) this.croissant.scale.set(0.52, 0.6, 0.6);
+          this.crumbBits.forEach((b, i) => {
+            const a = (i / this.crumbBits.length) * Math.PI * 2, tt = t - 0.3;
+            b.visible = tt > 0 && tt < 2.2;
+            if (!b.visible) return;
+            b.position.set(0.25 + Math.cos(a) * (0.1 + tt * 0.35), Math.max(0.02, 1.05 + tt * 0.8 - 4.5 * tt * tt), 0.25 + Math.sin(a) * (0.1 + tt * 0.35));
+            b.rotation.set(tt * 9 + i, tt * 7, 0);
+          });
+        });
+        sfx("munch", 0.9);
+        break;
+      }
+      case "innocent":
+        // Mochi looks left, looks right, cheeks puffed, whistling at the sky.
+        this.track(4.0, (k, t) => {
+          this.face.set("mochi", Math.PI + Math.sin(t * 2.2) * 0.8 * hold(k, 0.1));
+          this.holder("mochi").scale.set(1 + 0.15 * hold(k, 0.1), 1, 1);
+          this.pos.get("mochi")!.y = Math.abs(Math.sin(t * 1.1)) * 0.03;
+        });
+        break;
+      case "cheer": {
+        const tints = [PALETTE.jam, PALETTE.cheese, PALETTE.leaf, PALETTE.blueberry, PALETTE.crowSheen, PALETTE.crumbs];
+        this.track(5.5, (k, t) => {
+          ROLES_ON_ROOF.forEach((r, i) => {
+            this.pos.get(r)!.y = Math.abs(Math.sin(t * 7 + i)) * 0.22 * (1 - k * 0.3);
+            this.face.set(r, Math.PI + Math.sin(t * 3 + i) * 0.4);
+          });
+          // Kiwi cycles through every colour at once.
+          this.cast.get("kiwi")!.setTint(tints[Math.floor(t * 9) % tints.length], k < 0.97 ? 0.85 : 0);
+          const f = 0.4 + 0.9 * Math.abs(Math.sin(t * 14));
+          this.crow.wings[0].rotation.z = REST_WING + f;
+          this.crow.wings[1].rotation.z = -REST_WING - f;
+        });
+        break;
+      }
+      case "crumbsWindow":
+        // Back at the house: Sir Crumbs sulks in the window, staring at the roof.
+        this.bigCat.visible = true;
+        this.panes[0].material.color.setHex(DAWN_SUN);
+        sfx("bell", 0.7);
+        break;
+      case "bottlecap": {
+        // Pip strolls up and hands over one bottle cap. Debt paid. Nearly.
+        const from = this.snapshot().pip;
+        this.track(5.5, (_k, t) => {
+          this.walkTo("pip", 0.45, 0.35, t, 0, 1.4, from);
+          if (t > 1.4) this.face.set("pip", Math.PI + 0.3);
+          const hand = smooth(span(t, 1.6, 2.4));
+          this.cap.visible = t > 1.4 && t < 5.4;
+          this.cap.position.set(0.4 - 0.3 * hand, 0.55 + 0.6 * hand, 0.3 - 0.25 * hand);
+          this.cap.rotation.set(Math.PI / 2 * (1 - hand), t * 2, 0);
+          this.walkTo("pip", from.x, from.z, t, 3.8, 5.2, new THREE.Vector3(0.45, 0, 0.35));
+          if (t >= 5.2) this.face.set("pip", Math.PI);
+        });
+        break;
+      }
     }
   }
 
@@ -669,6 +842,31 @@ export class Rooftop {
         look.set(PIPE.x, -1.0 - smooth(st / 3.4) * 2.6, PIPE.z);
         fov = 50;
         break;
+      case "dawn": {
+        // From the yard side, up at the roof edge as they climb over it.
+        pos.set(7.6, 1.2, 1.8);
+        look.set(PIPE.x - 1.2, 0.1, PIPE.z + 1);
+        fov = 42;
+        break;
+      }
+      case "haul":
+        pos.set(3.2 - st * 0.12, 1.6, 4.2);
+        look.set(1.5 - st * 0.25, 0.4, -0.2);
+        fov = 44;
+        break;
+      case "bite":
+        // The throne close-up, a little lower so the croissant is in it too.
+        pos.set(0.7, 1.6, 2.3);
+        look.set(0.1, 1.2, -0.3);
+        fov = 36;
+        break;
+      case "credits": {
+        const a = -0.5 + st * 0.03;
+        pos.set(Math.sin(a) * 5.2 + 1.6, 2.3, Math.cos(a) * 5.2);
+        look.set(1.2, 0.8, 0);
+        fov = 40;
+        break;
+      }
       case "yard":
         pos.set(3.6, -3.0, -5.2);
         look.set(-1.0, -4.6, -11.0);

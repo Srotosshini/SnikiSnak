@@ -1,5 +1,20 @@
 # Changelog
 
+## The ending cutscene: "The Croissant Ceremony" and the credits (2026-12-02)
+
+- **After Level 7** the host gets a **Watch the ending** button. Everyone watches together, and holding Space skips it, like the opening.
+- **At dawn on the rooftop** (blush sky, peach sun):
+  - the three drag THE GOLDEN CROISSANT up the drainpipe;
+  - the Queen calls it warm, Pip admits it got sat on, and she takes one tiny bite while crumbs fly;
+  - "Now. Item eight." The list comes back with everything crossed off and Mochi's crayon line circled. Mochi looks very innocent;
+  - royal decree: snacks for EVERYONE. Everyone hops and Kiwi flashes every colour at once;
+  - Sir Crumbs sulks in the window: "...next time."
+- **The credits** scroll up on a long receipt, with a mid-credits bit: Pip hands over a bottle cap ("Ninety-nine. We're even.") and the Queen says "...Ninety-nine and a HALF." Then "The End".
+- **Afterwards** everyone is back in the lobby with their roles kept, ready to replay any level.
+- **The opening's shopping list** now has 7 items (THE GOLDEN CROISSANT is item 7), so Mochi's crayon line is item 8.
+- **Preview it on your own** with `?ending=1` (`?cutscene=1` still shows the opening).
+- **Test:** Next after the last level plays the ending, and skipping it returns to the lobby (71 server tests, 138 shared).
+
 ## Menus and screens: the cozy midnight-bakery look (2026-12-02)
 
 - **No more yellow menus.** Cards are cream with a stitched border and a scalloped pink hem, outlines are soft cocoa, and buttons are pastel pills (strawberry-milk pink, mint, lilac).

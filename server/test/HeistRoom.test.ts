@@ -157,6 +157,19 @@ describe("heist room", () => {
       assert.strictEqual(room.state.level, 1);
     });
 
+    it("Next after the last level plays the ending; skipping it goes back to the lobby", async () => {
+      const c = await colyseus.sdk.create("heist", { solo: true, level: 7 });
+      const room = colyseus.getRoomById(c.roomId) as unknown as HeistRoom;
+      await waitFor(() => room.state.players.size === 3);
+      room.state.phase = "complete"; // as if the croissant just got home
+      c.send("next", {});
+      await waitFor(() => room.state.phase === "ending");
+      assert.ok(room.state.timer > TUNING.flow.ending - 1);
+      c.send("skip", { holding: true });
+      await waitFor(() => room.state.phase === "lobby", 3000);
+      assert.strictEqual(room.state.level, 1);
+    });
+
     it("relays pings, at most one per player every 0.5 s", async () => {
       const a = await colyseus.sdk.create("heist", {});
       const b = await colyseus.sdk.joinById(a.roomId, {});

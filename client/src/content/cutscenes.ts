@@ -7,11 +7,13 @@ import type { Role } from "@snikisnak/shared";
 
 export type Shot =
   | "wide" | "open" | "throne" | "line" | "pip" | "roof" | "house" | "list" | "crumbs" | "kiwi"
-  | "rules" | "croissant" | "drainpipe" | "yard" | "card-kiwi" | "card-mochi" | "card-pip";
+  | "rules" | "croissant" | "drainpipe" | "yard" | "card-kiwi" | "card-mochi" | "card-pip"
+  | "dawn" | "haul" | "bite" | "credits";
 
 export type Act =
   | "lounge" | "flap" | "lineup" | "bow" | "crownSlip" | "pose-kiwi" | "pose-mochi" | "pose-pip"
-  | "lightsOut" | "scroll" | "crayon" | "headlights" | "grey" | "ungrey" | "croissant" | "point" | "slide";
+  | "lightsOut" | "scroll" | "crayon" | "headlights" | "grey" | "ungrey" | "croissant" | "point" | "slide"
+  | "dawn" | "haul" | "present" | "bite" | "innocent" | "cheer" | "crumbsWindow" | "bottlecap";
 
 export type Beat =
   | { at: number; kind: "line"; lineId: string; slot: number }
@@ -22,7 +24,10 @@ export type Beat =
   | { at: number; kind: "list" }
   | { at: number; kind: "crayon" }
   | { at: number; kind: "listAway" }
-  | { at: number; kind: "title" };
+  | { at: number; kind: "title" }
+  | { at: number; kind: "endList" }
+  | { at: number; kind: "credits" }
+  | { at: number; kind: "theEnd" };
 
 const line = (at: number, lineId: string, slot: number): Beat => ({ at, kind: "line", lineId, slot });
 const shot = (at: number, s: Shot): Beat => ({ at, kind: "shot", shot: s });
@@ -71,4 +76,32 @@ export const OPENING: readonly Beat[] = [
   shot(63.0, "drainpipe"), act(63.0, "slide"),
   shot(66.6, "yard"),
   { at: 69.0, kind: "title" },
+];
+
+/**
+ * "The Croissant Ceremony" (PLAN.md Section 3, ending): about 64 s
+ * (TUNING.flow.ending), after Level 7. Dawn on the rooftop; then the credits.
+ */
+export const ENDING: readonly Beat[] = [
+  shot(0, "dawn"), act(0, "dawn"), { at: 0.2, kind: "fanfare" },
+  act(0.6, "haul"),
+  shot(3.6, "haul"),
+  // The presentation.
+  shot(7.4, "throne"), act(7.4, "present"), line(7.6, "end_crow_1", 3.0),
+  shot(10.6, "pip"), line(10.6, "end_pip_1", 2.2),
+  shot(12.8, "bite"), line(12.8, "end_crow_2", 1.8), act(14.2, "bite"),
+  // Item eight.
+  shot(17.0, "throne"), line(17.0, "end_crow_3", 1.6), { at: 18.6, kind: "endList" },
+  line(18.6, "end_crow_4", 2.4),
+  shot(21.2, "card-mochi"), act(21.2, "innocent"), line(21.6, "end_mochi_1", 3.0),
+  shot(25.0, "throne"), line(25.0, "end_crow_5", 3.6),
+  // Snacks for everyone!
+  shot(28.8, "rules"), act(28.8, "cheer"), { at: 28.8, kind: "fanfare" }, line(29.4, "end_kiwi_1", 2.4),
+  // Meanwhile, back at the house.
+  shot(34.4, "crumbs"), act(34.4, "crumbsWindow"), line(35.4, "end_crumbs_1", 3.0),
+  // The credits roll on a long receipt. Mid-credits: the bottle cap.
+  shot(39.0, "credits"), { at: 39.0, kind: "credits" },
+  act(45.0, "bottlecap"), line(46.6, "end_pip_2", 2.6), line(49.4, "end_crow_6", 2.8),
+  line(53.0, "end_mochi_2", 2.6),
+  { at: 59.0, kind: "theEnd" },
 ];

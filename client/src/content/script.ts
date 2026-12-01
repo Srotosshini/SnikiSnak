@@ -172,6 +172,20 @@ export const LINES: readonly Line[] = [
   { id: "cut_pip_3", who: "pip", text: "And if he jars all of us?" },
   { id: "cut_crow_hire", who: "crow", text: "Then I hire new smugglers." },
 
+  // Ending cutscene "The Croissant Ceremony" (Section 3).
+  { id: "end_crow_1", who: "crow", text: "The Golden Croissant... it's... warm." },
+  { id: "end_pip_1", who: "pip", text: "It got sat on a little." },
+  { id: "end_crow_2", who: "crow", text: "Silence. Perfection." },
+  { id: "end_crow_3", who: "crow", text: "Now. Item eight." },
+  { id: "end_crow_4", who: "crow", text: "...'snacks for mochi'?" },
+  { id: "end_mochi_1", who: "mochi", text: "Huh. Weird. Must've been the wind.", emote: "looks very innocent" },
+  { id: "end_crow_5", who: "crow", text: "...Fine. Royal decree. Snacks for EVERYONE." },
+  { id: "end_kiwi_1", who: "kiwi", text: "I'm every colour right now and I can't stop!" },
+  { id: "end_crumbs_1", who: "crumbs", text: "...next time." },
+  { id: "end_pip_2", who: "pip", text: "Ninety-nine. We're even.", emote: "hands over a bottle cap" },
+  { id: "end_crow_6", who: "crow", text: "...Ninety-nine and a HALF." },
+  { id: "end_mochi_2", who: "mochi", text: "Wait, are the credits snacks too?" },
+
   // Results lines (Section 3, "Results lines (Crow)").
   { id: "results_3", who: "crow", text: "Flawless. I'm adding you to my collection. Of favourites." },
   { id: "results_2", who: "crow", text: "Everyone home! Mostly in one piece." },

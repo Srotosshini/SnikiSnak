@@ -55,6 +55,8 @@ export class HeistRoom extends Room<{ state: HeistState }> {
     },
     next: (client: Client) => {
       if (!this.isHost(client) || !this.levelOver()) return;
+      // Finishing the last level plays the ending cutscene instead.
+      if (this.state.phase === "complete" && this.state.level >= LEVELS.length) { this.startEnding(); return; }
       const next = this.state.phase === "complete" ? Math.min(this.state.level + 1, LEVELS.length) : this.state.level;
       this.startLevel(next);
     },
@@ -240,6 +242,23 @@ export class HeistRoom extends Room<{ state: HeistState }> {
     this.skipHeld.clear();
   }
 
+  /** The ending cutscene "The Croissant Ceremony" and the credits (Section 3). */
+  private startEnding(): void {
+    this.state.phase = "ending";
+    this.state.timer = TUNING.flow.ending;
+    this.state.skipping = 0;
+    this.skipHeld.clear();
+  }
+
+  /** After the ending: back to the lobby, roles kept, ready to play any level again. */
+  private endEnding(): void {
+    this.state.skipping = 0;
+    this.skipHeld.clear();
+    this.state.level = 1;
+    this.state.players.forEach((p) => { p.ready = false; });
+    this.state.phase = "lobby";
+  }
+
   private endCutscene(): void {
     this.cutsceneDone = true;
     this.state.skipping = 0;
@@ -250,14 +269,14 @@ export class HeistRoom extends Room<{ state: HeistState }> {
   private tick(dt: number): void {
     const s = this.state;
     this.elapsed += dt;
-    if (s.phase === "cutscene") {
+    if (s.phase === "cutscene" || s.phase === "ending") {
       s.timer = Math.max(0, s.timer - dt);
       const everyoneHolding = this.clients.length > 0 && this.clients.every((c) => {
         const since = this.skipHeld.get(c.sessionId);
         return since !== undefined && this.elapsed - since >= TUNING.flow.skipHold;
       });
       s.skipping = this.clients.filter((c) => this.skipHeld.has(c.sessionId)).length;
-      if (s.timer <= 0 || everyoneHolding) this.endCutscene();
+      if (s.timer <= 0 || everyoneHolding) { if (s.phase === "ending") this.endEnding(); else this.endCutscene(); }
       return;
     }
     if (s.phase === "intro" || s.phase === "briefing") {

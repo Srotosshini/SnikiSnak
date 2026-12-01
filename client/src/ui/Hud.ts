@@ -391,6 +391,7 @@ export class Hud {
       };
       b("Retry", { type: "retry" });
       if (info.kind === "complete" && info.level < LEVELS.length) b("Next level", { type: "next" }, "paper-button primary");
+      if (info.kind === "complete" && info.level >= LEVELS.length) b("Watch the ending", { type: "next" }, "paper-button primary");
       const pick = el("select", "level-select", buttons);
       el("option", "", pick, "Level select...").value = "";
       for (const l of LEVELS) el("option", "", pick, `${l.id}. ${l.name}`).value = String(l.id);

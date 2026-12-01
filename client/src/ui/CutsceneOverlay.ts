@@ -1,4 +1,4 @@
-// The opening cutscene's paper layer (PLAN.md Sections 3 and 13): paper-strip
+// The cutscenes' paper layer (the opening and the ending) (PLAN.md Sections 3 and 13): paper-strip
 // letterbox bars, speech bubbles over whoever is talking (with their blip
 // voice), a name card for each smuggler's close-up, the readable shopping list
 // (tonight's item and the Golden Croissant picked out, Mochi's crayon line),
@@ -7,7 +7,7 @@
 
 import * as THREE from "three";
 import { type Role, TUNING } from "@snikisnak/shared";
-import { OPENING, type Beat } from "../content/cutscenes";
+import { ENDING, OPENING, type Beat } from "../content/cutscenes";
 import { SPEAKER_NAMES, line } from "../content/script";
 import type { Rooftop } from "../game/Rooftop";
 import type { GameAudio } from "../audio";
@@ -23,9 +23,24 @@ const LIST = [
   "4. The golden pen nib from the study",
   "5. The blue button. Only the blue one.",
   "6. One sparkly sock. Just one. Socks come in ones.",
-  "7. The music-box key (under the bed, probably)",
-  "8. THE GOLDEN CROISSANT",
+  "7. THE GOLDEN CROISSANT",
 ];
+/** The credits receipt (PLAN.md Section 13, "Credits"). Each row is [left, right]. */
+const CREDITS: Array<[string, string?]> = [
+  ["THE CREDITS"], ["(a very long receipt)"], [""],
+  ["GAME BY"], ["Maliha Nahiyan Srotosshini"], ["design, writing, art direction"], ["Made for CGDD, Fall 2026"], [""],
+  ["STARRING"],
+  ["Kiwi", "Professional Worrier"], ["Mochi", "Will Eat That"], ["Pip", "'Professional'"],
+  ["Queen Corvina", "Royalty"], ["Sir Crumbs", "Undefeated (mostly)"], ["The Roomba", "Itself"], [""],
+  ["BUILT WITH"], ["Three.js", "MIT"], ["Colyseus", "MIT"], ["Vite", "MIT"], [""],
+  ["FONTS"], ["Caveat Brush", "Pablo Impallari"], ["Shantell Sans", "Shantell Martin"], ["Courier Prime", "Alan Dague-Greene"], [""],
+  ["SOUND"], ["Every beep, blip and kazoo", "made in code"], [""],
+  ["No croissants were harmed."], ["One was bitten."], [""],
+  ["ITEMS", "7"], ["SNACKS FOR MOCHI", "1"], ["TOTAL", "1 croissant"], [""],
+  ["THANK YOU, COME AGAIN"],
+];
+/** Seconds the credits take to scroll past. */
+const CREDITS_SCROLL = 19;
 const NAME_CARDS: Record<Role, [string, string]> = {
   kiwi: ["KIWI", "Professional Worrier"],
   mochi: ["MOCHI", "Will Eat That"],
@@ -39,6 +54,9 @@ export class CutsceneOverlay {
   private readonly bubbles: Bubbles;
   private card: HTMLDivElement | null = null;
   private list: HTMLDivElement | null = null;
+  /** The credits receipt and when it started (it scrolls on the cutscene clock, not the wall clock). */
+  private roll: { el: HTMLDivElement; at: number } | null = null;
+  private elapsed = 0;
   private played = 0;
   private holding = false;
   private readonly onKey = (e: KeyboardEvent, down: boolean): void => {
@@ -51,8 +69,13 @@ export class CutsceneOverlay {
   private readonly keyDown = (e: KeyboardEvent): void => this.onKey(e, true);
   private readonly keyUp = (e: KeyboardEvent): void => this.onKey(e, false);
 
+  private readonly beats: readonly Beat[];
+  private readonly total: number;
+
   constructor(parent: HTMLElement, private readonly rooftop: Rooftop, private readonly sound: GameAudio,
-              private readonly sendSkip: (holding: boolean) => void) {
+              private readonly sendSkip: (holding: boolean) => void, which: "opening" | "ending" = "opening") {
+    this.beats = which === "ending" ? ENDING : OPENING;
+    this.total = which === "ending" ? TUNING.flow.ending : TUNING.flow.cutscene;
     this.root = el("div", "cutscene");
     parent.appendChild(this.root);
     el("div", "letterbox top", this.root);
@@ -67,11 +90,16 @@ export class CutsceneOverlay {
 
   /** Called every state patch with the server's timer. */
   update(timer: number, skipping: number, players: number): void {
-    const elapsed = TUNING.flow.cutscene - timer;
-    while (this.played < OPENING.length && OPENING[this.played].at <= elapsed) {
-      const beat = OPENING[this.played++];
+    const elapsed = this.total - timer;
+    this.elapsed = elapsed;
+    while (this.played < this.beats.length && this.beats[this.played].at <= elapsed) {
+      const beat = this.beats[this.played++];
       // Joining late (or a slow patch): don't replay old lines all at once. Shots and acts still apply.
       if (elapsed - beat.at < 2 || beat.kind === "shot" || beat.kind === "act") this.play(beat);
+    }
+    if (this.roll) {
+      const k = Math.min(1, (elapsed - this.roll.at) / CREDITS_SCROLL);
+      this.roll.el.style.transform = `translateY(calc(${-k * 100}% - ${k * 112}vh)) rotate(1deg)`;
     }
     this.skip.textContent = `Hold Space to skip (${skipping}/${players})`;
     this.skip.classList.toggle("holding", this.holding);
@@ -93,6 +121,9 @@ export class CutsceneOverlay {
       case "crayon": this.crayon(); break;
       case "listAway": this.list?.remove(); this.list = null; break;
       case "title": this.title(); break;
+      case "endList": this.showList(true); break;
+      case "credits": this.credits(); break;
+      case "theEnd": this.theEnd(); break;
     }
   }
 
@@ -121,22 +152,50 @@ export class CutsceneOverlay {
   }
 
   /** The readable list pops up beside the action, line by line. */
-  private showList(): void {
+  private showList(ending = false): void {
     this.list?.remove();
     const receipt = el("div", "receipt cut-list", this.stage);
     for (const text of LIST_TITLE) el("div", "receipt-line title", receipt, text);
     LIST.forEach((text, i) => {
-      const row = el("div", `receipt-line${i === 0 ? " tonight" : ""}${i === 7 ? " croissant" : ""}`, receipt, text);
+      const done = ending ? " done" : "";
+      const row = el("div", `receipt-line${i === 0 && !ending ? " tonight" : ""}${i === LIST.length - 1 ? " croissant" : ""}${done}`, receipt, text);
       row.style.animationDelay = `${0.2 + i * 0.12}s`;
     });
     this.list = receipt;
     this.sound.sfx.play("cardFlip", undefined, 1, "ui");
+    if (ending) {
+      // Everything ticked off... and one line circled.
+      el("div", "receipt-line crayon circled", receipt, "8. snacks for mochi");
+      window.setTimeout(() => { if (this.list === receipt) { receipt.remove(); this.list = null; } }, 5200);
+    }
+  }
+
+  /** The credits: a long receipt scrolling up the right side. */
+  private credits(): void {
+    this.list?.remove();
+    this.list = null;
+    const roll = el("div", "receipt credits-roll", this.stage);
+    for (const [left, right] of CREDITS) {
+      const row = el("div", right === undefined ? "credit-line" : "credit-line pair", roll);
+      el("span", "", row, left);
+      if (right !== undefined) el("span", "credit-right", row, right);
+    }
+    this.roll = { el: roll, at: this.elapsed };
+    this.sound.sfx.play("cardFlip", undefined, 1, "ui");
+  }
+
+  /** The very end. */
+  private theEnd(): void {
+    const t = el("div", "cut-title the-end boil", this.stage);
+    el("div", "title-big", t, "The End");
+    el("div", "title-small", t, "Thanks for playing!");
+    this.sound.music.fanfare();
   }
 
   /** Mochi's addition, in wobbly crayon. */
   private crayon(): void {
     if (!this.list) return;
-    el("div", "receipt-line crayon", this.list, "9. snacks for mochi");
+    el("div", "receipt-line crayon", this.list, "8. snacks for mochi");
     this.sound.sfx.play("scribble", undefined, 1, "ui");
   }
 

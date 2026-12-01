@@ -142,11 +142,13 @@ function enter(room: HeistRoom): void {
       state.players.forEach((p) => { ids.push(p.owner); if (p.owner !== room.sessionId) voice.setPeerJarred(p.owner, p.jarred); });
       voice.syncPeers(ids);
     }
-    if (state.phase === "cutscene") {
+    if (state.phase === "cutscene" || state.phase === "ending") {
       lobby?.unmount();
       lobby = null;
+      scene?.dispose();
+      scene = null;
       rooftop.attach(renderer);
-      if (!cutscene) cutscene = new CutsceneOverlay(ui, rooftop, audio(), (holding) => room.send("skip", { holding }));
+      if (!cutscene) cutscene = new CutsceneOverlay(ui, rooftop, audio(), (holding) => room.send("skip", { holding }), state.phase === "ending" ? "ending" : "opening");
       cutscene.update(state.timer, state.skipping, state.players.size);
       return;
     }
@@ -242,9 +244,9 @@ function fakeMic(): MediaStream {
  * ?cutscene=1: watch the opening cutscene on your own (no room needed), on a
  * local clock. Holding Space skips it, as in a real room. Then the start screen.
  */
-function previewCutscene(): void {
+function previewCutscene(which: "opening" | "ending" = "opening"): void {
   rooftop.attach(renderer);
-  const total = TUNING.flow.cutscene;
+  const total = which === "ending" ? TUNING.flow.ending : TUNING.flow.cutscene;
   let elapsed = 0;
   let overlay: CutsceneOverlay | null = null;
   const end = (): void => {
@@ -257,7 +259,7 @@ function previewCutscene(): void {
   overlay = new CutsceneOverlay(ui, rooftop, audio(), (holding) => {
     window.clearTimeout(skipTimer);
     if (holding) skipTimer = window.setTimeout(end, TUNING.flow.skipHold * 1000);
-  });
+  }, which);
   Object.assign(window, { __cutscene: { time: () => elapsed } });
   const stop = renderer.addFrameCallback((dt) => {
     elapsed += dt;
@@ -282,6 +284,7 @@ if (dev) {
     begin.unmount();
     if (joinCode) void connect(() => net.join(joinCode, { name }));
     else if (params.get("cutscene") === "1") previewCutscene();
+    else if (params.get("ending") === "1") previewCutscene("ending");
     else startScreen();
   });
 }
