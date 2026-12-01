@@ -845,3 +845,49 @@ describe("Level 6: wires, lights out, the boost and the ledge", () => {
     assert.strictEqual(t.log.complete[0].stars, 3);
   });
 });
+
+describe("Level 7, the finale: the croissant, the swipe and the Roomba", () => {
+  it("only Pip can lift the Golden Croissant, and then Sir Crumbs hunts its smell", () => {
+    const t = setup(7, ["kiwi", "pip"]);
+    t.skipGrace();
+    const item = t.state.items.get("item")!;
+    assert.strictEqual(item.kind, "croissant");
+    t.place("kiwi", item.x, item.z + 0.4);
+    t.sim.interact("kiwi");
+    assert.strictEqual(item.carriedBy, "", "too heavy for Kiwi");
+    t.place("pip", item.x, item.z + 0.4);
+    t.sim.interact("pip");
+    assert.strictEqual(item.carriedBy, "pip");
+    assert.strictEqual(t.sim.brain.hunting, true, "do i smell BUTTER");
+    t.run(1);
+    assert.ok(["HUNT", "INVESTIGATE", "CHASE", "POUNCE", "SEARCH"].includes(t.state.cat.state), t.state.cat.state);
+  });
+
+  it("he swipes into a hide spot he saw you duck into, and catches you near the edge", () => {
+    const t = setup(7, ["kiwi", "mochi"]);
+    t.skipGrace();
+    t.place("kiwi", 12.5, 6.5); // under the foot of the bed
+    t.place("mochi", 2.5, 12.5);
+    t.sim.brain.rememberHide({ x: 12.5, z: 6.5 });
+    t.run(5);
+    assert.strictEqual(t.player("kiwi").jarred, true, "the paw went in");
+  });
+
+  it("the Roomba wanders and bumps loudly; you can ride it silently and hop off", () => {
+    const t = setup(7, ["kiwi"]);
+    t.skipGrace();
+    assert.strictEqual(t.state.roombaOn, true);
+    for (let i = 0; i < 400 && !t.log.noises.some((n) => n.startsWith("roomba")); i++) t.run(0.1);
+    assert.ok(t.log.noises.includes(`roomba:${TUNING.noise.roomba[0]}`), "BONK");
+    t.place("kiwi", t.state.roombaX, t.state.roombaZ);
+    t.sim.interact("kiwi");
+    assert.strictEqual(t.player("kiwi").mode, "roomba");
+    const steps = t.log.noises.filter((n) => n.startsWith("step")).length;
+    const at = { x: t.player("kiwi").x, z: t.player("kiwi").z };
+    t.run(1.5);
+    assert.ok(Math.hypot(t.player("kiwi").x - at.x, t.player("kiwi").z - at.z) > 0.3, "it carries her");
+    assert.strictEqual(t.log.noises.filter((n) => n.startsWith("step")).length, steps, "no footsteps");
+    t.sim.interact("kiwi");
+    assert.strictEqual(t.player("kiwi").mode, "");
+  });
+});

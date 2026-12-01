@@ -296,6 +296,45 @@ function cakeBox(w: number, h: number, d: number, color: number, ribbon: number,
   return g;
 }
 
+/** A satin bow: two loops, a knot and two tails (facing +Z), `s` scales it. */
+export function bow(color: number, x: number, y: number, z: number, s = 1): THREE.Group {
+  const g = new THREE.Group();
+  const m = plainMaterial(color);
+  for (const side of [-1, 1]) {
+    const loop = mesh(new THREE.TorusGeometry(0.07, 0.025, 5, 10), m, side * 0.08, 0, 0);
+    loop.scale.set(1.3, 0.9, 0.6);
+    const tail = mesh(new THREE.BoxGeometry(0.035, 0.14, 0.02), m, side * 0.04, -0.09, 0);
+    tail.rotation.z = side * 0.35;
+    g.add(loop, tail);
+  }
+  g.add(mesh(new THREE.SphereGeometry(0.035, 6, 4), m, 0, 0, 0.01));
+  g.position.set(x, y, z);
+  g.scale.setScalar(s);
+  return g;
+}
+
+/** A little heart cushion (facing +Z). */
+export function heart(color: number, x: number, y: number, z: number, s = 1): THREE.Group {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, -0.12);
+  shape.bezierCurveTo(-0.2, 0.02, -0.12, 0.16, 0, 0.07);
+  shape.bezierCurveTo(0.12, 0.16, 0.2, 0.02, 0, -0.12);
+  const g = new THREE.Group();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.06, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 1 });
+  g.add(mesh(geo, plainMaterial(color), 0, 0, 0));
+  g.position.set(x, y, z);
+  g.scale.setScalar(s * 1.6);
+  return g;
+}
+
+/** Part of the bed's frame: a white skirt to the floor with a pink ruffle round the bottom (solid, like B). */
+function bedSkirt(r: Rect): THREE.Group {
+  const g = new THREE.Group();
+  g.add(mesh(new RoundedBoxGeometry(r.w - 0.02, 0.8, r.h - 0.02, 1, 0.03), plainMaterial(0xfbf6ef), 0, 0.4, 0));
+  g.add(mesh(new THREE.BoxGeometry(r.w + 0.03, 0.12, r.h + 0.03), plainMaterial(0xf2b8c0), 0, 0.08, 0));
+  return g;
+}
+
 /**
  * A row of front-loading machines filling the block (Level 6): dryers with
  * clothes tumbling behind the glass, or washers full of blue suds. Fronts face
@@ -570,6 +609,118 @@ const BUILDERS: Record<string, Builder> = {
       g.add(churn, handle);
     }
     g.add(contact(r.w * 1.1, r.h * 1.3));
+    return g;
+  },
+
+  // -------------------------------------------------------------------------
+  // Level 7: the coquette bedroom (the finale).
+  // -------------------------------------------------------------------------
+
+  /** Level 7 "bed_head": the bed's frame at the head, with a tall tufted blush headboard. */
+  bed_head: (r) => {
+    const g = bedSkirt(r);
+    const pink = plainMaterial(0xf2b8c0);
+    g.add(mesh(new RoundedBoxGeometry(r.w - 0.1, 1.5, 0.24, 2, 0.1), pink, 0, 1.1, -r.h / 2 + 0.12));
+    // Tufting buttons in rows.
+    for (let row = 0; row < 2; row++) {
+      for (let i = 0; i < 7; i++) {
+        g.add(mesh(new THREE.SphereGeometry(0.035, 6, 4), plainMaterial(0xd9809a), -r.w / 2 + 0.6 + i * ((r.w - 1.2) / 6), 1.25 + row * 0.35, -r.h / 2 + 0.25));
+      }
+    }
+    // A big satin bow in the middle of the headboard.
+    g.add(bow(0xd9809a, 0, 1.75, -r.h / 2 + 0.27, 1.6));
+    return g;
+  },
+  /** The bedposts beside the headboard. */
+  bed_head_extra: (r) => bedSkirt(r),
+
+  /** Level 7 "bed_side": the bed's sides and foot, a white skirt with a pink ruffle. */
+  bed_side: (r) => bedSkirt(r),
+  bed_side_extra: (r) => bedSkirt(r),
+
+  /** Level 7 "under_bed" (hide spot): the dark space under the bed, with a lost sock and a dust bunny. */
+  under_bed: (r) => {
+    const g = new THREE.Group();
+    g.add(contact(r.w * 1.05, r.h * 1.05, 1.4));
+    g.add(mesh(new THREE.CapsuleGeometry(0.04, 0.16, 3, 6).rotateZ(Math.PI / 2), plainMaterial(0xf2b8c0), -r.w / 2 + 0.6, 0.05, 0.2));
+    g.add(mesh(new THREE.IcosahedronGeometry(0.09, 0), plainMaterial(0xcfc4c8), r.w / 2 - 0.6, 0.07, -0.2));
+    return g;
+  },
+  under_bed_extra: (r) => {
+    const g = new THREE.Group();
+    g.add(contact(r.w * 1.05, r.h * 1.05, 1.4));
+    return g;
+  },
+
+  /** Level 7 "lace_table" (hide spot): a round side table under a scalloped lace cloth, with a teacup and roses. */
+  lace_table: (r) => {
+    const g = new THREE.Group();
+    const s = HIDE_TOP;
+    g.add(mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.06, 18), plainMaterial(0xfbf6ef), 0, s, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.06, 0.08, s, 7), woodMaterial("painted"), 0, s / 2, 0));
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      const leg = mesh(new THREE.BoxGeometry(0.5, 0.04, 0.06), woodMaterial("painted"), Math.cos(a) * 0.22, 0.03, Math.sin(a) * 0.22);
+      leg.rotation.y = -a;
+      g.add(leg);
+    }
+    // The lace cloth hangs a little way down, scalloped, so there's room underneath.
+    g.add(mesh(new THREE.CylinderGeometry(0.92, 0.95, 0.22, 18, 1, true), plainMaterial(0xf7dbe0), 0, s - 0.09, 0));
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2;
+      g.add(mesh(new THREE.SphereGeometry(0.07, 6, 4), plainMaterial(0xf7dbe0), Math.cos(a) * 0.94, s - 0.21, Math.sin(a) * 0.94));
+    }
+    g.add(mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.08, 9), plainMaterial(0xfbf6ef), -0.2, s + 0.07, 0.1));
+    g.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.01, 10), plainMaterial(0xf2b8c0), -0.2, s + 0.035, 0.1));
+    g.add(vase(0xf7dbe0).translateX(0.25).translateY(s + 0.03));
+    g.add(contact(r.w * 1.05, r.h * 1.05));
+    return g;
+  },
+
+  /** Level 7 "toy_chest": a pastel toy chest with a big bow, a plush bunny and a heart cushion on top. */
+  toy_chest: (r) => {
+    const g = new THREE.Group();
+    const w = r.w - 0.08, d = r.h - 0.08;
+    g.add(mesh(new RoundedBoxGeometry(w, 0.8, d, 2, 0.06), plainMaterial(0xcfe3f0), 0, 0.4, 0));
+    g.add(mesh(new RoundedBoxGeometry(w + 0.06, 0.1, d + 0.06, 2, 0.04), plainMaterial(0xfbf6ef), 0, 0.85, 0));
+    g.add(mesh(new THREE.BoxGeometry(0.16, 0.82, d + 0.02), plainMaterial(0xf2b8c0), 0, 0.42, 0));
+    g.add(bow(0xd9809a, 0, 0.62, d / 2 + 0.03, 1.2));
+    // The bunny: body, head, long ears, a cotton tail.
+    const fur = plainMaterial(0xfbf6ef);
+    g.add(mesh(ellipsoid(0.2, 0.22, 0.18), fur, -0.4, 1.12, 0));
+    g.add(mesh(ellipsoid(0.15, 0.14, 0.14), fur, -0.4, 1.42, 0.03));
+    for (const s of [-1, 1]) {
+      const ear = mesh(ellipsoid(0.04, 0.16, 0.03, 6), fur, -0.4 + s * 0.06, 1.62, 0.02);
+      ear.rotation.z = s * 0.2;
+      g.add(ear, mesh(ellipsoid(0.02, 0.1, 0.01, 5), plainMaterial(0xf2b8c0), -0.4 + s * 0.06, 1.62, 0.05));
+    }
+    g.add(mesh(new THREE.SphereGeometry(0.02, 5, 4), plainMaterial(0x2b1d16), -0.45, 1.45, 0.16));
+    g.add(mesh(new THREE.SphereGeometry(0.02, 5, 4), plainMaterial(0x2b1d16), -0.35, 1.45, 0.16));
+    g.add(heart(0xf2b8c0, 0.4, 1.05, 0.1, 0.5));
+    g.add(contact(r.w * 1.05, r.h * 1.05));
+    return g;
+  },
+
+  /** Level 7 "vanity" (hide spot): a white vanity table with an oval mirror, perfume bottles and a ribbon, open underneath. */
+  vanity: (r) => {
+    const g = tableFrame(r, HIDE_TOP, woodMaterial("painted"));
+    const t = HIDE_TOP + 0.045;
+    const mirror = new THREE.Group();
+    mirror.add(mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.05, 16).rotateX(Math.PI / 2).scale(1, 1.3, 1), plainMaterial(0xe8b923), 0, 0, 0));
+    const glass = new THREE.Mesh(new THREE.CircleGeometry(0.36, 16), new THREE.MeshBasicMaterial({ color: 0xd6e4ee }));
+    glass.scale.set(1, 1.3, 1);
+    glass.position.z = -0.03;
+    glass.rotation.y = Math.PI;
+    mirror.add(glass);
+    mirror.position.set(r.w / 2 - 0.25, t + 0.65, 0);
+    mirror.rotation.y = -Math.PI / 2;
+    g.add(mirror);
+    [[0.1, 0.3, 0xf2b8c0], [-0.15, 0.1, 0xcfe3f0], [0.05, -0.35, 0xe9d3f2]].forEach(([x, z, c]) => {
+      g.add(mesh(new THREE.SphereGeometry(0.07, 8, 6), plainMaterial(c), x, t + 0.07, z));
+      g.add(mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 6), plainMaterial(0xe8b923), x, t + 0.16, z));
+    });
+    g.add(bow(0xd9809a, -r.w / 2 + 0.2, t + 0.05, 0.4, 0.8));
+    g.add(contact(r.w * 1.05, r.h * 1.05));
     return g;
   },
 

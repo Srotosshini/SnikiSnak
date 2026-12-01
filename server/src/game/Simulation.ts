@@ -143,7 +143,7 @@ export class Simulation {
     state.items.clear();
     const kind = level.listItem?.kind;
     // Level 6's sparkly sock sits on the ledge: a small item once it's down.
-    const tiles = kind === "small" ? this.grid.smallItems : kind === "heavy" ? this.grid.heavyItems : kind === "ledge" ? this.grid.ledges : [];
+    const tiles = kind === "small" ? this.grid.smallItems : kind === "heavy" ? this.grid.heavyItems : kind === "ledge" ? this.grid.ledges : kind === "croissant" ? this.grid.smallItems : [];
     tiles.forEach((t, i) => {
       const c = tileCenter(t);
       const id = i === 0 ? "item" : `item${i}`;
@@ -198,7 +198,7 @@ export class Simulation {
     const p = this.state.players.get(id);
     if (!rt || !p) return { ok: false, x: 0, z: 0, notify: false };
     // The server moves jarred players and players in vents itself.
-    if (p.jarred || p.mode === "vent" || p.mode === "ledge") return { ok: false, x: rt.x, z: rt.z, notify: false };
+    if (p.jarred || p.mode === "vent" || p.mode === "ledge" || p.mode === "roomba") return { ok: false, x: rt.x, z: rt.z, notify: false };
 
     const valid = [input.x, input.z, input.facing].every(Number.isFinite);
     // Time since the last accepted position, at least one tick (messages can
@@ -238,6 +238,8 @@ export class Simulation {
 
     // Up on a ledge, E takes or pushes the item, or hops back down.
     if (p.mode === "ledge") { this.ledgeAction(p, rt); return; }
+    // Riding the Roomba, E hops off where it is.
+    if (p.mode === "roomba") { this.hopOffRoomba(p, rt); return; }
 
     if (p.carrying) {
       // Put it down gently: silent.
@@ -266,6 +268,13 @@ export class Simulation {
           p.carrying = item.id;
           this.events.sfx("pickup", item);
           if (item.id === "item") this.eventBark(role, "grab");
+          if (item.kind === "croissant" && !this.brain.hunting) {
+            // "...do i smell BUTTER": he hunts the croissant for the rest of the level.
+            this.brain.startHunt();
+            this.state.cat.bubble = CAT_MOMENT_BUBBLES.croissant;
+            this.state.cat.bubbleSeq += 1;
+            this.situationCard("hunt");
+          }
         }
         break;
       }
@@ -298,6 +307,9 @@ export class Simulation {
       case "stash":
         this.nudgeOut(p);
         break;
+      case "roomba":
+        this.rideRoomba(p, rt);
+        break;
       case "wire":
         rt.action = { kind: "chew", wireId: target.id, t: 0 };
         this.queueNoise(p, TUNING.noise.chew, "chew");
@@ -324,7 +336,8 @@ export class Simulation {
   /** Food spots and the other players, for the interaction rule (Level 5). */
   private interactExtra(p: PlayerState): InteractExtra {
     const friends = [...this.state.players.values()].filter((o) => o.id !== p.id && !o.jarred && o.connected && o.mode !== "vent");
-    return { food: this.state.food.values(), friends, pouch: pouchList(p.pouch).length, stashFull: this.stashFull(), chewed: this.chewed };
+    return { food: this.state.food.values(), friends, pouch: pouchList(p.pouch).length, stashFull: this.stashFull(), chewed: this.chewed,
+      roomba: this.roomba && !this.roomba.rider ? { x: this.roomba.x, z: this.roomba.z } : null };
   }
 
   setHold(id: string, key: string, down: boolean): void {
@@ -349,6 +362,7 @@ export class Simulation {
     this.time += dt;
     this.state.bellWait = Math.max(0, Math.ceil((this.bellReadyAt - this.time) * 10) / 10);
     this.updateLightsOut(dt);
+    this.updateRoomba(dt);
     const players = [...this.state.players.values()];
 
     // 1. Positions, vents, carried items.
@@ -404,7 +418,7 @@ export class Simulation {
     // 4. Noise.
     for (const p of players) {
       const rt = this.runtimes.get(p.id);
-      if (rt && !p.jarred && p.mode !== "vent") this.makeMovementNoise(p, rt, dt);
+      if (rt && !p.jarred && p.mode !== "vent" && p.mode !== "roomba") this.makeMovementNoise(p, rt, dt);
     }
     for (const n of this.queuedNoise.splice(0)) {
       this.events.noise(n);
@@ -537,7 +551,7 @@ export class Simulation {
     const input = rt.pending;
     if (!input) return;
     rt.pending = null;
-    if (p.jarred || p.mode === "vent" || p.mode === "ledge") return;
+    if (p.jarred || p.mode === "vent" || p.mode === "ledge" || p.mode === "roomba") return;
     if (input.x !== p.x || input.z !== p.z) rt.lastMovedAt = this.time;
     // The client says it stopped: no more footsteps, even within the grace time
     // (otherwise letting go of Shift and the arrow key together makes one loud step).
@@ -702,6 +716,7 @@ export class Simulation {
     // A jar can't sit inside a hide spot: move it to the nearest walkable tile outside.
     if (inHideSpot(this.grid, spot)) spot = this.nearestOpenTile(spot, (x, y) => charAt(this.grid, x, y) !== "T");
     p.x = spot.x; p.z = spot.z;
+    if (this.roomba?.rider === p.id) this.roomba.rider = "";
     p.jarred = true;
     p.moving = false;
     p.hidden = false;
@@ -785,6 +800,95 @@ export class Simulation {
   /** Queue a bark; it plays when the cooldowns allow (one per character every 4 s, one anywhere every 1.5 s). */
   /** When the counter bell can ring again (simulation time). */
   private bellReadyAt = 0;
+  /** The Roomba (Level 7): where it is, its heading, who rides it, and a pause between bumps. */
+  private roomba: { x: number; z: number; dir: number; rider: string; bumpWait: number } | null = null;
+
+  /** Section 4.8: it drives straight; when it hits something it bumps (loud), turns 90-180 degrees and goes on. */
+  private updateRoomba(dt: number): void {
+    if (!this.roomba && this.grid.roombaDock) {
+      const c = tileCenter(this.grid.roombaDock);
+      this.roomba = { x: c.x, z: c.z, dir: Math.PI, rider: "", bumpWait: 0 };
+    }
+    const r = this.roomba;
+    if (!r) return;
+    // While the croissant hunt hasn't started, keep the scent where the croissant lies.
+    const item = this.state.items.get("item");
+    if (item) {
+      const carrier = item.carriedBy ? this.state.players.get(item.carriedBy) : undefined;
+      this.brain.scent = carrier ? { x: carrier.x, z: carrier.z } : { x: item.x, z: item.z };
+    }
+    if (this.time < TUNING.cat.graceStart) { this.syncRoomba(); return; }
+    r.bumpWait = Math.max(0, r.bumpWait - dt);
+    const step = TUNING.roomba.speed * dt;
+    const nx = r.x + Math.sin(r.dir) * step, nz = r.z + Math.cos(r.dir) * step;
+    const solid = (x: number, y: number): boolean => playerSolid(this.grid, this.open)(x, y) || charAt(this.grid, x, y) === "T";
+    let blocked = circleOverlapsSolid(nx, nz, TUNING.roomba.radius, solid);
+    // Bumping into a player (not its rider) shoves them aside.
+    for (const p of this.state.players.values()) {
+      if (p.id === r.rider || p.jarred || p.mode === "vent" || p.mode === "ledge") continue;
+      const d = Math.hypot(p.x - nx, p.z - nz);
+      if (d > TUNING.roomba.radius + TUNING.player.radius) continue;
+      blocked = true;
+      const away = { x: (p.x - nx) / (d || 1), z: (p.z - nz) / (d || 1) };
+      const tx = p.x + away.x * TUNING.roomba.shove, tz = p.z + away.z * TUNING.roomba.shove;
+      if (!circleOverlapsSolid(tx, tz, TUNING.player.radius, playerSolid(this.grid, this.open))) {
+        p.x = tx; p.z = tz;
+        const prt = this.runtimes.get(p.id);
+        if (prt) { prt.x = tx; prt.z = tz; prt.acceptedAt = this.time; prt.pending = null; }
+        this.events.toast(p.id, "The Roomba shoved you!");
+      }
+    }
+    if (blocked) {
+      r.dir += (Math.random() < 0.5 ? -1 : 1) * (Math.PI / 2 + Math.random() * (Math.PI / 2));
+      if (r.bumpWait <= 0) {
+        r.bumpWait = TUNING.roomba.bumpGap;
+        this.queueNoise(r, TUNING.noise.roomba, "roomba");
+        this.events.sfx("bump", r);
+        // He HATES it: he walks over to glare at every bump.
+        this.brain.lure(this.nearestOpenTile(r, (x, y) => isWalkableForCat(this.grid, x, y, this.open)));
+        if (this.state.cat.bubble !== CAT_MOMENT_BUBBLES.roomba && Math.random() < 0.3) {
+          this.state.cat.bubble = CAT_MOMENT_BUBBLES.roomba;
+          this.state.cat.bubbleSeq += 1;
+        }
+      }
+    } else {
+      r.x = nx; r.z = nz;
+    }
+    const rider = r.rider ? this.state.players.get(r.rider) : undefined;
+    if (rider) {
+      rider.x = r.x; rider.z = r.z; rider.facing = r.dir;
+      const rrt = this.runtimes.get(rider.id);
+      if (rrt) { rrt.x = r.x; rrt.z = r.z; rrt.acceptedAt = this.time; }
+    }
+    this.syncRoomba();
+  }
+
+  private syncRoomba(): void {
+    const r = this.roomba;
+    this.state.roombaOn = !!r;
+    if (!r) return;
+    this.state.roombaX = r.x; this.state.roombaZ = r.z; this.state.roombaYaw = r.dir;
+  }
+
+  /** Hop on: your footsteps are silent, you can't steer (Section 4.8). */
+  private rideRoomba(p: PlayerState, rt: PlayerRuntime): void {
+    const r = this.roomba;
+    if (!r || r.rider) return;
+    r.rider = p.id;
+    p.mode = "roomba";
+    p.x = r.x; p.z = r.z; p.moving = false;
+    rt.x = r.x; rt.z = r.z; rt.pending = null; rt.lastMovedAt = -Infinity;
+    this.abilityBark(p.role as Role, "rideRoomba");
+    this.events.sfx("hup", r);
+  }
+
+  private hopOffRoomba(p: PlayerState, rt: PlayerRuntime): void {
+    if (this.roomba?.rider === p.id) this.roomba.rider = "";
+    p.mode = "";
+    const t = worldToTile(p.x, p.z);
+    rt.x = p.x; rt.z = p.z; rt.acceptedAt = this.time; rt.lastMovedAt = -Infinity; rt.tileX = t.x; rt.tileY = t.y;
+    this.events.sfx("hup", p);
+  }
   /** Wires chewed so far ("x,y"), and seconds of lights out left (Level 6). */
   private readonly chewed = new Set<string>();
   private lightsOutLeft = 0;

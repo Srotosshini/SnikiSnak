@@ -376,7 +376,10 @@ export class Hud {
           if (i <= info.stars) this.sound?.sfx.play("stamp", undefined, 0.8, "ui");
         });
       }
-      crow(`results_${Math.max(1, Math.min(3, info.stars))}`, card, starAt + 1400);
+      // The last level: the Crow's finale line, and the end.
+      const finale = info.level === LEVELS.length;
+      crow(finale ? "results_finale" : `results_${Math.max(1, Math.min(3, info.stars))}`, card, starAt + 1400);
+      if (finale) el("div", "finale-note", card, "The end! The Golden Croissant is home. Thanks for playing.");
     }
 
     const buttons = el("div", "buttons", card);

@@ -74,6 +74,11 @@ const THEMES: Record<string, Partial<RoomTheme>> = {
     wainscot: 0x7a5236, groove: 0x5e3e28, plaster: 0x7a9a7c, trim: 0x4a3324, ceiling: 0x4a3426, beams: 0x3b2a1e,
     stripes: [0x7d9e80, 0x6c8d70], floorShades: [0x9a6640, 0x8c5a38, 0xa36e46, 0x82532f, 0x946240],
   },
+  // Level 7, the coquette bedroom: blush striped wallpaper, cream panelling, pale rosy floorboards.
+  bedroom: {
+    wainscot: 0xf8efe6, groove: 0xecdccf, plaster: 0xf7dbe0, trim: 0xfdf8f2, ceiling: 0xfbf1ee, beams: 0xf3dde0,
+    stripes: [0xf7dbe0, 0xfcecef], floorShades: [0xead6c8, 0xf1dfd2, 0xe4cbbb, 0xeedad0, 0xe8d0c2],
+  },
   // Level 6, the laundry room: white tiled panelling, pale aqua walls, a grey-blue checker floor.
   laundry: {
     floor: "checker", checker: [0xe4e9ea, 0xbccbd0], wainscot: 0xf1f3f0, groove: 0xcdd6d8, plaster: 0xbcdcd8,

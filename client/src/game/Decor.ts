@@ -10,7 +10,7 @@ import * as THREE from "three";
 import type { WallFace } from "../render/ThirdPersonCamera";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { cupcake, layerCake, photoTexture } from "./Furniture";
+import { bow, cupcake, heart, layerCake, photoTexture } from "./Furniture";
 import type { Grid, LevelDef } from "@snikisnak/shared";
 import {
   breadMaterial, flat, ginghamMaterial, glowMaterial, metalMaterial, plainMaterial, woodMaterial,
@@ -1357,7 +1357,111 @@ function laundry(grid: Grid): THREE.Group {
   return g;
 }
 
-const DECOR: Record<string, (grid: Grid) => THREE.Group> = { mudroom, hallway, shop, study, living_room, laundry };
+// --- Level 7: the coquette bedroom ---
+
+/** A low-poly ellipsoid (plush bodies and heads). */
+function ellipsoid(rx: number, ry: number, rz: number, seg = 8): THREE.BufferGeometry {
+  return new THREE.SphereGeometry(1, seg, Math.max(4, Math.round(seg * 0.7))).scale(rx, ry, rz);
+}
+
+/** The bed itself: a quilted blush mattress over the whole frame, pillows, a ruffle, canopy posts with sheer drapes and bows. */
+function canopyBed(x0: number, z0: number, x1: number, z1: number): THREE.Group {
+  const g = new THREE.Group();
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0;
+  const top = 0.82;
+  g.add(mesh(new RoundedBoxGeometry(w, 0.18, d, 2, 0.06), plainMaterial(0xfbf6ef), cx, top, cz));
+  // The quilt over most of it, in soft squares, and a lace ruffle round its edge (short, so the gaps under the bed show).
+  g.add(mesh(new RoundedBoxGeometry(w + 0.06, 0.08, d - 1.2, 2, 0.04), plainMaterial(0xf7c9d2), cx, top + 0.11, cz + 0.6));
+  for (let i = 0; i < 6; i++) {
+    for (let k = 0; k < 3; k++) {
+      g.add(mesh(new THREE.SphereGeometry(0.025, 5, 4), plainMaterial(0xd9809a), x0 + 0.7 + i * ((w - 1.4) / 5), top + 0.16, z0 + 2.3 + k * ((d - 2.9) / 2), false));
+    }
+  }
+  for (const side of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.03, 0.22, d - 1.2), plainMaterial(0xf7dbe0), cx + side * (w / 2 + 0.04), top - 0.04, cz + 0.6, false));
+  g.add(mesh(new THREE.BoxGeometry(w + 0.06, 0.22, 0.03), plainMaterial(0xf7dbe0), cx, top - 0.04, z1 + 0.02, false));
+  // Pillows: two big ones and a heart.
+  for (const dx of [-1.4, 1.4]) g.add(mesh(new RoundedBoxGeometry(1.5, 0.3, 0.7, 2, 0.12), plainMaterial(0xfbf6ef), cx + dx, top + 0.22, z0 + 0.9));
+  g.add(heart(0xf2b8c0, cx, top + 0.38, z0 + 1.25, 1.4));
+  // Canopy posts at the corners, a rail round the top, sheer drapes at the head and bows on the posts.
+  const post = plainMaterial(0xfbf6ef);
+  const h = 2.6;
+  for (const [x, z] of [[x0 + 0.1, z0 + 0.1], [x1 - 0.1, z0 + 0.1], [x0 + 0.1, z1 - 0.1], [x1 - 0.1, z1 - 0.1]]) {
+    g.add(mesh(new THREE.CylinderGeometry(0.05, 0.06, h, 8), post, x, h / 2, z));
+    g.add(bow(0xd9809a, x, 1.6, z + (z > cz ? 0.07 : -0.07), 1));
+  }
+  for (const z of [z0 + 0.1, z1 - 0.1]) g.add(mesh(new THREE.BoxGeometry(w - 0.2, 0.06, 0.06), post, cx, h, z));
+  for (const x of [x0 + 0.1, x1 - 0.1]) g.add(mesh(new THREE.BoxGeometry(0.06, 0.06, d - 0.2), post, x, h, cz));
+  const sheer = new THREE.MeshLambertMaterial({ color: 0xf9dfe5, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+  for (const x of [x0 + 0.5, x1 - 0.5]) {
+    const drape = new THREE.Mesh(new THREE.PlaneGeometry(0.8, h - 0.9, 6, 1), sheer);
+    const pos = drape.geometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(pos.getX(i) * 18) * 0.04);
+    drape.geometry.computeVertexNormals();
+    drape.position.set(x, h - (h - 0.9) / 2, z0 + 0.12);
+    g.add(drape);
+  }
+  return g;
+}
+
+/** A framed print of a pink heart, or a bow, on the wall (facing +Z at z). */
+function heartFrame(cx: number, y: number, z: number, color: number): THREE.Group {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(0.46, 0.56, 0.04), plainMaterial(0xe8b923), cx, y, z + 0.02));
+  g.add(mesh(new THREE.PlaneGeometry(0.38, 0.48), plainMaterial(0xfbf6ef), cx, y, z + 0.042, false));
+  g.add(heart(color, cx, y + 0.02, z + 0.04, 0.8));
+  return g;
+}
+
+/** A shelf of plushies: a bear, a bunny and a little cat that looks suspiciously like Sir Crumbs (facing +Z at z). */
+function plushShelf(cx: number, z: number): THREE.Group {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(1.5, 0.05, 0.3), woodMaterial("painted"), cx, 1.9, z + 0.15));
+  const plush = (x: number, c: number, ears: "round" | "long" | "cat"): void => {
+    const m = plainMaterial(c);
+    g.add(mesh(ellipsoid(0.13, 0.14, 0.12), m, x, 2.06, z + 0.15));
+    g.add(mesh(ellipsoid(0.1, 0.09, 0.09), m, x, 2.27, z + 0.17));
+    for (const s of [-1, 1]) {
+      if (ears === "round") g.add(mesh(new THREE.SphereGeometry(0.04, 6, 4), m, x + s * 0.07, 2.35, z + 0.16));
+      else if (ears === "long") g.add(mesh(ellipsoid(0.03, 0.1, 0.02, 5), m, x + s * 0.04, 2.42, z + 0.16));
+      else g.add(mesh(new THREE.ConeGeometry(0.035, 0.07, 4), m, x + s * 0.06, 2.36, z + 0.16));
+    }
+  };
+  plush(cx - 0.5, 0xd9b48a, "round");
+  plush(cx, 0xfbf6ef, "long");
+  plush(cx + 0.5, 0xe8893a, "cat");
+  return g;
+}
+
+/** The coquette bedroom (Level 7, the finale). */
+function bedroom(grid: Grid): THREE.Group {
+  const g = new THREE.Group();
+  const north: WallFace = { axis: "z", face: 1 };
+  const sideWall = (o: THREE.Group, face: number, z: number, facing: 1 | -1): THREE.Group => {
+    o.rotation.y = facing * (Math.PI / 2);
+    o.position.set(face, 0, z);
+    return onWall(o, { axis: "x", face });
+  };
+  // The canopy bed over its frame (9–16, 1–6).
+  g.add(canopyBed(9, 1, 17, 7));
+  // Pastel bunting and fairy lights along the back wall, heart prints, a plush shelf.
+  g.add(onWall(bunting(1.2, 8.6, 2.55, 1), north));
+  g.add(onWall(bunting(17.4, 24.8, 2.55, 1), north));
+  g.add(onWall(heartFrame(5.5, 1.75, 1, 0xf2b8c0), north));
+  g.add(onWall(heartFrame(6.3, 1.95, 1, 0xcfe3f0), north));
+  g.add(onWall(plushShelf(20.5, 1), north));
+  // A heart print and a hallway-style oval mirror on the side walls.
+  g.add(sideWall(heartFrame(0, 1.8, 0, 0xe9d3f2), 1, 5.5, 1));
+  g.add(sideWall(hallMirror(0, 0), grid.width - 1, 4, -1));
+  // The moonlit window over the yellow rug, on the south wall (close view).
+  const win = windowOnNorth(0, 1.9, 0);
+  win.rotation.y = Math.PI;
+  win.position.set(11.5, 0, grid.height - 1);
+  win.userData.closeOnly = true;
+  g.add(win);
+  return g;
+}
+
+const DECOR: Record<string, (grid: Grid) => THREE.Group> = { mudroom, hallway, shop, study, living_room, laundry, bedroom };
 
 export function buildDecor(level: LevelDef, grid: Grid): THREE.Group {
   const g = DECOR[level.key]?.(grid) ?? new THREE.Group();

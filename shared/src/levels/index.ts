@@ -10,7 +10,8 @@ import { L6 } from "./l6_laundry.js";
 import { L7 } from "./l7_bedroom.js";
 import { L8 } from "./l8_kitchen.js";
 
-export const LEVELS: readonly LevelDef[] = [L1, L2, L3, L4, L5, L6, L7, L8];
+// Seven levels: Level 7 is the finale. Level 8 (the kitchen) was cut to fit the time left; its file stays for later.
+export const LEVELS: readonly LevelDef[] = [L1, L2, L3, L4, L5, L6, L7];
 
 export function getLevel(id: number): LevelDef {
   const level = LEVELS.find((l) => l.id === id);

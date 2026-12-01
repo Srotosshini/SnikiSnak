@@ -96,6 +96,11 @@ export const HeistState = schema({
   lightsOut: t.number().default(0),
   /** Wires already chewed, as "x,y" separated by ";" (each works once). */
   chewedWires: t.string().default(""),
+  /** The Roomba (Level 7): whether there is one, where it is and which way it faces. */
+  roombaOn: t.boolean().default(false),
+  roombaX: t.number().default(0),
+  roombaZ: t.number().default(0),
+  roombaYaw: t.number().default(0),
   anyoneJarred: t.boolean().default(false),
   stars: t.number().default(0),
   players: t.map(PlayerState),

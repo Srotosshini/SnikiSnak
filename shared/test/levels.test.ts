@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
-  LEVELS, type Grid, type Tile, getLevel, parseMap, playerReach, reachableOrAdjacent,
+  L8, LEVELS, type Grid, type Tile, getLevel, parseMap, playerReach, reachableOrAdjacent,
   tileIndex, validateBells, validateMap,
 } from "../src/index.js";
 
@@ -86,7 +86,7 @@ describe("gating", () => {
   });
 
   it("Level 8: the kitchen is reached only through the door or the vent", () => {
-    const g = parseMap(getLevel(8).map);
+    const g = parseMap(L8.map);
     const kitchen = [...g.plates, ...g.breadbox, ...g.wires];
     expect(kitchen.length).toBeGreaterThan(0);
     expect(reaches(g, kitchen, false, false)).toBe(false);

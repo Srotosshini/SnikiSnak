@@ -27,7 +27,7 @@ import { type DoorView, LEDGE_TOP, WireView, buildLevel } from "./LevelBuilder";
 import { CHARACTER_SCALE, Character } from "./Characters";
 import { CatView } from "./CatView";
 import { JarStage } from "./JarStage";
-import { FoodView, ItemView, JarView, ProgressRing } from "./Props";
+import { FoodView, ItemView, JarView, ProgressRing, RoombaView } from "./Props";
 import { LocalController } from "./LocalController";
 import { type DebugPlayer, DevPanel } from "../dev/DevPanel";
 import { type AbilityState, type CatMood, Hud, type Prompt, type StatusChip, type TeamMember } from "../ui/Hud";
@@ -64,8 +64,8 @@ const FOOD_THE: Record<FoodKind, string> = { strawberry: "the strawberry", chees
 const FOOD_ONE: Record<FoodKind, string> = { strawberry: "a strawberry", cheese: "some cheese", blueberry: "a blueberry" };
 const FOOD_LABEL: Record<string, string> = { strawberry: "Strawberry", cheese: "Cheese", blueberry: "Blueberries" };
 /** The list item's tag, and how callouts name it. */
-const ITEM_LABEL: Record<string, string> = { thimble: "Thimble", honey_jar: "Honey", pen_nib: "Pen nib", blue_button: "Button", sock: "Sock" };
-const ITEM_SHORT: Record<string, string> = { thimble: "the thimble", honey_jar: "the honey", pen_nib: "the pen nib", blue_button: "the button", sock: "the sock" };
+const ITEM_LABEL: Record<string, string> = { croissant: "Golden Croissant", thimble: "Thimble", honey_jar: "Honey", pen_nib: "Pen nib", blue_button: "Button", sock: "Sock" };
+const ITEM_SHORT: Record<string, string> = { croissant: "the croissant", thimble: "the thimble", honey_jar: "the honey", pen_nib: "the pen nib", blue_button: "the button", sock: "the sock" };
 /** World tags further than this from you are hidden (the exit and friends always show). */
 const TAG_RANGE = 9;
 /** A ping's tag lasts as long as its stamp on the floor (Pings.ts). */
@@ -109,6 +109,7 @@ export class GameScene {
   private readonly food = new Map<string, FoodView>();
   /** Level 6's wires, by "x,y". */
   private readonly wires = new Map<string, WireView>();
+  private roomba: RoombaView | null = null;
   private readonly plan: PlanPanel;
   private readonly tags: WorldTags;
   /** Tags that never move: vents, latches, locked doors, bells, the exit. */
@@ -305,7 +306,7 @@ export class GameScene {
       }
       const inVent = p.mode === "vent";
       if (e.owned) {
-        this.controller.setFrozen(id, p.jarred || inVent || p.mode === "ledge", p.x, p.z);
+        this.controller.setFrozen(id, p.jarred || inVent || p.mode === "ledge" || p.mode === "roomba", p.x, p.z);
         this.controller.setCarry(id, this.carryOf(p));
       } else {
         e.interp.push({ t: now, x: p.x, z: p.z, facing: p.facing, moving: p.moving, sneaking: p.sneaking });
@@ -495,7 +496,7 @@ export class GameScene {
       if (e.character.role === "kiwi") e.character.setFoodColor(foodHex(p.color), colorFlashing(p.colorLeft), dt);
       if (e.character.role === "mochi") e.character.setCheeks(pouchList(p.pouch).length, dt);
       e.character.setPose(pose.x, pose.z, pose.facing);
-      e.character.root.position.y = p.mode === "ledge" ? LEDGE_TOP : 0;
+      e.character.root.position.y = p.mode === "ledge" ? LEDGE_TOP : p.mode === "roomba" ? 0.17 : 0;
       e.character.update(dt, {
         moving: pose.moving && !p.jarred,
         sneaking: pose.sneaking || p.mode === "covering",
@@ -520,6 +521,8 @@ export class GameScene {
     });
 
     state.food?.forEach((f, id) => this.food.get(id)?.update(f.ready, dt));
+    if (state.roombaOn && !this.roomba) { this.roomba = new RoombaView(); this.root.add(this.roomba.root); }
+    this.roomba?.update(state.roombaX ?? 0, state.roombaZ ?? 0, state.roombaYaw ?? 0, dt);
     for (const door of this.doors.values()) door.update(dt);
     for (const b of this.bellViews) {
       b.t += dt;
@@ -697,6 +700,7 @@ export class GameScene {
     if (me.holdKind === "latch") return { text: "Opening the latch...", progress: me.hold };
     if (me.holdKind === "chew") return { text: "Chewing the wire... keep holding E", progress: me.hold };
     if (me.holdKind === "boost") return { text: "Boosting... keep holding F", progress: me.hold };
+    if (me.mode === "roomba") return { text: "E — Hop off the Roomba" };
     if (me.mode === "ledge") {
       let up = false;
       state.items.forEach((i) => { if (i.onLedge && Math.hypot(i.x - me.x, i.z - me.z) < 0.6) up = true; });
@@ -752,6 +756,7 @@ export class GameScene {
       }
       case "stash": return { text: "E — Climb in and nudge the thimble out" };
       case "wire": return { text: `Hold E — Chew the wire: lights out for ${TUNING.lightsOut.time} s` };
+      case "roomba": return { text: "E — Ride the Roomba (silent, but you can't steer)" };
     }
   }
 
@@ -766,7 +771,14 @@ export class GameScene {
     return {
       food, friends, pouch: pouchList(me.pouch).length, stashFull: !!this.grid.stash && state.items.get("item")?.visible === false,
       chewed: new Set((state.chewedWires ?? "").split(";").filter(Boolean)),
+      roomba: state.roombaOn && ![...this.allPlayers(state)].some((p) => p.mode === "roomba") ? { x: state.roombaX ?? 0, z: state.roombaZ ?? 0 } : null,
     };
+  }
+
+  private allPlayers(state: HeistView): PlayerView[] {
+    const out: PlayerView[] = [];
+    state.players.forEach((p) => out.push(p));
+    return out;
   }
 
   /** "Hold F" to boost (Level 6): Pip beside the ledge with a friend close by, or a friend beside Pip there. */
@@ -868,7 +880,8 @@ export class GameScene {
     if (now.carrier !== was.carrier) {
       if (now.carrier) {
         const who = nameOf(now.carrier);
-        say(item?.kind === "heavy" ? `${who.name} lifted ${itemName}. Heavy and loud: cover him!` : `${who.name} has ${itemName}!`, who.role);
+        say(item?.kind === "croissant" ? "Pip has THE GOLDEN CROISSANT! Sir Crumbs can smell it now. Cover him and run!"
+          : item?.kind === "heavy" ? `${who.name} lifted ${itemName}. Heavy and loud: cover him!` : `${who.name} has ${itemName}!`, who.role);
       } else if (!now.itemHome) {
         say(`${itemName[0].toUpperCase()}${itemName.slice(1)} is on the floor. Pick it up!`);
       }
@@ -966,6 +979,10 @@ export class GameScene {
         id: `friend-${e.id}`, x: pos.x, y: HEAD_HEIGHT[e.character.role] + 0.2, z: pos.z, roles: [e.character.role],
         label: p.jarred ? "Jarred!" : "", visible: p.mode !== "vent", edge: true, offOnly: true,
       });
+    }
+    if (state.roombaOn) {
+      const ridden = this.allPlayers(state).some((p) => p.mode === "roomba");
+      list.push({ id: "roomba", x: state.roombaX ?? 0, y: 0.6, z: state.roombaZ ?? 0, roles: "all", label: "Roomba", key: "E", visible: !ridden });
     }
     // Pings: what a friend marked, with their face, and an arrow at the edge if it's off screen.
     for (let i = this.recentPings.length - 1; i >= 0; i--) if (this.recentPings[i].until <= this.t) this.recentPings.splice(i, 1);

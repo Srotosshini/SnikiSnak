@@ -6,7 +6,8 @@ import type { LevelDef } from "../types.js";
 
 export const L7: LevelDef = {
   id: 7, key: "bedroom", name: "The Bedroom",
-  listItem: { kind: "small", name: "The music-box key", model: "music_key" },
+  // The finale: the Golden Croissant itself, under the bed.
+  listItem: { kind: "croissant", name: "THE GOLDEN CROISSANT", model: "croissant" },
   map: [
     "##########################",
     "#........BBBBBBBB........#",
@@ -34,11 +35,11 @@ export const L7: LevelDef = {
     "9,4": "bed_side",
     "14,4": "bed_side",
     "17,9": "toy_chest",
-    "3,2": "armchair",
+    "3,2": "lace_table",
     "9,2": "under_bed",
-    "23,8": "desk",
+    "23,8": "vanity",
   },
   intro: ["l7_crow_1", "l7_kiwi_1", "l7_crow_2", "l7_mochi_1"],
-  cards: ["roomba", "ride_roomba", "checks_hides"],
+  cards: ["roomba", "ride_roomba", "checks_hides", "hunt"],
   music: "tense",
 };

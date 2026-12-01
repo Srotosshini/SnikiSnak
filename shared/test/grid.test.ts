@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ALL_CLOSED, BREADBOX_ID, TUNING, blocksVision, charAt, circleOverlapsSolid, exitZone, findPath,
   getLevel, hasLineOfSight, inZone, isSolidForPlayer, isWalkableForCat, isWalkableForPlayer,
-  movePlayer, parseMap, playerSolid, raycast, surfaceColorAt, tileCenter, ventPartner, wallBetween,
+  L8, movePlayer, parseMap, playerSolid, raycast, surfaceColorAt, tileCenter, ventPartner, wallBetween,
 } from "../src/index.js";
 
 const TEST_MAP = [
@@ -62,7 +62,7 @@ describe("parseMap", () => {
     const l5 = parseMap(getLevel(5).map);
     expect(surfaceColorAt(l5, 14, 7)).toBe("blue"); // the blue button, in the middle of the blue rug
     expect(surfaceColorAt(l5, 16, 7)).toBeNull(); // the plain floor beside the rug
-    const l8 = parseMap(getLevel(8).map);
+    const l8 = parseMap(L8.map);
     expect(surfaceColorAt(l8, 19, 2)).toBe("blue"); // tap-pad A on the blue sink mat
     // Just touching a rug isn't enough: it needs the same rug on all four sides.
     const edge = parseMap(["######", "#UU$.#", "#S...#", "######"]);

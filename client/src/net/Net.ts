@@ -41,6 +41,11 @@ export interface HeistView {
   /** Seconds of lights out left, and the wires already chewed ("x,y" joined by ";") (Level 6). */
   lightsOut?: number;
   chewedWires?: string;
+  /** The Roomba (Level 7). */
+  roombaOn?: boolean;
+  roombaX?: number;
+  roombaZ?: number;
+  roombaYaw?: number;
   players: MapView<PlayerView>;
   cat: CatView;
   items: MapView<ItemView>;

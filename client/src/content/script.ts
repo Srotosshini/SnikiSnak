@@ -37,9 +37,9 @@ export const LINES: readonly Line[] = [
   { id: "l6_pip_1", who: "pip", text: "The lamp's a problem." },
   { id: "l6_mochi_1", who: "mochi", text: "What lamp?", emote: "crunch" },
 
-  { id: "l7_crow_1", who: "crow", text: "The music-box key is under the bed. Also, Sir Crumbs is awake. And annoyed." },
+  { id: "l7_crow_1", who: "crow", text: "This is it. THE GOLDEN CROISSANT. Under the bed, guarded by Sir Crumbs. And a robot." },
   { id: "l7_kiwi_1", who: "kiwi", text: "Annoyed at what?" },
-  { id: "l7_crow_2", who: "crow", text: "You. Soon." },
+  { id: "l7_crow_2", who: "crow", text: "You. The moment he smells butter." },
   { id: "l7_mochi_1", who: "mochi", text: "Is that a robot? Can I ride the robot?" },
 
   { id: "l8_crow_1", who: "crow", text: "This is it. The Golden Croissant, in the breadbox. Two buttons open it." },
@@ -142,6 +142,7 @@ export const LINES: readonly Line[] = [
   { id: "cat_lightsout_1", who: "crumbs", text: "who turned off the moon" },
   { id: "cat_roomba_1", who: "crumbs", text: "THE ENEMY" },
   { id: "cat_croissant_1", who: "crumbs", text: "...do i smell BUTTER" },
+  { id: "results_finale", who: "crow", text: "THE GOLDEN CROISSANT. In my claws at last. You three are knighted. Sir Kiwi, Sir Mochi, Sir Pip. Now go away, I'm eating." },
 
   // Opening cutscene "The Royal Errand" (Section 3).
   { id: "cut_crow_1", who: "crow", text: "Ahem. AHEM." },

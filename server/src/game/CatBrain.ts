@@ -6,7 +6,8 @@
 //   3. the state machine decides what to do,
 //   4. he walks along an A* path on the tile grid.
 //
-// HUNT (Level 8) and swiping into hide spots (Levels 7-8) come in Phase 7.
+// HUNT: once the Golden Croissant is lifted he follows its smell for the rest of the level.
+// Swiping: in levels where he checks hide spots, pawing at one catches whoever is close to its edge.
 
 import {
   type Carry, type CatSettings, type CatStateName, type Grid, type LightDef, type NoiseEvent,
@@ -95,6 +96,11 @@ export class CatBrain {
   private leapLeft = 0;
   private pawAt: Vec2 | null = null;
   private patSent = false;
+  /** After the croissant is lifted: he hunts its smell (Section 4.5, HUNT). */
+  hunting = false;
+  /** Where the croissant is (set by the simulation every tick). */
+  scent: Vec2 | null = null;
+  private huntIn = 0;
 
   constructor(
     private readonly grid: Grid,
@@ -139,6 +145,15 @@ export class CatBrain {
     if (s === "SLEEP") { this.enter("STIR"); this.facing = angleTo(this, at); return; }
     if (s === "INVESTIGATE") { this.pawAt = null; this.retarget(at); return; }
     this.startInvestigate(at);
+  }
+
+  /** The croissant has been lifted: from now on his calm state is HUNT. */
+  startHunt(): void {
+    if (this.hunting) return;
+    this.hunting = true;
+    this.huntIn = 0;
+    const s = this.state;
+    if (s === "PATROL" || s === "PERCH" || s === "RETURN" || s === "SLEEP") this.enter("HUNT");
   }
 
   /** A player ducked into a hide spot while he was suspicious of them (Section 4.3). */
@@ -194,6 +209,7 @@ export class CatBrain {
       case "PATROL":
       case "PERCH":
       case "RETURN":
+      case "HUNT":
         if (question) this.startInvestigate(question);
         else if (this.alert >= TUNING.cat.investigateAt && heardSomething && this.lastNoise) this.startInvestigate(this.lastNoise);
         break;
@@ -265,6 +281,7 @@ export class CatBrain {
   }
 
   private baseState(): CatStateName {
+    if (this.hunting) return "HUNT";
     return this.settings.mode === "sleep" ? "SLEEP" : this.settings.mode === "perch" ? "PERCH" : "PATROL";
   }
 
@@ -364,7 +381,23 @@ export class CatBrain {
         if (this.pawAt) {
           // Paw at the hide spot for 2 s, then leave: hide spots are safe in Levels 1-6.
           this.turnToward(angleTo(this, this.pawAt), dt);
-          if (!this.patSent) { events.pat = { ...this.pawAt }; this.patSent = true; }
+          if (!this.patSent) {
+            events.pat = { ...this.pawAt };
+            this.patSent = true;
+            // Levels where he checks hide spots: the paw goes in, and catches whoever is near the edge.
+            if (this.settings.checksHides && this.catchCooldown <= 0) {
+              const victim = players.find((p) => !p.ignored && !p.invulnerable
+                && Math.hypot(p.x - this.x, p.z - this.z) <= TUNING.cat.swipeReach);
+              if (victim) {
+                events.caught = victim.id;
+                this.enter("CATCH");
+                this.targetId = victim.id;
+                this.catchCooldown = TUNING.cat.catchCooldown;
+                this.meters.set(victim.id, 0);
+                break;
+              }
+            }
+          }
           if (this.stateTime >= PAW_TIME) this.startReturn();
         } else {
           // Turn slowly in a full circle.
@@ -459,8 +492,17 @@ export class CatBrain {
         if (!this.goal || this.moveTo(this.goal, walk, dt, false)) this.enterBase();
         break;
 
-      case "HUNT":
+      case "HUNT": {
+        // Every few seconds he heads for the smell, give or take a couple of tiles ("do i smell BUTTER").
+        this.huntIn -= dt;
+        if ((this.huntIn <= 0 || !this.goal) && this.scent) {
+          this.huntIn = TUNING.cat.huntEvery;
+          const a = Math.random() * Math.PI * 2, r = Math.random() * TUNING.cat.huntOffset;
+          this.goal = { x: this.scent.x + Math.cos(a) * r, z: this.scent.z + Math.sin(a) * r };
+        }
+        if (this.goal && this.moveTo(this.goal, walk, dt, false)) this.goal = null;
         break;
+      }
     }
   }
 

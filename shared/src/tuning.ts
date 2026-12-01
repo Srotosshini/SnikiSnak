@@ -22,7 +22,8 @@ export const TUNING = {
          pounceHit: 0.9, catchCooldown: 4, admire: 2.5, stir: 2, investigateLook: 3,
          searchLook: 4, loseSight: 1.5, giveUpSit: 1.5, waypointPause: 1.5,
          alertDrain: 0.08, sleepDrain: 0.05, sleepHearing: 0.6, investigateAt: 0.4,
-         huntEvery: 4, huntOffset: 2, graceStart: 5, repath: 0.25 },
+         huntEvery: 4, huntOffset: 2, graceStart: 5, repath: 0.25,
+         swipeReach: 1.5 },   // Level 7: he swipes into a hide spot he saw you duck into
   rescue: { range: 1.3, time: 2.5, drain: 0.5, invuln: 2 },
   // The counter bell (Level 3): Mochi rings it, the cat always comes to look. Then it needs a rest.
   bell: { cooldown: 12, reach: 1.3 },
@@ -35,7 +36,7 @@ export const TUNING = {
          boostRange: 1.2 },
   lightsOut: { time: 25, hearingMult: 1.5 },
   food: { respawn: 25 },
-  roomba: { speed: 1.2, shove: 0.8 },
+  roomba: { speed: 1.2, shove: 0.8, radius: 0.3, bumpGap: 0.6, rideReach: 1.0 },
   exit: { zoneRange: 1.5, callItANight: 1.5, allHomeDelay: 0.5 },
   plates: { window: 1.0 },
   loseDelay: 1.5,

@@ -1,5 +1,20 @@
 # Changelog
 
+## Level 7 is the finale: the Golden Croissant, the Roomba, a coquette bedroom (2026-12-02)
+
+- **Seven levels now.** Level 8 (the kitchen) is cut. Level 7 is the last level, and its prize is THE GOLDEN CROISSANT, under the bed.
+- **Only Pip can lift it.** It makes him slow and loud, and once it's lifted Sir Crumbs hunts its smell for the rest of the level ("...do i smell BUTTER"). Kiwi's cover matters most here.
+- **He swipes into hide spots** he saw you duck into, and catches you if you're near the edge.
+- **The Roomba** wanders and bumps loudly, and Sir Crumbs stomps over to glare at every bump. It shoves anyone in its way. Press E to ride it (silent, but you can't steer) and E again to hop off.
+- **The look:** pastel coquette:
+  - blush striped wallpaper;
+  - a canopy bed with a tufted headboard, bows and a ruffled skirt;
+  - a lace table, a vanity with an oval mirror, and a toy chest with a plush bunny;
+  - bunting, heart prints and a plushie shelf;
+  - a pastel Roomba with a bow.
+- **The end:** finishing Level 7 shows the Crow's finale line and "The end!".
+- **Tests:** only Pip lifts the croissant and the hunt starts, the swipe, the Roomba bumping and being ridden (138 shared, 70 server).
+
 ## Level 6: the laundry room, lights out and the boost (2026-12-01)
 
 - **Lights out.** Mochi holds E on a wire for 2 s: the lamps go out for 25 s. Sir Crumbs can barely see (2.5 tiles) but hears better. His eyes glow yellow so you can still find him, the screen edges darken, and a chalk timer counts down. Each wire works once. There are two: behind the washer, and the lamp cord.

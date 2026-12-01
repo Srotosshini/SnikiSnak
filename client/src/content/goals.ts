@@ -151,6 +151,25 @@ export const GOALS: Readonly<Record<number, LevelGoal>> = {
       pip: [{ key: "F", name: "Boost a friend" }, { key: "Shift", name: "Sneak" }],
     },
   },
+  7: {
+    goal: "THE GOLDEN CROISSANT is under the bed. Bring it home and the heist is done!",
+    steps: [
+      { who: "all", text: "Watch the Roomba. Every time it bumps, Sir Crumbs stomps over to glare at it: that's your moment.", check: "none" },
+      { who: ["pip"], text: "Pip: crawl under the bed from the side he isn't facing and lift the croissant (E). Only you can.", check: "item_carried" },
+      { who: ["kiwi"], text: "Kiwi: stay right beside Pip holding Q. With the croissant he's very loud, and now Sir Crumbs hunts its smell.", check: "cover_used" },
+      { who: "all", text: "Everyone out under the bedroom door with the croissant. Ride the Roomba for a silent trip if you dare.", check: "item_home" },
+    ],
+    tips: [
+      "Don't duck under the bed while he watches: this time he swipes in after you.",
+      "Press E next to the Roomba to ride it. You make no footsteps, but its bumps still bring him.",
+      "The yellow rug hides Kiwi if she eats the cheese by the spawn.",
+    ],
+    abilities: {
+      kiwi: [{ key: "Q", name: "Cover Pip" }, { key: "E", name: "Ride the Roomba" }],
+      mochi: [{ key: "2", name: "Ping \"Cat!\"" }, { key: "E", name: "Ride the Roomba" }],
+      pip: [{ key: "E", name: "Lift the croissant" }, { key: "Shift", name: "Sneak (please)" }],
+    },
+  },
 };
 
 /** The keys, for the Plan panel and the Tab overlay. */

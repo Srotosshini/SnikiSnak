@@ -139,6 +139,8 @@
 .hud-status[data-kind="danger"] { background: var(--jam); color: var(--paper); animation: shake 0.18s linear infinite; }
 .hud.not-playing .hud-status, .hud.in-cutscene .hud-status { display: none; }
 
+.finale-note { margin-top: 10px; padding: 6px 12px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--gold); font-weight: 800; text-align: center; }
+
 /* ---------- Lights out: a chalk timer and darker edges ---------- */
 .hud.lights-out::before { content: ""; position: fixed; inset: 0; border: 36px solid rgba(29, 35, 64, 0.5); pointer-events: none; }
 .hud-lightsout {
