@@ -148,6 +148,11 @@ export class ThirdPersonCamera {
     return false;
   };
 
+  private shakeAmt = 0;
+
+  /** A quick camera jolt (0–1 strength) that dies away in about half a second. */
+  shake(strength: number): void { this.shakeAmt = Math.max(this.shakeAmt, strength); }
+
   /** The Renderer's manual-camera callback. */
   readonly apply = (camera: THREE.PerspectiveCamera, dt: number): void => {
     if (camera.fov !== FOV) { camera.fov = FOV; camera.updateProjectionMatrix(); }
@@ -172,6 +177,12 @@ export class ThirdPersonCamera {
     if (inside) ({ x, z } = resolveCircle(x, z, SIDE_PAD, this.solid));
     camera.position.set(x, Math.min(CEILING, t.y + back * Math.tan(this.pitch)), z);
     camera.lookAt(t);
+    if (this.shakeAmt > 0.001) {
+      const s = this.shakeAmt * 0.06, n = performance.now() / 1000;
+      camera.rotation.z += Math.sin(n * 61) * s * 0.6;
+      camera.position.x += Math.sin(n * 47) * s; camera.position.y += Math.sin(n * 53) * s;
+      this.shakeAmt *= Math.exp(-dt * 7);
+    }
     this.updateClips(fx, fz, back, x, z);
   };
 

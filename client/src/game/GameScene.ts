@@ -139,6 +139,8 @@ export class GameScene {
   private readonly jarCut: HTMLDivElement;
   /** Jarred last frame, per player, to spot the moment someone is caught or freed. */
   private readonly wasJarred = new Map<string, boolean>();
+  /** Last frame's view of things that trigger juice effects, to spot changes. */
+  private readonly juiceWas = { carrying: new Map<string, string>(), mode: new Map<string, string>(), jarred: new Map<string, boolean>(), cat: "", phase: "", doors: new Set<string>() };
   private zone: Set<number>;
   private zoneKey = "";
   private readonly controller: LocalController;
@@ -424,6 +426,59 @@ export class GameScene {
     this.room.send("ping", msg);
   }
 
+  /** Game feel: dust, sparkles, shakes and confetti when things happen. */
+  private juice(state: HeistView, open: OpenSet): void {
+    const was = this.juiceWas;
+    const meId = this.room.sessionId;
+    for (const e of this.entities.values()) {
+      const p = state.players.get(e.id);
+      if (!p) continue;
+      const at = e.character.root.position;
+      // Footsteps kick up dust, unless you're sneaking.
+      if (e.character.stepped && !this.controller.owned.get(e.id)?.sneaking && p.mode !== "covering" && Math.random() < 0.6) {
+        this.effects.dust(at.x, at.z, 0.6);
+      }
+      const carry = p.carrying ?? "";
+      const before = was.carrying.get(e.id) ?? carry;
+      if (carry && carry !== before) { this.effects.sparkle(at.x, 0.6, at.z); e.character.boing(1); }
+      if (!carry && before) { this.effects.dust(at.x, at.z, 1.2); e.character.boing(0.5); }
+      was.carrying.set(e.id, carry);
+      const mode = p.mode ?? "";
+      const modeBefore = was.mode.get(e.id) ?? mode;
+      if (mode !== modeBefore && (mode === "ledge" || modeBefore === "ledge" || modeBefore === "vent")) {
+        this.effects.dust(at.x, at.z, 1.3); e.character.boing(0.8);
+      }
+      was.mode.set(e.id, mode);
+      const jarredBefore = was.jarred.get(e.id) ?? p.jarred;
+      if (p.jarred && !jarredBefore) { this.effects.dust(at.x, at.z, 2); if (e.id === meId) this.camera3p.shake(1); }
+      if (!p.jarred && jarredBefore) { this.effects.sparkle(at.x, 0.5, at.z, PALETTE.leaf, 14); e.character.boing(1); }
+      was.jarred.set(e.id, p.jarred);
+    }
+    // The cat spots someone: a red burst round it and a jolt.
+    const c = state.cat;
+    if (c.state !== was.cat) {
+      const pos = this.cat.position;
+      if (c.state === "CHASE" && was.cat !== "POUNCE") { this.effects.alarm(pos.x, pos.z); this.camera3p.shake(0.6); }
+      if (c.state === "POUNCE") { this.effects.dust(pos.x, pos.z, 2.2); this.camera3p.shake(0.9); }
+      was.cat = c.state;
+    }
+    // Doors popping open.
+    for (const id of open) {
+      if (!was.doors.has(id) && was.phase === "playing") {
+        const d = this.doors.get(id);
+        if (d) { const w = d.root.getWorldPosition(new THREE.Vector3()); this.effects.sparkle(w.x, 0.8, w.z, PALETTE.gold, 8); }
+      }
+    }
+    was.doors = new Set(open);
+    // Winning: confetti over everyone and a happy hop.
+    if (state.phase === "complete" && was.phase !== "complete") {
+      const me = this.controller.current;
+      if (me) this.effects.confetti(me.x, me.z, 120);
+      for (const e of this.entities.values()) e.character.boing(1);
+    }
+    was.phase = state.phase;
+  }
+
   /** Thought bubbles, the collar bell, the purr and the music follow the cat. */
   private catAudio(dt: number, suspicious: boolean): void {
     const c = this.room.state.cat;
@@ -557,6 +612,7 @@ export class GameScene {
     this.sound.sfx.setListener(me ? { x: me.x, z: me.z } : null);
     this.updateJarStage(state, dt);
     this.updateCamera(state.phase, me);
+    this.juice(state, open);
     this.effects.update(dt);
     this.updateHud(state, open, suspicious);
     this.updateTags(state, open);

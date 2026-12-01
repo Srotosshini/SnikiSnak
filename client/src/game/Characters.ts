@@ -165,6 +165,10 @@ export class Character {
   private blink = 0;
   private lowered = 0;
   private lastSin = 0;
+  /** True for the one frame a foot lands (the scene puffs dust there). */
+  stepped = false;
+  /** Squash-and-stretch kick for a landing or a happy hop (0–1). */
+  private pop = 0;
   private readonly ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   private readonly arrow: THREE.Mesh;
   private local = false;
@@ -292,6 +296,7 @@ export class Character {
     const lean = THREE.MathUtils.degToRad(10) * this.lowered;
     const low = 1 - 0.15 * this.lowered;
 
+    this.stepped = false;
     let bounce = 0, roll = 0, sy = 1, sxz = 1;
     if (a.moving && a.speed > 0.01) {
       this.phase += dt * a.speed * STRIDE;
@@ -299,7 +304,7 @@ export class Character {
       bounce = Math.abs(s) * 0.06 * low;
       roll = THREE.MathUtils.degToRad(6) * s;
       // A footfall lands each time the bounce touches the ground.
-      if (Math.sign(s) !== Math.sign(this.lastSin)) this.squash = SQUASH_TIME;
+      if (Math.sign(s) !== Math.sign(this.lastSin)) { this.squash = SQUASH_TIME; this.stepped = true; }
       this.lastSin = s;
     } else {
       this.phase = 0;
@@ -309,6 +314,12 @@ export class Character {
     if (this.squash > 0) {
       this.squash -= dt;
       sy *= 0.92; sxz *= 1.04;
+    }
+    if (this.pop > 0) {
+      // A springy wobble: stretch up, squash down, settle.
+      const w = Math.sin((1 - this.pop) * Math.PI * 3) * this.pop * 0.25;
+      sy *= 1 + w; sxz *= 1 - w * 0.5;
+      this.pop = Math.max(0, this.pop - dt * 2.2);
     }
     body.position.y = bounce;
     body.rotation.set(lean, 0, roll);
@@ -323,6 +334,9 @@ export class Character {
 
     if (this.model.tail) this.model.tail.rotation.y = Math.sin(this.t * (a.moving ? 6 : 2)) * 0.35;
   }
+
+  /** Play a springy squash-and-stretch (picking something up, landing, cheering). */
+  boing(strength = 1): void { this.pop = Math.min(1, strength); }
 
   dispose(): void {
     this.root.removeFromParent();

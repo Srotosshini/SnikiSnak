@@ -1,5 +1,13 @@
 # Changelog
 
+## Game feel and juice (2026-12-02)
+
+- **Dust puffs** under your feet when you walk (not when you sneak), and bigger ones when you drop loot, land off a ledge or climb out of a vent.
+- **Gold sparkles and a springy boing** when you pick something up. Green sparkles when a friend is freed from a jar. Doors sparkle when they pop open.
+- **The cat spotting you** sets off a red burst round it and a camera jolt. A pounce jolts harder, and getting jarred shakes your screen.
+- **Winning a level** rains pastel confetti and everyone hops.
+- All in render/Effects.ts (particles), ThirdPersonCamera.ts (shake), Characters.ts (boing) and GameScene.ts (`juice()`, which watches for these moments).
+
 ## Level 7 is the finale: the Golden Croissant, the Roomba, a coquette bedroom (2026-12-02)
 
 - **Seven levels now.** Level 8 (the kitchen) is cut. Level 7 is the last level, and its prize is THE GOLDEN CROISSANT, under the bed.
