@@ -23,7 +23,7 @@ export type PlayerMode = "" | "vent" | "ledge" | "roomba" | "covering" | "covere
 
 export type NoiseKind =
   | "step" | "squeak" | "lockClick" | "crash" | "jarBreak" | "wobble"
-  | "chew" | "roomba" | "breadboxDing" | "bell";
+  | "chew" | "roomba" | "breadboxDing" | "bell" | "nudge";
 
 export type PingKind = 1 | 2 | 3 | 4; // 1 "Go here", 2 "Cat!", 3 "Wait", 4 "Help"
 export type HoldKey = "E" | "F" | "Q";
@@ -58,6 +58,8 @@ export interface ListItemDef {
 
 /** A bell someone can ring to call the cat over (Level 3's counter bell). y is its height (default: counter top). */
 export interface BellDef { x: number; z: number; y?: number; }
+/** Where Mochi reaches into furniture to nudge the list item out (Level 2's sewing basket). */
+export interface StashDef { x: number; z: number; }
 
 export interface LevelDef {
   id: number;
@@ -76,6 +78,8 @@ export interface LevelDef {
   music: "calm" | "tense";
   /** Bells Mochi can ring to call the cat over (Level 3). */
   bells?: BellDef[];
+  /** The list item starts hidden in furniture here, and Mochi nudges it out (Level 2). */
+  stash?: StashDef;
 }
 
 // ---------------------------------------------------------------------------

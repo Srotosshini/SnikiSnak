@@ -127,3 +127,22 @@ export function validateBells(level: Pick<LevelDef, "map" | "bells">): string[] 
   }
   return errors;
 }
+
+/** Level 2's stash: a player can reach it, and the list item ($) pops out right beside it. */
+export function validateStash(level: Pick<LevelDef, "map" | "stash">): string[] {
+  const s = level.stash;
+  if (!s) return [];
+  const errors: string[] = [];
+  const g = parseMap(level.map);
+  const reach = playerReach(g, { doorsOpen: true, vents: true });
+  let canReach = false;
+  for (let y = 0; y < g.height; y++) {
+    for (let x = 0; x < g.width; x++) {
+      if (Math.hypot(x + 0.5 - s.x, y + 0.5 - s.z) <= TUNING.stash.reach && reach.has(tileIndex(g, x, y))) canReach = true;
+    }
+  }
+  if (!canReach) errors.push(`stash at (${s.x}, ${s.z}) can't be reached by a player`);
+  const item = g.smallItems[0];
+  if (!item || Math.hypot(item.x + 0.5 - s.x, item.y + 0.5 - s.z) > 1.5) errors.push(`stash at (${s.x}, ${s.z}) has no list item ($) beside it`);
+  return errors;
+}

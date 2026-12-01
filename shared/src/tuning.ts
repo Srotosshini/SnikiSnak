@@ -8,7 +8,7 @@ export const TUNING = {
             croissantWalk: 1.6, croissantSneak: 1.2, interactRange: 1.0 },
   noise: {
     stepEvery: 0.38, sneakStepEvery: 0.5,
-    walk: [2.5, 0.15], sneak: [0.8, 0.05], heavy: [4.0, 0.25], heavySneak: [2.5, 0.2], bell: [8.0, 0.6],
+    walk: [2.5, 0.15], sneak: [0.8, 0.05], heavy: [4.0, 0.25], heavySneak: [2.5, 0.2], bell: [8.0, 0.6], nudge: [3.0, 0.3],
     croissant: [6.0, 0.35], croissantSneak: [4.0, 0.3],
     squeak: [7.0, 0.8], squeakSneak: [4.0, 0.5],
     lockClick: [5.0, 0.3], crash: [5.0, 0.8], jarBreak: [3.0, 0.4],
@@ -26,6 +26,8 @@ export const TUNING = {
   rescue: { range: 1.3, time: 2.5, drain: 0.5, invuln: 2 },
   // The counter bell (Level 3): Mochi rings it, the cat always comes to look. Then it needs a rest.
   bell: { cooldown: 12, reach: 1.3 },
+  // Level 2's sewing basket: Mochi reaches in from this close and nudges the thimble out (noise.nudge).
+  stash: { reach: 1.3 },
   kiwi: { colorTime: 20, flashLast: 3, stillToBlend: 0.3, coverRange: 1.2 },
   // ventReach: stand on the grate to crawl in (shorter than interactRange, so food by a vent wins).
   mochi: { ventTime: 1.2, ventReach: 0.6, latchTime: 1, chewTime: 2, pouchMax: 3 },

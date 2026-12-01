@@ -16,6 +16,7 @@ export const CARDS: Readonly<Record<string, string>> = {
   pick_up: "Press E on the thimble to pick it up.",
   rescue: "Caught? The other two hold F at the jar together.",
   carry_out: "Someone has to carry the thimble out.",
+  basket: "The thimble is in the sewing basket. Only Mochi fits: she presses E beside it to nudge it out.",
   tags: "Tags show who can use what. Yours are yellow, with the key to press. Pings (1-4) show up for everyone.",
   // Level 3
   heavy_loot: "Only Pip can lift the honey. Heavy loot means loud footsteps.",

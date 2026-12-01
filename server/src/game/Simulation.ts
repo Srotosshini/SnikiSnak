@@ -142,7 +142,8 @@ export class Simulation {
     tiles.forEach((t, i) => {
       const c = tileCenter(t);
       const id = i === 0 ? "item" : `item${i}`;
-      state.items.set(id, new ItemState().assign({ id, kind: kind ?? "small", x: c.x, z: c.z }));
+      // Level 2: the thimble starts in the sewing basket (hidden) until Mochi nudges it out.
+      state.items.set(id, new ItemState().assign({ id, kind: kind ?? "small", x: c.x, z: c.z, visible: !(this.grid.stash && i === 0) }));
     });
     state.doors.clear();
     for (const d of this.grid.doors) {
@@ -280,13 +281,31 @@ export class Simulation {
       case "friend":
         this.giveFood(p, target.id);
         break;
+      case "stash":
+        this.nudgeOut(p);
+        break;
     }
+  }
+
+  /** Level 2: the thimble is still in the sewing basket. */
+  private stashFull(): boolean {
+    return !!this.grid.stash && this.state.items.get("item")?.visible === false;
+  }
+
+  /** Mochi climbs into the sewing basket (Level 2) and nudges the thimble out onto the floor: a small clink. */
+  private nudgeOut(p: PlayerState): void {
+    const item = this.state.items.get("item");
+    if (!item || item.visible) return;
+    item.visible = true;
+    this.queueNoise(item, TUNING.noise.nudge, "nudge");
+    this.events.sfx("plink", item);
+    this.abilityBark(p.role as Role, "nudge");
   }
 
   /** Food spots and the other players, for the interaction rule (Level 5). */
   private interactExtra(p: PlayerState): InteractExtra {
     const friends = [...this.state.players.values()].filter((o) => o.id !== p.id && !o.jarred && o.connected && o.mode !== "vent");
-    return { food: this.state.food.values(), friends, pouch: pouchList(p.pouch).length };
+    return { food: this.state.food.values(), friends, pouch: pouchList(p.pouch).length, stashFull: this.stashFull() };
   }
 
   setHold(id: string, key: string, down: boolean): void {

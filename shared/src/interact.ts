@@ -3,14 +3,14 @@
 //
 // The nearest thing within reach wins: an item to pick up or lift, food to eat
 // or pouch, Kiwi (for Mochi to hand her food), a vent, a latch, a locked door, or
-// a bell to ring. `allowed` says whether this role can do it.
+// a bell to ring, or a basket to nudge the item out of. `allowed` says whether this role can do it.
 
 import { TUNING } from "./tuning.js";
 import type { Role } from "./types.js";
 import { type Action, canDo, whoCan } from "./roles.js";
 import { type Grid, type OpenSet, type Tile, type Vec2, tileCenter } from "./grid.js";
 
-export type TargetKind = "item" | "food" | "friend" | "vent" | "latch" | "door" | "bell";
+export type TargetKind = "item" | "food" | "friend" | "vent" | "latch" | "door" | "bell" | "stash";
 
 export interface InteractItem {
   id: string;
@@ -33,6 +33,8 @@ export interface InteractExtra {
   food?: Iterable<InteractFood>;
   friends?: Iterable<InteractFriend>;
   pouch?: number;
+  /** The list item is still hidden in the level's stash (Level 2's sewing basket). */
+  stashFull?: boolean;
 }
 
 export interface InteractTarget {
@@ -54,7 +56,7 @@ export interface InteractTarget {
   food?: string;
 }
 
-const PRIORITY: Record<TargetKind, number> = { item: 0, food: 1, friend: 2, latch: 3, vent: 4, door: 5, bell: 6 };
+const PRIORITY: Record<TargetKind, number> = { item: 0, food: 1, friend: 2, latch: 3, vent: 4, door: 5, bell: 6, stash: 7 };
 
 function itemAction(kind: string): Action {
   return kind === "heavy" ? "liftHeavy" : kind === "croissant" ? "liftCroissant" : "pickUpSmall";
@@ -122,6 +124,11 @@ export function interactTargets(
     const d = near(b);
     if (d <= TUNING.bell.reach) out.push(make("bell", String(i), "ringBell", role, b, d));
   });
+  // Level 2: the thimble is still in the sewing basket, and Mochi can climb in and nudge it out.
+  if (grid.stash && extra.stashFull) {
+    const d = near(grid.stash);
+    if (d <= TUNING.stash.reach) out.push(make("stash", "stash", "nudgeOut", role, grid.stash, d));
+  }
   return out.sort((x, y) => x.dist - y.dist || PRIORITY[x.kind] - PRIORITY[y.kind]);
 }
 

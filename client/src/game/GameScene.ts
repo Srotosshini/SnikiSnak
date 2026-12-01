@@ -77,6 +77,8 @@ interface TeamWatch {
   open: Set<string>;
   carrier: string;
   itemHome: boolean;
+  /** The list item is out where people can grab it (Level 2: out of the sewing basket). */
+  itemOut: boolean;
   bell: boolean;
   picking: boolean;
   latching: boolean;
@@ -719,6 +721,7 @@ export class GameScene {
         const next = pouchList(me.pouch)[0] ?? "blueberry";
         return { text: `E — Give Kiwi ${FOOD_ONE[next]} (she turns ${FOOD_COLOR[next]})` };
       }
+      case "stash": return { text: "E — Climb in and nudge the thimble out" };
     }
   }
 
@@ -730,7 +733,7 @@ export class GameScene {
     state.players.forEach((p) => {
       if (p.id !== me.id && !p.jarred && p.connected && p.mode !== "vent") friends.push({ id: p.id, role: p.role, x: p.x, z: p.z });
     });
-    return { food, friends, pouch: pouchList(me.pouch).length };
+    return { food, friends, pouch: pouchList(me.pouch).length, stashFull: !!this.grid.stash && state.items.get("item")?.visible === false };
   }
 
   /** Your situation in a word or two, above the prompt: hidden, blended, covered, noticed, chased. */
@@ -757,7 +760,7 @@ export class GameScene {
     const item = state.items.get("item");
     const itemHome = !!item && inZone(this.grid, this.zone, item.x, item.z);
     const f: GoalFlags = {
-      item_carried: !!item && (!!item.carriedBy || itemHome), item_home: itemHome,
+      item_out: !!item?.visible, item_carried: !!item && (!!item.carriedBy || itemHome), item_home: itemHome,
       door_open: open.size > 0, bell_rung: state.bellWait > 0,
     };
     state.players.forEach((p) => {
@@ -775,7 +778,7 @@ export class GameScene {
     const item = state.items.get("item");
     const itemHome = !!item && inZone(this.grid, this.zone, item.x, item.z);
     const now: TeamWatch = {
-      open: new Set(open), carrier: item?.carriedBy ?? "", itemHome, bell: state.bellWait > 0,
+      open: new Set(open), carrier: item?.carriedBy ?? "", itemHome, itemOut: !!item?.visible, bell: state.bellWait > 0,
       picking: false, latching: false, colors: new Map(), flashing: false, pouch: new Map(), jarred: new Set(),
       opener: this.watch?.opener ?? "",
     };
@@ -815,6 +818,7 @@ export class GameScene {
       }
     }
     if (now.itemHome && !was.itemHome) say(`${itemName[0].toUpperCase()}${itemName.slice(1)} is at the exit. Everyone out!`);
+    if (this.grid.stash && now.itemOut && !was.itemOut) say(`Mochi nudged ${itemName} out of the basket. Grab it!`, "mochi");
     if (now.bell && !was.bell) say("Ding! Sir Crumbs is off to look at the bell.", "mochi");
     state.players.forEach((p) => {
       const role = p.role as Role;
@@ -844,6 +848,10 @@ export class GameScene {
     this.grid.bells.forEach((b, i) => {
       this.staticTags.push({ id: `bell-${i}`, x: b.x, y: 1.45, z: b.z, roles: ["mochi"], label: "Bell", key: "E", visible: true });
     });
+    if (this.grid.stash) {
+      const s = this.grid.stash;
+      this.staticTags.push({ id: "stash", x: s.x, y: 1.0, z: s.z, roles: ["mochi"], label: "Thimble inside", key: "E", visible: true });
+    }
     if (this.grid.exits.length) {
       const ex = this.grid.exits.reduce((n, t) => n + t.x + 0.5, 0) / this.grid.exits.length;
       const ez = this.grid.exits.reduce((n, t) => n + t.y + 0.5, 0) / this.grid.exits.length;
@@ -863,6 +871,7 @@ export class GameScene {
     for (const t of this.staticTags) {
       let visible = true;
       if (t.id.startsWith("door-") || t.id.startsWith("latch-")) visible = !open.has(t.id.replace(/^(door|latch)-/, ""));
+      if (t.id === "stash") visible = state.items.get("item")?.visible === false;
       list.push({ ...t, visible });
     }
     const model = this.level.listItem?.model ?? "";

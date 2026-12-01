@@ -10,6 +10,7 @@ import { type Role, TUNING } from "@snikisnak/shared";
 /** Something the game can check to tick a step off ("none" = a tip that never ticks). */
 export type GoalCheck =
   | "past_cat"            // someone has reached the exit zone
+  | "item_out"            // Mochi has nudged the list item out of its hiding place (Level 2)
   | "item_carried"        // someone has picked up the list item (or it's already at the exit)
   | "item_home"           // the list item is at the exit
   | "door_open"           // the level's locked door is open
@@ -58,18 +59,19 @@ export const GOALS: Readonly<Record<number, LevelGoal>> = {
   2: {
     goal: "Bring the silver thimble to the front door.",
     steps: [
-      { who: ["kiwi", "pip"], text: "Grab the thimble in the far corner (E). Kiwi or Pip: Mochi's arms are too short.", check: "item_carried" },
-      { who: ["mochi"], text: "Mochi: be the lookout. Press 2 to ping \"Cat!\" wherever he's heading.", check: "none" },
+      { who: ["mochi"], text: "Mochi: climb into the sewing basket (E) and nudge the thimble out. Only you fit.", check: "item_out" },
+      { who: ["kiwi", "pip"], text: "Grab the thimble (E) and carry it. Mochi's arms are too short.", check: "item_carried" },
       { who: ["kiwi"], text: "Kiwi: walk beside whoever carries it, holding Q, to keep them quiet.", check: "cover_used" },
       { who: "all", text: "The thimble and everyone out the front door.", check: "item_home" },
     ],
     tips: [
       "His cone is what he sees: yellow is calm, orange means he noticed something.",
+      "Once the thimble is out, Mochi is the lookout: press 2 to ping \"Cat!\" where he's heading.",
       "He walks a loop round the right-hand sideboard. The left side is safe to watch from.",
     ],
     abilities: {
       kiwi: [{ key: "E", name: "Carry the thimble" }, { key: "Q", name: "Cover the carrier" }],
-      mochi: [{ key: "2", name: "Ping \"Cat!\"" }, { key: "F", name: "Free a friend" }],
+      mochi: [{ key: "E", name: "Nudge the thimble out" }, { key: "2", name: "Ping \"Cat!\"" }],
       pip: [{ key: "E", name: "Carry the thimble" }, { key: "F", name: "Free a friend" }],
     },
   },

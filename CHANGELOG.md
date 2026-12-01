@@ -1,5 +1,14 @@
 # Changelog
 
+## Level 2: the thimble starts in the sewing basket (2026-12-01)
+
+- **A first hand-off.** The thimble is now inside the sewing basket. Only Mochi fits: from beside it she presses E, climbs in and nudges it out onto the floor with a little clink the cat can hear ("Thimble incoming!"). Then Kiwi or Pip carries it home, since Mochi's arms are too short. Kiwi and Pip get a line if they try ("A basket full of pins? I'll pass, thanks.").
+- So teamwork now builds up level by level: Level 1 needs two of you to free a jarred friend, Level 2 needs Mochi plus a carrier, Level 3 pairs Pip with Kiwi's cover, Level 4 lets Pip or Mochi open the door, and Level 5 needs all three.
+- The basket has a "Thimble inside" tag with Mochi's face, the plan starts with Mochi's step, Mochi's ability card says "Nudge the thimble out", there's a callout when it pops out, and a new tutorial card explains it. The Crow now says the thimble is *in* the basket.
+- The thimble sits at (15, 1) beside the basket (it used to be on the floor in the far corner).
+- Dev: the client now notices edits in `shared/` while `npm run dev` runs. Before, it kept the old rules until a restart.
+- **Tests:** only Mochi can nudge it out, the thimble can't be picked up before, the clink, and the level check for the basket (139 shared, 62 server).
+
 ## Team play: Level 5 works, and the screen says what to do (2026-12-01)
 
 - **Level 5 is playable** (the Phase 6 parts it needs, done early):

@@ -9,7 +9,7 @@ export const L2: LevelDef = {
   listItem: { kind: "small", name: "One silver thimble", model: "thimble" },
   map: [
     "######################",
-    "#.....T......BB....$.#",
+    "#.....T......BB$.....#",
     "#..........1.......2.#",
     "#..........Z.........#",
     "#..BBBBBBB..BBBBBBB..#",
@@ -38,7 +38,9 @@ export const L2: LevelDef = {
     "10,7": "hall_chair",
     "12,10": "bench",
   },
+  // The thimble starts in the sewing basket: only Mochi fits in to nudge it out onto (15, 1).
+  stash: { x: 14.9, z: 1.5 },
   intro: ["l2_crow_1", "l2_mochi_1", "l2_crow_2"],
-  cards: ["cone", "tags", "pick_up", "rescue", "carry_out"],
+  cards: ["cone", "basket", "tags", "pick_up", "rescue"],
   music: "calm",
 };

@@ -233,6 +233,7 @@ describe("items", () => {
   it("Kiwi picks up the thimble; Mochi can't", () => {
     const t = setup(2);
     const item = t.state.items.get("item")!;
+    item.visible = true; // Mochi has already nudged it out of the sewing basket
     t.place("mochi", item.x, item.z + 0.5);
     t.sim.interact("mochi");
     assert.strictEqual(item.carriedBy, "");
@@ -246,6 +247,7 @@ describe("items", () => {
   it("a caught carrier drops the item next to the jar with a crash", () => {
     const t = setup(2);
     const item = t.state.items.get("item")!;
+    item.visible = true; // already out of the sewing basket
     t.place("kiwi", 16.5, 2.5);
     t.sim.interact("kiwi"); // too far: nothing
     assert.strictEqual(item.carriedBy, "");
@@ -698,5 +700,28 @@ describe("Level 5: food, Mochi's pouch and Kiwi's colours", () => {
     t.run(1);
     assert.strictEqual(t.log.complete.length, 1, "level complete");
     assert.strictEqual(t.log.complete[0].stars, 3);
+  });
+});
+
+describe("Level 2: the thimble in the sewing basket", () => {
+  it("only Mochi can nudge it out (a little clink); then Kiwi or Pip can carry it", () => {
+    const t = setup(2, ["kiwi", "mochi"]);
+    const item = t.state.items.get("item")!;
+    assert.strictEqual(item.visible, false, "it starts in the basket");
+    // Kiwi can't get it out, and can't pick up what's still inside.
+    t.place("kiwi", 15.5, 1.5);
+    t.sim.interact("kiwi");
+    assert.strictEqual(item.visible, false);
+    assert.strictEqual(item.carriedBy, "");
+    assert.ok(t.log.barks.includes("kiwi:wrong_kiwi_stash"), t.log.barks.join(", "));
+    // Mochi climbs in and nudges it out.
+    t.place("mochi", 15.5, 2.2);
+    t.sim.interact("mochi");
+    t.run(0.1);
+    assert.strictEqual(item.visible, true, "out on the floor");
+    assert.ok(t.log.noises.includes(`nudge:${TUNING.noise.nudge[0]}`), "the cat can hear it");
+    // Now Kiwi can carry it.
+    t.sim.interact("kiwi");
+    assert.strictEqual(item.carriedBy, "kiwi");
   });
 });

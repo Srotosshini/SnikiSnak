@@ -57,6 +57,8 @@ export interface Grid {
   roombaDock: Tile | null;
   /** Bells from the level file (not in the map): where they sit. */
   bells: Vec2[];
+  /** Where Mochi can nudge the list item out of furniture (Level 2), from the level file. */
+  stash: Vec2 | null;
   groups: TileGroup[];
   /** Tile index -> door id, for every D tile. */
   doorIdAt: ReadonlyMap<number, string>;
@@ -90,7 +92,7 @@ export function parseMap(map: readonly string[]): Grid {
     width, height, rows,
     spawns: [], catStart: null, exits: [], waypoints: [], vents: [], ventPairs: [],
     doors: [], orphanLatches: [], latches: [], breadbox: [], plates: [], wires: [],
-    smallItems: [], heavyItems: [], ledges: [], food: [], squeaks: [], roombaDock: null, bells: [],
+    smallItems: [], heavyItems: [], ledges: [], food: [], squeaks: [], roombaDock: null, bells: [], stash: null,
     groups: [], doorIdAt: new Map(), ventPartnerAt: new Map(),
   };
 
@@ -161,10 +163,13 @@ export function parseMap(map: readonly string[]): Grid {
   return g;
 }
 
-/** A level's grid: the map, plus things the level file adds on top (its bells). */
-export function levelGrid(level: { map: readonly string[]; bells?: ReadonlyArray<{ x: number; z: number }> }): Grid {
+/** A level's grid: the map, plus things the level file adds on top (its bells and stash). */
+export function levelGrid(level: {
+  map: readonly string[]; bells?: ReadonlyArray<{ x: number; z: number }>; stash?: { x: number; z: number };
+}): Grid {
   const g = parseMap(level.map);
   g.bells = (level.bells ?? []).map((b) => ({ x: b.x, z: b.z }));
+  g.stash = level.stash ? { x: level.stash.x, z: level.stash.z } : null;
   return g;
 }
 

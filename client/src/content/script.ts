@@ -16,7 +16,7 @@ export const LINES: readonly Line[] = [
   { id: "l1_pip_1", who: "pip", text: "Easy. Cats sleep, like, twenty hours a day." },
   { id: "l1_kiwi_1", who: "kiwi", text: "So he's awake for four of them. Which four?" },
 
-  { id: "l2_crow_1", who: "crow", text: "A silver thimble, on the sewing basket. Sir Crumbs walks this hallway at night." },
+  { id: "l2_crow_1", who: "crow", text: "A silver thimble, in the sewing basket. Sir Crumbs walks this hallway at night." },
   { id: "l2_mochi_1", who: "mochi", text: "Fast or slow?" },
   { id: "l2_crow_2", who: "crow", text: "Smugly." },
 
@@ -59,6 +59,8 @@ export const LINES: readonly Line[] = [
   { id: "wrong_kiwi_bell", who: "kiwi", text: "Ring a bell? On purpose? Absolutely not." },
   { id: "wrong_pip_bell", who: "pip", text: "I don't ring bells. I'm a professional." },
   { id: "wrong_pip_food", who: "pip", text: "Not my department. I do loot, not lunch." },
+  { id: "wrong_kiwi_stash", who: "kiwi", text: "A basket full of pins? I'll pass, thanks." },
+  { id: "wrong_pip_stash", who: "pip", text: "I'd get stuck. Then I'm just a raccoon in a basket." },
 
   // Ability barks (Section 3).
   { id: "ability_pip_lock", who: "pip", text: "Click... click... come on, sweetheart." },
@@ -115,6 +117,8 @@ export const LINES: readonly Line[] = [
   { id: "ability_mochi_full", who: "mochi", text: "Mmf. Cheeks full. Mmmf." },
   { id: "ability_mochi_give_1", who: "mochi", text: "Open wide, leafy!" },
   { id: "ability_mochi_give_2", who: "mochi", text: "Fresh from my face. You're welcome." },
+  { id: "ability_mochi_nudge_1", who: "mochi", text: "Thimble incoming!" },
+  { id: "ability_mochi_nudge_2", who: "mochi", text: "Found it! Also found a button. Keeping that." },
   { id: "ability_mochi_roomba", who: "mochi", text: "WHEEE... wheee.", emote: "whispers" },
 
   // Sir Crumbs's thought bubbles (Section 3). He never speaks.

@@ -191,6 +191,7 @@ const SOUNDS: Record<string, Maker> = {
   wobble: (s, o, t) => { tone(s, o, t, { from: 140, to: 90, dur: 0.15, gain: 0.25 }); tone(s, o, t, { from: 1800, dur: 0.15, gain: 0.03 }); },
   // Items
   pickup: (s, o, t) => tone(s, o, t, { from: 500, to: 1100, dur: 0.1, gain: 0.15 }),
+  plink: (s, o, t) => { tone(s, o, t, { from: 2600, to: 2100, dur: 0.12, gain: 0.12 }); tone(s, o, t, { from: 1900, dur: 0.1, gain: 0.08, at: 0.09 }); },
   putdown: (s, o, t) => noise(s, o, t, { dur: 0.08, gain: 0.15, type: "lowpass", freq: 500 }),
   crash: (s, o, t) => {
     noise(s, o, t, { dur: 0.5, gain: 0.4, freq: 1800, q: 0.5 });
