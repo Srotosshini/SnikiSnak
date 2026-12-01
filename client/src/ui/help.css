@@ -79,6 +79,7 @@
 }
 
 /* Briefing: "you're Pip, your keys here..." */
+.flow-overlay.briefing .flow-panel { max-height: calc(100vh - 86px); overflow: auto; }
 .flow-overlay.briefing .plan-steps { margin-top: 6px; font-size: 13px; }
 .plan-you { margin-top: 8px; padding: 6px 10px; border: 2.5px solid var(--ink); border-radius: 10px; background: var(--cheese); font-size: 13px; }
 
