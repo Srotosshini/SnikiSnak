@@ -1,0 +1,134 @@
+/* The cozy midnight-bakery look (loaded last, over toy.css).
+   Cream doily cards with a stitched border and a scalloped hem, soft cocoa
+   outlines, pastel pill buttons (strawberry milk, mint, lilac) and a plum
+   night sky with twinkling stars. No yellow in the chrome: the game's
+   meaning-colours (rugs, food, the golden croissant) keep their own colours.
+   Flat colours only: no gradients, no blur, no glass, no emoji. */
+
+:root {
+  --ink: #4a2e2b;        /* cocoa: every outline and extrusion */
+  --paper: #fbf3ea;      /* cream card faces */
+  --midnight: #2b2140;   /* plum night */
+  --tape: #f4c6cf;       /* blush */
+  --blush: #f4c6cf;
+  --rose: #e08aa2;
+  --berry: #b5577a;
+  --mint: #bfe6d2;
+  --lilac: #dccbf0;
+  --sky: #c9def2;
+  --cream: #fbf3ea;
+  --stitch: 2.5px dashed rgba(74, 46, 43, 0.3);
+  --depth: 6px;
+  --face-shade: inset 0 -6px 0 rgba(74, 46, 43, 0.08);
+}
+
+/* ---------- Cards: cream, rounder, stitched ---------- */
+.card { border-radius: 24px; }
+.start-card, .lobby-controls, .flow-panel, .settings-card, .menu-card, .hud-result, .ticket, .begin-note, .character-card {
+  outline: var(--stitch); outline-offset: -10px;
+}
+.character-card.mine { outline: 5px solid var(--rose); outline-offset: 4px; }
+
+/* A scalloped hem, like a doily or a bakery box. */
+.start-card::after, .hud-result::after, .ticket::after, .lobby-controls::after {
+  content: ""; position: absolute; left: 18px; right: 18px; bottom: -16px; height: 12px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='12'%3E%3Cpath d='M0 0 A10 10 0 0 0 20 0' fill='%23f4c6cf' stroke='%234a2e2b' stroke-width='2.5'/%3E%3C/svg%3E") repeat-x;
+}
+
+/* ---------- Titles: cream letters, cocoa outline, rosy extrusion ---------- */
+.logo, .title-name, .result-title, .begin-text, .title-big, .nc-name {
+  color: var(--cream);
+  text-shadow: 0 2px 0 var(--berry), 0 4px 0 var(--berry), 0 6px 0 var(--ink), 0 8px 0 var(--ink);
+}
+.cozy-logo { display: flex; justify-content: center; flex-wrap: wrap; filter: none; }
+.logo-letter { display: inline-block; animation: letter-hop 2.4s ease-in-out infinite; }
+.logo-letter.c0 { color: var(--blush); }
+.logo-letter.c1 { color: var(--mint); }
+.logo-letter.c2 { color: var(--lilac); }
+.logo-letter.c3 { color: var(--sky); }
+@keyframes letter-hop {
+  0%, 60%, 100% { transform: translateY(0) rotate(0deg); }
+  70% { transform: translateY(-9px) rotate(-4deg); }
+  80% { transform: translateY(0) rotate(2deg) scaleY(0.92); }
+}
+.start-card .subtitle { color: var(--berry); letter-spacing: 2px; text-transform: lowercase; }
+
+/* ---------- Pill buttons in pastels ---------- */
+.paper-button {
+  background: var(--lilac); border-radius: 999px;
+  box-shadow: inset 0 -5px 0 rgba(74, 46, 43, 0.12), inset 0 3px 0 rgba(255, 255, 255, 0.45), 0 5px 0 var(--ink);
+}
+.paper-button.primary { background: var(--rose); color: var(--cream); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
+.tabs .paper-button:nth-child(2), .menu-buttons .paper-button:nth-child(2) { background: var(--mint); }
+.paper-button:hover { animation: squish 0.35s var(--pop); }
+@keyframes squish { 0% { scale: 1; } 40% { scale: 1.08 0.94; } 100% { scale: 1.04; } }
+.go-stamp { background: var(--rose); color: var(--cream); }
+.paper-button:focus-visible { outline-color: var(--rose); }
+
+/* ---------- Forms ---------- */
+.luggage-tag { background: var(--blush); border-radius: 999px; padding: 10px 22px 12px; }
+.tag-input { border-bottom-color: var(--berry); }
+.tag-input::placeholder { color: rgba(74, 46, 43, 0.45); }
+.code-box:focus { background: var(--blush); }
+.pencil-slider::-webkit-slider-thumb { background: var(--rose); }
+.pencil-slider::-moz-range-thumb { background: var(--rose); }
+.check-row input, .ready-check input { accent-color: var(--rose); }
+.settings-card, .menu-card, .screen { scrollbar-color: var(--rose) var(--blush); }
+
+/* ---------- Lobby ---------- */
+.sticky { background: var(--lilac); border-radius: 22px; outline: var(--stitch); outline-offset: -8px; }
+.sticky-code { color: var(--cream); text-shadow: 0 3px 0 var(--berry); }
+.character-card[data-role="kiwi"] { background: color-mix(in srgb, var(--mint) 60%, var(--cream)); }
+.character-card[data-role="mochi"] { background: color-mix(in srgb, var(--blush) 60%, var(--cream)); }
+.character-card[data-role="pip"] { background: color-mix(in srgb, var(--lilac) 60%, var(--cream)); }
+.character-card:hover { animation: wiggle 0.45s ease-in-out; }
+@keyframes wiggle { 0%, 100% { rotate: 0deg; } 25% { rotate: -2deg; } 75% { rotate: 2deg; } }
+[data-shot="kiwi"] { background: var(--blush); }
+[data-shot="mochi"] { background: var(--sky); }
+[data-shot="pip"] { background: var(--mint); }
+[data-shot="crumbs"] { background: var(--lilac); }
+
+/* ---------- Click to begin and the night sky ---------- */
+.click-to-begin, .start-screen { background: transparent; }
+.click-to-begin { background: var(--midnight); }
+.night-sky { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: -1; }
+.start-screen .night-sky { bottom: 55%; } /* the rooftop scene shows below */
+.moon {
+  position: absolute; right: 12%; top: 9%; width: 70px; height: 70px; border-radius: 50%;
+  box-shadow: inset -16px 6px 0 0 var(--cream); transform: rotate(-20deg);
+  animation: moon-bob 6s ease-in-out infinite alternate;
+}
+@keyframes moon-bob { to { translate: 0 8px; } }
+.sky-star {
+  position: absolute; width: 8px; height: 8px; background: var(--cream);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: twinkle 3s ease-in-out infinite;
+}
+.sky-star.big { width: 14px; height: 14px; background: var(--blush); }
+@keyframes twinkle { 0%, 100% { opacity: 0.25; scale: 0.7; } 50% { opacity: 1; scale: 1.15; } }
+.begin-note { background: var(--cream); }
+.begin-text { font-size: 56px; }
+.begin-sub { color: var(--berry); font-weight: 700; }
+
+/* ---------- Screens pop in ---------- */
+.start-card, .ticket, .lobby-controls, .settings-card, .menu-card, .flow-panel { animation: cozy-pop 0.45s var(--pop); }
+@keyframes cozy-pop { from { scale: 0.85; opacity: 0; } to { scale: 1; opacity: 1; } }
+.modal { background: rgba(43, 33, 64, 0.6); }
+
+/* ---------- HUD chrome without yellow ---------- */
+.hud-toast { background: var(--blush); }
+.plan-step.next, .plan-you, .world-tag.mine { background: var(--blush); }
+.world-tag.ping-3 { background: var(--lilac); }
+.hud-status[data-kind="warn"] { background: var(--blush); }
+.hud-lightsout { color: var(--blush); }
+.finale-note { background: var(--lilac); }
+.portrait-card .meter-fill { background: var(--mint); }
+.tag { background: var(--blush); }
+.cut-list .tonight { background: color-mix(in srgb, var(--blush) 80%, transparent); }
+.hud-result .star.filled polygon { fill: var(--rose); }
+.title-level { background: var(--berry); }
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-letter, .sky-star, .moon, .character-card, .paper-button,
+  .start-card, .ticket, .lobby-controls, .settings-card, .menu-card, .flow-panel { animation: none !important; }
+}

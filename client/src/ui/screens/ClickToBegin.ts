@@ -2,6 +2,7 @@
 // The click unlocks audio (browsers won't play sound before one).
 
 import { type Screen, el } from "../dom";
+import { nightSky } from "../NightSky";
 
 export class ClickToBegin implements Screen {
   private readonly root: HTMLDivElement;
@@ -9,6 +10,7 @@ export class ClickToBegin implements Screen {
 
   constructor(parent: HTMLElement, private readonly onBegin: () => void) {
     this.root = el("div", "screen click-to-begin", parent);
+    nightSky(this.root);
     const note = el("button", "card begin-note", this.root);
     note.type = "button";
     el("span", "begin-text boil", note, "Click to begin");

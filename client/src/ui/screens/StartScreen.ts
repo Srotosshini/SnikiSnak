@@ -3,6 +3,7 @@
 // 3D rooftop shows behind it (game/Rooftop.ts). Your hand-drawn logo goes here in Phase 8.
 
 import { type Screen, button, el, saveName, savedName } from "../dom";
+import { bouncyLogo, nightSky } from "../NightSky";
 
 export interface StartActions {
   host(name: string): void;
@@ -15,8 +16,9 @@ export class StartScreen implements Screen {
 
   constructor(parent: HTMLElement, actions: StartActions, error = "") {
     this.root = el("div", "screen start-screen", parent);
+    nightSky(this.root);
     const card = el("div", "card start-card", this.root);
-    el("h1", "logo", card, "SnikiSnak");
+    bouncyLogo(card, "SnikiSnak");
     el("p", "subtitle", card, "Midnight Sneaky Snack");
 
     const tag = el("label", "luggage-tag", card);

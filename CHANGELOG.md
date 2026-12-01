@@ -1,5 +1,14 @@
 # Changelog
 
+## Menus and screens: the cozy midnight-bakery look (2026-12-02)
+
+- **No more yellow menus.** Cards are cream with a stitched border and a scalloped pink hem, outlines are soft cocoa, and buttons are pastel pills (strawberry-milk pink, mint, lilac).
+- **The logo** is bouncy letters in blush, mint, lilac and sky that hop in a little wave.
+- **A night sky** with a crescent moon and twinkling stars behind Click to begin and the start screen.
+- **The lobby:** each smuggler card in its own pastel (Kiwi mint, Mochi blush, Pip lilac), a lilac heist-code note, and cards that wiggle when you hover them.
+- Screens pop in. HUD chrome (toasts, plan highlights, your world tag, result stars) is pastel too. Game colours that mean something (rugs, food, the golden croissant) are unchanged.
+- Files: client/src/ui/cozy.css (the look) and client/src/ui/NightSky.ts (sky and logo).
+
 ## Game feel and juice (2026-12-02)
 
 - **Dust puffs** under your feet when you walk (not when you sneak), and bigger ones when you drop loot, land off a ledge or climb out of a vent.
