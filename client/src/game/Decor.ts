@@ -8,7 +8,8 @@
 
 import * as THREE from "three";
 import type { WallFace } from "../render/ThirdPersonCamera";
-import { photoTexture } from "./Furniture";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { cupcake, layerCake, photoTexture } from "./Furniture";
 import type { Grid, LevelDef } from "@snikisnak/shared";
 import {
   breadMaterial, flat, ginghamMaterial, glowMaterial, metalMaterial, plainMaterial, woodMaterial,
@@ -288,15 +289,18 @@ function bunting(x0: number, x1: number, y: number, z: number): THREE.Group {
   const pts: THREE.Vector3[] = [];
   for (let x = x0; x <= x1 + 1e-6; x += 0.25) pts.push(new THREE.Vector3(x, sagAt(x), z + 0.06));
   g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, 0.008, 3), plainMaterial(0x2b1d16)));
+  // Flags merged by colour, and a warm fairy light between each pair (one mesh for all the bulbs).
   const tri = new THREE.Shape([new THREE.Vector2(-0.11, 0), new THREE.Vector2(0.11, 0), new THREE.Vector2(0, -0.26)]);
-  const geo = new THREE.ShapeGeometry(tri);
+  const flags: THREE.BufferGeometry[][] = colors.map(() => []);
+  const bulbs: THREE.BufferGeometry[] = [];
   let i = 0;
   for (let x = x0 + 0.2; x < x1; x += 0.36) {
-    const flag = new THREE.Mesh(geo, flat(colors[i++ % colors.length], { side: THREE.DoubleSide }));
-    flag.position.set(x, sagAt(x), z + 0.065);
-    flag.rotation.x = 0.12;
-    g.add(flag);
+    const geo = new THREE.ShapeGeometry(tri).rotateX(0.12).translate(x, sagAt(x), z + 0.065);
+    flags[i++ % colors.length].push(geo);
+    if (x + 0.18 < x1) bulbs.push(new THREE.SphereGeometry(0.028, 6, 4).translate(x + 0.18, sagAt(x + 0.18) - 0.04, z + 0.07));
   }
+  flags.forEach((list, c) => { if (list.length) g.add(new THREE.Mesh(mergeGeometries(list), flat(colors[c], { side: THREE.DoubleSide }))); });
+  if (bulbs.length) g.add(new THREE.Mesh(mergeGeometries(bulbs), new THREE.MeshBasicMaterial({ color: 0xffd9a0 })));
   return g;
 }
 
@@ -379,6 +383,23 @@ function shopWindow(cx: number, width: number, zWall: number): THREE.Group {
   bar(0.06, h, cx - width / 6, y0 + h / 2);
   bar(0.06, h, cx + width / 6, y0 + h / 2);
   g.add(mesh(new THREE.BoxGeometry(width + 0.3, 0.06, 0.35), frame, cx, y0 - 0.03, zWall - 0.17));
+  // The window display on the sill: two cake stands, a cake and a ring of cupcakes.
+  for (const [dx, big] of [[-0.3, true], [0.3, false]] as const) {
+    const x = cx + dx * width;
+    g.add(mesh(new THREE.CylinderGeometry(0.03, 0.08, 0.16, 7), plainMaterial(0xf3e7cf), x, y0 + 0.08, zWall - 0.2));
+    g.add(mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.025, 10), plainMaterial(0xf3e7cf), x, y0 + 0.17, zWall - 0.2));
+    if (big) {
+      const cake = layerCake(0xf2a0a8, 0.16, 0.18);
+      cake.position.set(x, y0 + 0.18, zWall - 0.2);
+      g.add(cake);
+    } else {
+      for (let k = 0; k < 4; k++) {
+        const c = cupcake([0xf2a0a8, 0x9fd8c4, 0xf6dc7a, 0xc9b3e6][k]);
+        c.position.set(x + Math.cos(k * 1.57) * 0.11, y0 + 0.18, zWall - 0.2 + Math.sin(k * 1.57) * 0.11);
+        g.add(c);
+      }
+    }
+  }
   // Pink-and-cream striped valance along the top.
   for (let x = cx - width / 2; x < cx + width / 2 - 0.01; x += 0.25) {
     g.add(mesh(new THREE.BoxGeometry(0.25, 0.28, 0.03), plainMaterial(Math.round((x - cx) * 4) % 2 ? 0xf2a0a8 : 0xf3e7cf), x + 0.125, y0 + h - 0.1, zWall - 0.1));
@@ -416,6 +437,59 @@ function closedSign(): THREE.Group {
   return g;
 }
 
+/** The shop's name board, hanging from the ceiling over the counter on two chains (both sides painted). */
+function hangingSign(): THREE.Group {
+  const c = document.createElement("canvas");
+  c.width = 512; c.height = 160;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#f3e7cf";
+  ctx.fillRect(0, 0, 512, 160);
+  ctx.strokeStyle = "#e9ac9c";
+  ctx.lineWidth = 10;
+  ctx.strokeRect(12, 12, 488, 136);
+  ctx.fillStyle = "#6b4430";
+  ctx.textAlign = "center";
+  ctx.font = "76px 'Caveat Brush', cursive";
+  ctx.fillText("Crumb & Co.", 256, 92);
+  ctx.fillStyle = "#d9534f";
+  ctx.font = "28px 'Caveat Brush', cursive";
+  ctx.fillText("bakers of very good bread", 256, 132);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(1.9, 0.62, 0.06), woodMaterial("walnut"), 0, 0, 0));
+  for (const side of [-1, 1]) {
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.56), new THREE.MeshLambertMaterial({ map: tex }));
+    face.position.z = side * 0.032;
+    if (side < 0) face.rotation.y = Math.PI;
+    g.add(face);
+    const chain = mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.6, 4), metalMaterial(), side * 0.75, 0.6, 0, false);
+    g.add(chain);
+  }
+  return g;
+}
+
+/** A little hanging planter on a wall bracket, with trailing leaves (built facing +Z at z = 0). */
+function hangingPlant(): THREE.Group {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(0.05, 0.05, 0.42), woodMaterial("walnut"), 0, 2.38, 0.21));
+  const pot = mesh(new THREE.CylinderGeometry(0.15, 0.11, 0.18, 8), plainMaterial(0xb5653f), 0, 2.0, 0.38);
+  g.add(pot);
+  for (const a of [0, 2.1, 4.2]) {
+    const cord = mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.3, 3), plainMaterial(0x2b1d16), Math.cos(a) * 0.07, 2.24, 0.38 + Math.sin(a) * 0.07, false);
+    cord.rotation.set(Math.sin(a) * 0.25, 0, -Math.cos(a) * 0.25);
+    g.add(cord);
+  }
+  const greens = [0x3f7a45, 0x4f8f50, 0x5f9f58];
+  for (let k = 0; k < 14; k++) {
+    const a = k * 2.3, drop = (k % 5) * 0.12;
+    const leaf = mesh(new THREE.SphereGeometry(1, 6, 4).scale(0.06, 0.035, 0.09), plainMaterial(greens[k % 3]), Math.cos(a) * 0.13, 2.08 - drop, 0.38 + Math.sin(a) * 0.13);
+    leaf.rotation.y = a;
+    g.add(leaf);
+  }
+  return g;
+}
+
 /** The bakery shop, closed for the night (Level 3). */
 function shop(grid: Grid): THREE.Group {
   const g = new THREE.Group();
@@ -444,6 +518,18 @@ function shop(grid: Grid): THREE.Group {
   const win = shopWindow(11.5, 4.6, grid.height - 1);
   win.userData.closeOnly = true;
   g.add(win);
+  // Hanging plants on the west wall, either side of the jar shelves.
+  for (const z of [3.3, 11.3]) {
+    const plant = hangingPlant();
+    plant.rotation.y = Math.PI / 2;
+    plant.position.set(1, 0, z);
+    g.add(onWall(plant, west));
+  }
+  // The shop's name board over the counter (it hangs from the ceiling, so it only shows in the close-up view).
+  const board = hangingSign();
+  board.position.set(13, 2.55, 6);
+  board.userData.closeOnly = true;
+  g.add(board);
   // By the front door: the closed sign, and a little shop bell over the door.
   const sign = closedSign();
   sign.rotation.y = -Math.PI / 2;

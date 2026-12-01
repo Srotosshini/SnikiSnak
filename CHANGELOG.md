@@ -2,6 +2,15 @@
 
 ## Level 3 is the bakery shop (2026-12-01)
 
+- **Polish pass:**
+  - Mint-and-cream striped wallpaper above the panelling (the stripes keep their width on every wall).
+  - A cream bread rack with a mint back, so the golden bread stands out.
+  - Bigger cakes with price cards, and the display case lights left on.
+  - Little fairy lights in the bunting.
+  - "Crumb & Co." hanging over the counter (close view).
+  - Hanging plants on the west wall, and a cake display in the shop window.
+- Speech bubbles from someone off screen now park clear of the HUD's team and ability cards.
+
 - **Level 3 is now "The Bakery Shop"**: the bakery's shop front, closed for the night. Same map and rules; new name, look and furniture.
   - Pastel room: blush-pink panelling, mint walls, white trim, a cream-and-latte checker floor (two squares per tile, so tiles are easy to count), and bunting along the walls.
   - The big glass display counter: layer cakes, cupcakes, doughnuts, croissants and macarons in the case, with the till, a bell, a tip jar and the cake of the day under a glass dome on top.

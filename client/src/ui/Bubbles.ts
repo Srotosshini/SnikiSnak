@@ -71,8 +71,9 @@ export class Bubbles {
     const behind = this.v.z > 1;
     let nx = behind ? -this.v.x : this.v.x, ny = behind ? -1 : this.v.y;
     const off = behind || Math.abs(nx) > 0.95 || ny > 0.95 || ny < -0.9;
-    nx = Math.min(0.8, Math.max(-0.8, nx));
-    ny = Math.min(0.55, Math.max(-0.62, ny));
+    // Parked bubbles stay clear of the HUD: off the team cards (bottom left) and the ability cards (bottom right).
+    nx = Math.min(off ? 0.7 : 0.8, Math.max(off ? -0.7 : -0.8, nx));
+    ny = Math.min(0.55, Math.max(off ? -0.3 : -0.62, ny));
     div.classList.toggle("docked", off);
     const x = (nx * 0.5 + 0.5) * window.innerWidth;
     const y = (-ny * 0.5 + 0.5) * window.innerHeight;

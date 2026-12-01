@@ -218,7 +218,7 @@ const STRAWBERRY = 0xf2a0a8, CHOCOLATE = 0x6b4430, LEMON = 0xf6dc7a, CREAM = 0xf
 const PASTRY = 0xd9963f, SPONGE = 0xf0d39a;
 
 /** A layer cake: sponge, a frosting band and cap, a cherry on top. */
-function layerCake(frosting: number, r = 0.15, h = 0.17): THREE.Group {
+export function layerCake(frosting: number, r = 0.15, h = 0.17): THREE.Group {
   const g = new THREE.Group();
   g.add(mesh(new THREE.CylinderGeometry(r, r, h, 10), plainMaterial(SPONGE), 0, h / 2, 0));
   g.add(mesh(new THREE.CylinderGeometry(r * 1.02, r * 1.02, h * 0.3, 10), plainMaterial(frosting), 0, h * 0.5, 0));
@@ -228,7 +228,7 @@ function layerCake(frosting: number, r = 0.15, h = 0.17): THREE.Group {
 }
 
 /** A cupcake: paper case, a swirl of frosting, a cherry. */
-function cupcake(frosting: number): THREE.Group {
+export function cupcake(frosting: number): THREE.Group {
   const g = new THREE.Group();
   g.add(mesh(new THREE.CylinderGeometry(0.055, 0.042, 0.06, 8), plainMaterial(CREAM), 0, 0.03, 0));
   g.add(mesh(new THREE.ConeGeometry(0.065, 0.09, 8), plainMaterial(frosting), 0, 0.105, 0));
@@ -458,9 +458,10 @@ const BUILDERS: Record<string, Builder> = {
   /** Level 3 "bread_rack": tall bread shelves against the back wall, full of loaves, baguettes and croissants. */
   bread_rack: (r) => {
     const g = new THREE.Group();
-    const wood = woodMaterial("oak"), h = 2.3;
+    // Painted cream with a mint back, so the golden bread stands out.
+    const wood = plainMaterial(CREAM), h = 2.3;
     const back = -r.h / 2 + 0.05;
-    g.add(mesh(new THREE.BoxGeometry(r.w - 0.06, h, 0.06), woodMaterial("walnut"), 0, h / 2, back));
+    g.add(mesh(new THREE.BoxGeometry(r.w - 0.06, h, 0.06), plainMaterial(MINT), 0, h / 2, back));
     for (const x of [-r.w / 2 + 0.05, -1, 1, r.w / 2 - 0.05]) g.add(mesh(new THREE.BoxGeometry(0.08, h, r.h - 0.12), wood, x, h / 2, 0));
     const shelves = [0.06, 0.62, 1.17, 1.72];
     for (const y of shelves) g.add(mesh(new THREE.BoxGeometry(r.w - 0.08, 0.05, r.h - 0.14), wood, 0, y, 0));
@@ -516,7 +517,20 @@ const BUILDERS: Record<string, Builder> = {
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(mesh(new THREE.BoxGeometry(0.05, ch, 0.05), cream, sx * cw / 2, t + ch / 2, cz + sz * cd / 2));
     g.add(mesh(new THREE.BoxGeometry(cw, 0.03, cd - 0.1), new THREE.MeshLambertMaterial({ color: 0xdfe8ff, transparent: true, opacity: 0.35 }), 0, t + 0.3, cz));
     const cakes = [STRAWBERRY, CHOCOLATE, LEMON, MINT, STRAWBERRY, CHOCOLATE];
-    cakes.forEach((c, i) => { const k = layerCake(c); k.position.set(-cw / 2 + 0.45 + i * ((cw - 0.9) / 5), t, cz + 0.15); g.add(k); });
+    cakes.forEach((c, i) => {
+      const x = -cw / 2 + 0.5 + i * ((cw - 1.0) / 5);
+      const k = layerCake(c, 0.19, 0.2);
+      k.position.set(x, t, cz + 0.12);
+      g.add(k);
+      // A little price card in front of each cake.
+      const card = mesh(new THREE.BoxGeometry(0.14, 0.09, 0.01), plainMaterial(CREAM), x, t + 0.05, cz + 0.42);
+      card.rotation.x = -0.4;
+      g.add(card);
+    });
+    // The case lights were left on: a warm glowing strip along the top of the glass.
+    const glow = new THREE.MeshBasicMaterial({ color: 0xffe2a8 });
+    g.add(mesh(new THREE.BoxGeometry(cw - 0.1, 0.025, 0.04), glow, 0, t + ch - 0.03, cz + cd / 2 - 0.06));
+    g.add(mesh(new THREE.BoxGeometry(cw - 0.1, 0.025, 0.04), glow, 0, t + ch - 0.03, cz - cd / 2 + 0.06));
     const treats: Array<() => THREE.Object3D> = [
       () => cupcake(STRAWBERRY), () => doughnut(STRAWBERRY), () => croissant(), () => cupcake(MINT), () => doughnut(CHOCOLATE),
       () => cupcake(LEMON), () => croissant(), () => doughnut(MINT), () => cupcake(CHOCOLATE), () => croissant(),

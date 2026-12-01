@@ -30,6 +30,8 @@ const PLANK_WIDTH = 1 / 3;
 const PLANK_GAP = 0.018;
 const PLANK_MIN = 1.2;
 const PLANK_MAX = 3;
+/** Wallpaper stripe width (metres). */
+const STRIPE = 0.18;
 /** Beadboard grooves: one every this many metres along a wall. */
 const GROOVE_EVERY = 0.15;
 
@@ -44,6 +46,8 @@ interface RoomTheme {
   trim: number;
   ceiling: number;
   beams: number;
+  /** Wallpaper above the rail: two stripe colours (or none, for plain plaster). */
+  stripes?: [number, number];
 }
 
 const DEFAULT_THEME: RoomTheme = {
@@ -56,7 +60,7 @@ const THEMES: Record<string, Partial<RoomTheme>> = {
   // Level 3, the bakery shop: blush-pink panelling, mint walls, white trim, a cream-and-latte checker floor.
   shop: {
     floor: "checker", checker: [0xe6d6b9, 0xc49a7c], wainscot: 0xe9ac9c, groove: 0xd8968a, plaster: 0xcde3d3,
-    trim: 0xf7f0e3, ceiling: 0xece0c8, beams: 0xf7f0e3,
+    trim: 0xf7f0e3, ceiling: 0xece0c8, beams: 0xf7f0e3, stripes: [0xcde3d3, 0xf3ebdc],
   },
 };
 
@@ -242,11 +246,51 @@ function buildWalls(grid: Grid, rows: (y: number) => boolean, height: number, th
     g.add(m);
   };
   add(lower, flat(theme.wainscot));
-  add(upper, flat(theme.plaster));
+  if (theme.stripes && upper.length) {
+    const geo = mergeGeometries(upper);
+    worldUVs(geo);
+    const m = new THREE.Mesh(geo, stripeMaterial(theme.stripes));
+    m.castShadow = true;
+    m.receiveShadow = true;
+    g.add(m);
+  } else {
+    add(upper, flat(theme.plaster));
+  }
   add(rails, flat(theme.trim));
   add(grooves, flat(theme.groove), false);
   add(caps, wallCapMaterial(), false);
   return g;
+}
+
+/** Striped wallpaper: a two-texel texture repeated so each stripe is STRIPE wide (UVs are in metres). */
+function stripeMaterial(colors: [number, number]): THREE.MeshLambertMaterial {
+  const c = document.createElement("canvas");
+  c.width = 2;
+  c.height = 1;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#" + colors[0].toString(16).padStart(6, "0");
+  ctx.fillRect(0, 0, 1, 1);
+  ctx.fillStyle = "#" + colors[1].toString(16).padStart(6, "0");
+  ctx.fillRect(1, 0, 1, 1);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.magFilter = THREE.NearestFilter;
+  map.wrapS = THREE.RepeatWrapping;
+  map.repeat.set(1 / (2 * STRIPE), 1);
+  return new THREE.MeshLambertMaterial({ map });
+}
+
+/** UVs in metres along each wall face, so stripes keep their width on walls of any length. */
+function worldUVs(geo: THREE.BufferGeometry): void {
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const nor = geo.attributes.normal as THREE.BufferAttribute;
+  const uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    const alongZ = Math.abs(nor.getX(i)) > Math.abs(nor.getZ(i));
+    uv[i * 2] = alongZ ? pos.getZ(i) : pos.getX(i);
+    uv[i * 2 + 1] = pos.getY(i);
+  }
+  geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
 }
 
 /**
