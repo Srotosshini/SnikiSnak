@@ -28,6 +28,9 @@ export const PlayerState = schema({
   holdKind: t.string().default(""),      // what the current hold is doing: "" | rescue | exit | pick | latch
   hold: t.number().default(0),           // its progress, 0..1
   micOff: t.boolean().default(false),    // mic muted, denied or missing: others show a crossed-out mic
+  color: t.string().default(""),         // Kiwi's food colour: "" (her own leaf green) | red | yellow | blue
+  colorLeft: t.number().default(0),      // seconds until that colour fades
+  pouch: t.string().default(""),         // Mochi's cheek pouch: food kinds, oldest first, comma-separated
 });
 export type PlayerState = SchemaType<typeof PlayerState>;
 
@@ -55,6 +58,15 @@ export const ItemState = schema({
   visible: t.boolean().default(true),
 });
 export type ItemState = SchemaType<typeof ItemState>;
+
+export const FoodState = schema({
+  id: t.string().default(""),
+  kind: t.string().default(""),          // "strawberry" | "cheese" | "blueberry"
+  x: t.number().default(0),
+  z: t.number().default(0),
+  ready: t.boolean().default(true),      // false while it grows back (TUNING.food.respawn)
+});
+export type FoodState = SchemaType<typeof FoodState>;
 
 export const DoorState = schema({
   id: t.string().default(""),
@@ -86,5 +98,6 @@ export const HeistState = schema({
   cat: t.ref(CatState),
   items: t.map(ItemState),
   doors: t.map(DoorState),
+  food: t.map(FoodState),
 });
 export type HeistState = SchemaType<typeof HeistState>;

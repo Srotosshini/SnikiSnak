@@ -21,6 +21,8 @@ export const WRONG_ROLE_BARKS: Readonly<Record<Role, Partial<Record<Action, stri
     ringBell: "wrong_kiwi_bell",
   },
   pip: {
+    eatFood: "wrong_pip_food",
+    pouchFood: "wrong_pip_food",
     vent: "wrong_pip_vent",
     chewWire: "wrong_pip_wire",
     ringBell: "wrong_pip_bell",
@@ -34,6 +36,11 @@ export const ABILITY_BARKS = {
   blended: { kiwi: ["ability_kiwi_blend_1", "ability_kiwi_blend_2"] },
   rideRoomba: { mochi: ["ability_mochi_roomba"] },
   bellRing: { mochi: ["ability_mochi_bell_1", "ability_mochi_bell_2"] },
+  eat: { kiwi: ["ability_kiwi_eat_1", "ability_kiwi_eat_2"] },
+  colorFade: { kiwi: ["ability_kiwi_fade"] },
+  pouch: { mochi: ["ability_mochi_pouch_1", "ability_mochi_pouch_2"] },
+  pouchFull: { mochi: ["ability_mochi_full"] },
+  giveFood: { mochi: ["ability_mochi_give_1", "ability_mochi_give_2"] },
 } as const satisfies Record<string, Partial<Record<Role, readonly string[]>>>;
 
 export type AbilityBark = keyof typeof ABILITY_BARKS;

@@ -1,5 +1,29 @@
 # Changelog
 
+## Team play: Level 5 works, and the screen says what to do (2026-12-01)
+
+- **Level 5 is playable** (the Phase 6 parts it needs, done early):
+  - Food: strawberry, cheese and blueberries sit on the floor and grow back 25 s after they're taken.
+  - Kiwi presses E on food to eat it and turns that colour for 20 s. Her body changes colour, flashes for the last 3 s ("Uh oh, I'm fading. Somebody feed me!"), then goes back to leaf green.
+  - Standing still on a rug of her colour makes Kiwi invisible. Sneaking across it, she's much harder to notice. Walking breaks it.
+  - Mochi presses E on food to stuff it in her cheeks (up to 3), which puff up as they fill. Next to Kiwi she presses E to hand over the oldest one, and Kiwi eats it at once.
+  - Pip leaves food alone ("Not my department. I do loot, not lunch.").
+  - The blue button is a big blue sewing button. A coloured Kiwi turns what she carries her colour too.
+- **The plan, on screen.** Every level has a plan on the right: the goal, then the steps with the faces of who does each one.
+  - Steps tick off as the team does them, yours say "you", and the next one is highlighted.
+  - Hold Tab for the full plan with tips and all the keys.
+  - The briefing shows the same plan, with your job and your keys for that level.
+- **Tags in the world.** Labels over everything you can use (vents, latches, locked doors, the bell, the item, food, the exit), with the faces of who can use it. Yours are yellow with the key to press.
+- **Edge markers** for teammates and the exit when they're off screen, and pings now show the pinger's face and point the way, so Mochi can really be the lookout.
+- **Callouts** on the left say what the team just did: the door opening (and who opened it), who has the item, the bell, Kiwi's colour, Mochi's pouch, jars and rescues.
+- **Your status** above the prompt: Hidden, Blended into the rug, Covered by Kiwi, He's noticed you, He's after you.
+- **Ability cards per level:** each role sees the two things it does in this level ("Cover Pip", "Ring the bell", "Pick the pet door"), plus Kiwi's colour timer or Mochi's pouch.
+- **Fixes:**
+  - Vents now need you on the grate (0.6 tiles). In Level 5's closet, grabbing the blueberries used to send Mochi back down the vent.
+  - On smaller screens the plan is narrower, and the prompt no longer hides under the ability cards.
+- New tutorial cards: the plan and Tab (Level 1), and the tags (Level 2).
+- **Tests:** food, the pouch, the hand-off, Kiwi's colours and blending, the closet vent, and a run of Level 5's whole plan (136 shared, 61 server).
+
 ## Level 5 look: the family's living room (2026-12-01)
 
 - **The room:** apricot wallpaper with little white flowers, cream panelling, and a basket-weave parquet floor (three slats a tile, turning tile to tile, so tiles are easy to count).

@@ -24,6 +24,7 @@ import "./ui/ui.css";
 import "./ui/screens.css";
 import "./ui/phase5.css";
 import "./ui/toy.css";
+import "./ui/help.css";
 import { Renderer } from "./render/Renderer";
 import { Net, serverUrl, type HeistRoom } from "./net/Net";
 import { GameScene } from "./game/GameScene";

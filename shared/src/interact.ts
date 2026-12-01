@@ -1,15 +1,16 @@
 // "What would E do here?" (PLAN.md Sections 2 and 4.8). One rule used by the
 // server (to act) and the client (to show the prompt), so they always agree.
 //
-// The nearest thing within reach wins: an item to pick up or lift, a vent, a
-// latch, a locked door, or a bell to ring. `allowed` says whether this role can do it.
+// The nearest thing within reach wins: an item to pick up or lift, food to eat
+// or pouch, Kiwi (for Mochi to hand her food), a vent, a latch, a locked door, or
+// a bell to ring. `allowed` says whether this role can do it.
 
 import { TUNING } from "./tuning.js";
 import type { Role } from "./types.js";
 import { type Action, canDo, whoCan } from "./roles.js";
 import { type Grid, type OpenSet, type Tile, type Vec2, tileCenter } from "./grid.js";
 
-export type TargetKind = "item" | "vent" | "latch" | "door" | "bell";
+export type TargetKind = "item" | "food" | "friend" | "vent" | "latch" | "door" | "bell";
 
 export interface InteractItem {
   id: string;
@@ -19,6 +20,19 @@ export interface InteractItem {
   carriedBy: string;
   onLedge: boolean;
   visible: boolean;
+}
+
+/** A food spot (Level 5): strawberry, cheese or blueberries. */
+export interface InteractFood { id: string; kind: string; x: number; z: number; ready: boolean; }
+
+/** Another player (Mochi hands food to Kiwi). */
+export interface InteractFriend { id: string; role: string; x: number; z: number; }
+
+/** What else is around: food spots, the other players, and how much food Mochi carries. */
+export interface InteractExtra {
+  food?: Iterable<InteractFood>;
+  friends?: Iterable<InteractFriend>;
+  pouch?: number;
 }
 
 export interface InteractTarget {
@@ -36,9 +50,11 @@ export interface InteractTarget {
   doorId?: string;
   /** The vent tile this vent leads to. */
   ventTo?: Tile;
+  /** The food at a food spot. */
+  food?: string;
 }
 
-const PRIORITY: Record<TargetKind, number> = { item: 0, latch: 1, vent: 2, door: 3, bell: 4 };
+const PRIORITY: Record<TargetKind, number> = { item: 0, food: 1, friend: 2, latch: 3, vent: 4, door: 5, bell: 6 };
 
 function itemAction(kind: string): Action {
   return kind === "heavy" ? "liftHeavy" : kind === "croissant" ? "liftCroissant" : "pickUpSmall";
@@ -50,7 +66,7 @@ function make(kind: TargetKind, id: string, action: Action, role: Role, at: Vec2
 
 /** Every target within reach of a player, nearest first. */
 export function interactTargets(
-  grid: Grid, open: OpenSet, items: Iterable<InteractItem>, role: Role, pos: Vec2,
+  grid: Grid, open: OpenSet, items: Iterable<InteractItem>, role: Role, pos: Vec2, extra: InteractExtra = {},
 ): InteractTarget[] {
   const reach = TUNING.player.interactRange;
   const out: InteractTarget[] = [];
@@ -61,11 +77,29 @@ export function interactTargets(
     const d = near(item);
     if (d <= reach) out.push(make("item", item.id, itemAction(item.kind), role, { x: item.x, z: item.z }, d));
   }
+  // Food: Kiwi eats it on the spot, Mochi stuffs it in her cheeks. Pip leaves it alone.
+  for (const f of extra.food ?? []) {
+    if (!f.ready) continue;
+    const d = near(f);
+    if (d > reach) continue;
+    const action: Action = role === "mochi" ? "pouchFood" : "eatFood";
+    out.push({ ...make("food", f.id, action, role, { x: f.x, z: f.z }, d), canBeDoneBy: ["kiwi", "mochi"], food: f.kind });
+  }
+  // Mochi with food in her cheeks can hand Kiwi one.
+  if (role === "mochi" && (extra.pouch ?? 0) > 0) {
+    for (const friend of extra.friends ?? []) {
+      if (friend.role !== "kiwi") continue;
+      const d = near(friend);
+      if (d <= reach) out.push(make("friend", friend.id, "giveFood", role, { x: friend.x, z: friend.z }, d));
+    }
+  }
+  // You crawl into a vent by standing on its grate: a shorter reach, so grabbing food or an
+  // item next to a vent (Level 5's closet) doesn't send you back down the tube.
   for (const [a, b] of grid.ventPairs) {
     for (const [from, to] of [[a, b], [b, a]] as const) {
       const c = tileCenter(from);
       const d = near(c);
-      if (d <= reach) out.push({ ...make("vent", `${from.x},${from.y}`, "vent", role, c, d), ventTo: to });
+      if (d <= TUNING.mochi.ventReach) out.push({ ...make("vent", `${from.x},${from.y}`, "vent", role, c, d), ventTo: to });
     }
   }
   for (const door of grid.doors) {
@@ -93,7 +127,7 @@ export function interactTargets(
 
 /** The single target E acts on: the nearest one. */
 export function interactTarget(
-  grid: Grid, open: OpenSet, items: Iterable<InteractItem>, role: Role, pos: Vec2,
+  grid: Grid, open: OpenSet, items: Iterable<InteractItem>, role: Role, pos: Vec2, extra: InteractExtra = {},
 ): InteractTarget | null {
-  return interactTargets(grid, open, items, role, pos)[0] ?? null;
+  return interactTargets(grid, open, items, role, pos, extra)[0] ?? null;
 }

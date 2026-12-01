@@ -197,6 +197,7 @@ const SOUNDS: Record<string, Maker> = {
     tone(s, o, t, { from: 120, to: 50, dur: 0.3, gain: 0.3 });
     for (let i = 0; i < 4; i++) tone(s, o, t, { from: 1500 + Math.random() * 2000, dur: 0.25, gain: 0.04, at: 0.05 + i * 0.05 });
   },
+  pouch: (s, o, t) => { tone(s, o, t, { type: "triangle", from: 700, to: 1250, dur: 0.08, gain: 0.1 }); noise(s, o, t, { dur: 0.05, gain: 0.07, freq: 2200, q: 3, at: 0.06 }); },
   munch: (s, o, t) => { for (let i = 0; i < 3; i++) noise(s, o, t, { dur: 0.06, gain: 0.2, freq: 1500, q: 3, at: i * 0.11 }); },
   // Doors and wires
   lockClick: (s, o, t) => { noise(s, o, t, { dur: 0.02, gain: 0.3, type: "highpass", freq: 3000 }); tone(s, o, t, { from: 2200, dur: 0.03, gain: 0.08 }); },

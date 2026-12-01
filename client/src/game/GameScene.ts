@@ -11,8 +11,9 @@
 
 import * as THREE from "three";
 import {
-  type Carry, type Grid, type LevelDef, type OpenSet, type Role, type ServerMessages, ROLES, TUNING,
-  exitZone, findPath, getLevel, inZone, interactTarget, isWalkableForCat, moveSpeed, levelGrid, parseMap,
+  type Carry, type FoodKind, type Grid, type InteractExtra, type InteractFood, type InteractFriend, type LevelDef, type OpenSet,
+  type Role, type ServerMessages, FOOD_COLOR, ROLES, TUNING, colorFlashing, exitZone, findPath, getLevel, inZone, interactTarget,
+  isWalkableForCat, moveSpeed, levelGrid, onMatchingSurface, parseMap, pouchList, tileCenter,
 } from "@snikisnak/shared";
 import type { HeistRoom, HeistView, PlayerView } from "../net/Net";
 import { INTERP_DELAY_MS, Interp } from "../net/Interp";
@@ -26,10 +27,13 @@ import { type DoorView, buildLevel } from "./LevelBuilder";
 import { CHARACTER_SCALE, Character } from "./Characters";
 import { CatView } from "./CatView";
 import { JarStage } from "./JarStage";
-import { ItemView, JarView, ProgressRing } from "./Props";
+import { FoodView, ItemView, JarView, ProgressRing } from "./Props";
 import { LocalController } from "./LocalController";
 import { type DebugPlayer, DevPanel } from "../dev/DevPanel";
-import { type CatMood, Hud, type Prompt, type TeamMember } from "../ui/Hud";
+import { type AbilityState, type CatMood, Hud, type Prompt, type StatusChip, type TeamMember } from "../ui/Hud";
+import { type GoalFlags, PlanPanel } from "../ui/PlanPanel";
+import { type WorldTag, WorldTags } from "../ui/WorldTags";
+import { GOALS } from "../content/goals";
 import { Bubbles } from "../ui/Bubbles";
 import { FlowOverlay } from "../ui/FlowOverlay";
 import { CHARACTERS } from "../content/characters";
@@ -52,6 +56,38 @@ const HEAD_HEIGHT: Record<Role, number> = { kiwi: 0.6 * CHARACTER_SCALE, mochi: 
 /** Where the third-person camera looks: a little above each character's head. */
 const LOOK_HEIGHT: Record<Role, number> = { kiwi: 0.85 * CHARACTER_SCALE, mochi: 0.85 * CHARACTER_SCALE, pip: 1.1 * CHARACTER_SCALE };
 
+/** Kiwi's food colours as palette colours (null = her own leaf green). */
+function foodHex(color: string): number | null {
+  return color === "red" ? PALETTE.jam : color === "yellow" ? PALETTE.cheese : color === "blue" ? PALETTE.blueberry : null;
+}
+const FOOD_THE: Record<FoodKind, string> = { strawberry: "the strawberry", cheese: "the cheese", blueberry: "the blueberries" };
+const FOOD_ONE: Record<FoodKind, string> = { strawberry: "a strawberry", cheese: "some cheese", blueberry: "a blueberry" };
+const FOOD_LABEL: Record<string, string> = { strawberry: "Strawberry", cheese: "Cheese", blueberry: "Blueberries" };
+/** The list item's tag, and how callouts name it. */
+const ITEM_LABEL: Record<string, string> = { thimble: "Thimble", honey_jar: "Honey", pen_nib: "Pen nib", blue_button: "Button" };
+const ITEM_SHORT: Record<string, string> = { thimble: "the thimble", honey_jar: "the honey", pen_nib: "the pen nib", blue_button: "the button" };
+/** World tags further than this from you are hidden (the exit and friends always show). */
+const TAG_RANGE = 9;
+/** A ping's tag lasts as long as its stamp on the floor (Pings.ts). */
+const PING_TAG_LIFE = 4;
+const PING_LABEL: Record<number, string> = { 1: "Go here", 2: "Cat!", 3: "Wait", 4: "Help!" };
+
+/** What the team was doing last frame (for the callouts). */
+interface TeamWatch {
+  open: Set<string>;
+  carrier: string;
+  itemHome: boolean;
+  bell: boolean;
+  picking: boolean;
+  latching: boolean;
+  /** Who last worked on a door: "pip" picking or "mochi" at the latch. */
+  opener: string;
+  colors: Map<string, string>;
+  flashing: boolean;
+  pouch: Map<string, number>;
+  jarred: Set<string>;
+}
+
 export interface GameSceneOptions {
   /** Show the F1 overlay (dev mode or ?debug=1). */
   debug: boolean;
@@ -64,6 +100,16 @@ export class GameScene {
   readonly run: number;
   private readonly root = new THREE.Group();
   private readonly entities = new Map<string, Entity>();
+  private readonly food = new Map<string, FoodView>();
+  private readonly plan: PlanPanel;
+  private readonly tags: WorldTags;
+  /** Tags that never move: vents, latches, locked doors, bells, the exit. */
+  private readonly staticTags: WorldTag[] = [];
+  /** What the team was doing last frame, for the callouts. */
+  private watch: TeamWatch | null = null;
+  /** Pings still showing (4 s), so they can get a tag with the pinger's face. */
+  private readonly recentPings: Array<{ id: number; kind: number; x: number; z: number; from: string; until: number }> = [];
+  private pingSeq = 0;
   private readonly items = new Map<string, ItemView>();
   private readonly effects = new Effects();
   private readonly cat: CatView;
@@ -163,10 +209,14 @@ export class GameScene {
 
     this.hud = new Hud(opts.uiRoot, (a) => room.send(a.type, a.type === "select" ? { level: a.level } : {}), this.sound);
     this.hud.setLevel(`Level ${this.level.id} — ${this.level.name}`, this.level.listItem?.name ?? null);
+    this.plan = new PlanPanel(opts.uiRoot, this.level.id, `Level ${this.level.id} — ${this.level.name}`);
+    this.tags = new WorldTags(opts.uiRoot);
+    this.buildStaticTags();
     this.bubbles = new Bubbles(opts.uiRoot, this.sound.blips);
     this.cards = new Cards(opts.uiRoot, this.sound);
     this.flow = new FlowOverlay(opts.uiRoot, this.level, () => { this.sound.sfx.play("pap", undefined, 1, "ui"); room.send("ready", { ready: true }); },
       this.sound, () => this.showIntroCards());
+    this.flow.setRole(this.controller.current?.role ?? "");
     this.jarCut = document.createElement("div");
     this.jarCut.className = "cutscene jar-cut";
     this.jarCut.innerHTML = '<div class="letterbox top"></div><div class="letterbox bottom"></div>';
@@ -201,6 +251,7 @@ export class GameScene {
       room.onMessage("card", (m: ServerMessages["card"]) => this.cards.show([m.cardId])),
       room.onMessage("ping", (m: ServerMessages["ping"]) => {
         this.pings.add(m.kind, m.x, m.z);
+        this.recentPings.push({ id: ++this.pingSeq, kind: m.kind, x: m.x, z: m.z, from: m.from, until: this.t + PING_TAG_LIFE });
         this.sound.sfx.play(`ping${m.kind}`, { x: m.x, z: m.z }, 1, "ui");
       }),
     );
@@ -268,6 +319,12 @@ export class GameScene {
       }
     });
     state.doors?.forEach((d, id) => this.doors.get(id)?.setOpen(d.open));
+    state.food?.forEach((f, id) => {
+      if (this.food.has(id)) return;
+      const view = new FoodView(id, f.kind, f.x, f.z);
+      this.root.add(view.root);
+      this.food.set(id, view);
+    });
 
     this.cat.push(state.cat, now);
   }
@@ -422,6 +479,8 @@ export class GameScene {
       const own = e.owned ? this.controller.owned.get(e.id) : undefined;
       const pose = own ?? e.interp.sample(renderAt);
       if (!pose || !p) continue;
+      if (e.character.role === "kiwi") e.character.setFoodColor(foodHex(p.color), colorFlashing(p.colorLeft), dt);
+      if (e.character.role === "mochi") e.character.setCheeks(pouchList(p.pouch).length, dt);
       e.character.setPose(pose.x, pose.z, pose.facing);
       e.character.update(dt, {
         moving: pose.moving && !p.jarred,
@@ -435,6 +494,8 @@ export class GameScene {
       const item = state.items.get(id);
       if (!item) return;
       const carrier = item.carriedBy ? this.entities.get(item.carriedBy) : undefined;
+      const carrierState = item.carriedBy ? state.players.get(item.carriedBy) : undefined;
+      view.setTint(carrierState?.role === "kiwi" ? foodHex(carrierState.color) : null);
       if (carrier) {
         view.onBack(carrier.character.root, BACK_HEIGHT[carrier.character.role], item.kind !== "small");
       } else {
@@ -444,6 +505,7 @@ export class GameScene {
       view.root.visible = item.visible;
     });
 
+    state.food?.forEach((f, id) => this.food.get(id)?.update(f.ready, dt));
     for (const door of this.doors.values()) door.update(dt);
     for (const b of this.bellViews) {
       b.t += dt;
@@ -475,6 +537,7 @@ export class GameScene {
     this.updateCamera(state.phase, me);
     this.effects.update(dt);
     this.updateHud(state, open, suspicious);
+    this.updateTags(state, open);
     this.bubbles.update(this.renderer.camera);
     this.dev?.update(dt);
   }
@@ -543,6 +606,12 @@ export class GameScene {
     const playing = state.phase === "playing";
     this.hud.setPlaying(playing);
     this.hud.setPrompt(playing && me && own ? this.promptFor(state, me, own, open) : null);
+    this.hud.setStatus(playing && me ? this.statusFor(state, me) : null);
+    const myRole = (me?.role as Role) ?? "";
+    this.plan.setRole(myRole);
+    this.plan.setPlaying(playing && !this.jarStage.active);
+    this.plan.update(this.goalFlags(state, open));
+    this.watchTeam(state, open, playing);
 
     const c = state.cat;
     const chasing = c.state === "CHASE" || c.state === "POUNCE";
@@ -561,13 +630,22 @@ export class GameScene {
       if (p.hidden && p.mode !== "vent") status.push("hidden");
       if (p.mode === "covering") status.push("covering");
       if (p.mode === "covered") status.push("covered");
+      if (p.role === "kiwi" && p.color) status.push(p.color);
       if (p.carrying) status.push("carrying");
       if (this.talking.has(p.id)) status.push("talking");
       if (p.micOff) status.push("mic off");
-      team.push({ role: p.role as Role, name: p.name, me: p.id === this.controller.controlled, seen: p.seen, status });
+      team.push({
+        role: p.role as Role, name: p.name, me: p.id === this.controller.controlled, seen: p.seen, status,
+        color: p.role === "kiwi" ? p.color : undefined, colorLeft: p.colorLeft,
+        pouch: p.role === "mochi" ? pouchList(p.pouch) : undefined,
+      });
     });
     this.hud.setTeam(team);
-    this.hud.setAbilities((me?.role as Role) ?? "");
+    this.hud.setAbilities(myRole, myRole ? GOALS[this.level.id]?.abilities[myRole] : undefined);
+    const st: AbilityState | null = !me ? null
+      : me.role === "kiwi" ? { color: me.color, colorLeft: me.colorLeft }
+      : me.role === "mochi" ? { pouch: pouchList(me.pouch) } : null;
+    this.hud.setAbilityState(st);
 
     const item = state.items.get("item");
     this.hud.setItemDone(!!item && inZone(this.grid, this.zone, item.x, item.z));
@@ -612,7 +690,7 @@ export class GameScene {
 
     const items: Array<{ id: string; kind: string; x: number; z: number; carriedBy: string; onLedge: boolean; visible: boolean }> = [];
     state.items.forEach((i) => items.push(i));
-    const target = interactTarget(this.grid, open, items, me.role as Role, pos);
+    const target = interactTarget(this.grid, open, items, me.role as Role, pos, this.interactExtra(state, me));
     if (!target) return me.mode === "covering" ? { text: "Covering..." } : null;
     if (!target.allowed) {
       const names = target.canBeDoneBy.map((r) => CHARACTERS[r].name).join(" or ");
@@ -627,7 +705,199 @@ export class GameScene {
       case "bell": return state.bellWait > 0
         ? { text: "The bell needs a moment...", disabled: true }
         : { text: "E — Ring the bell" };
+      case "food": {
+        const kind = (target.food ?? "blueberry") as FoodKind;
+        if (me.role === "mochi") {
+          const n = pouchList(me.pouch).length;
+          return n >= TUNING.mochi.pouchMax
+            ? { text: `Cheeks full (${n}/${TUNING.mochi.pouchMax}). Give Kiwi one first`, disabled: true }
+            : { text: `E — Stuff ${FOOD_THE[kind]} in your cheeks (${n + 1}/${TUNING.mochi.pouchMax})` };
+        }
+        return { text: `E — Eat ${FOOD_THE[kind]}: turn ${FOOD_COLOR[kind]} for ${TUNING.kiwi.colorTime} s` };
+      }
+      case "friend": {
+        const next = pouchList(me.pouch)[0] ?? "blueberry";
+        return { text: `E — Give Kiwi ${FOOD_ONE[next]} (she turns ${FOOD_COLOR[next]})` };
+      }
     }
+  }
+
+  /** Food spots and the other players, for the interaction rule (Level 5). */
+  private interactExtra(state: HeistView, me: PlayerView): InteractExtra {
+    const food: InteractFood[] = [];
+    state.food?.forEach((f) => food.push(f));
+    const friends: InteractFriend[] = [];
+    state.players.forEach((p) => {
+      if (p.id !== me.id && !p.jarred && p.connected && p.mode !== "vent") friends.push({ id: p.id, role: p.role, x: p.x, z: p.z });
+    });
+    return { food, friends, pouch: pouchList(me.pouch).length };
+  }
+
+  /** Your situation in a word or two, above the prompt: hidden, blended, covered, noticed, chased. */
+  private statusFor(state: HeistView, me: PlayerView): StatusChip | null {
+    if (me.jarred || me.mode === "vent") return null;
+    const c = state.cat;
+    if (c.targetId === me.id && (c.state === "CHASE" || c.state === "POUNCE")) return { text: "He's after you! Get under furniture!", kind: "danger" };
+    if (me.mode === "covered") return { text: "Kiwi is covering you: you're quiet", kind: "safe" };
+    if (me.mode === "covering") {
+      let who = "";
+      state.players.forEach((p) => { if (p.mode === "covered") who = CHARACTERS[p.role as Role]?.name ?? ""; });
+      return { text: who ? `Covering ${who}` : "Covering: stand right next to a friend", kind: who ? "safe" : "warn" };
+    }
+    if (me.hidden) {
+      const blended = me.role === "kiwi" && onMatchingSurface(this.grid, me, me.color);
+      return { text: blended ? "Blended into the rug: don't move!" : "Hidden", kind: "safe" };
+    }
+    if (me.seen >= TUNING.detect.question) return { text: "He's noticed you! Freeze or hide", kind: "warn" };
+    return null;
+  }
+
+  /** What the plan's steps check (content/goals.ts). */
+  private goalFlags(state: HeistView, open: OpenSet): GoalFlags {
+    const item = state.items.get("item");
+    const itemHome = !!item && inZone(this.grid, this.zone, item.x, item.z);
+    const f: GoalFlags = {
+      item_carried: !!item && (!!item.carriedBy || itemHome), item_home: itemHome,
+      door_open: open.size > 0, bell_rung: state.bellWait > 0,
+    };
+    state.players.forEach((p) => {
+      if (!p.jarred && inZone(this.grid, this.zone, p.x, p.z)) f.past_cat = true;
+      if (p.mode === "covered") f.cover_used = true;
+      if (p.mode === "covered" && p.role === "pip" && p.carrying) f.cover_pip_carrying = true;
+      if (p.role === "mochi" && p.pouch) f.pouch_food = true;
+      if (p.role === "kiwi" && p.color === "blue") { f.kiwi_blue = true; f.pouch_food = true; }
+    });
+    return f;
+  }
+
+  /** Callouts: say what the team just did, so everyone knows what changed and what's next. */
+  private watchTeam(state: HeistView, open: OpenSet, playing: boolean): void {
+    const item = state.items.get("item");
+    const itemHome = !!item && inZone(this.grid, this.zone, item.x, item.z);
+    const now: TeamWatch = {
+      open: new Set(open), carrier: item?.carriedBy ?? "", itemHome, bell: state.bellWait > 0,
+      picking: false, latching: false, colors: new Map(), flashing: false, pouch: new Map(), jarred: new Set(),
+      opener: this.watch?.opener ?? "",
+    };
+    state.players.forEach((p) => {
+      if (p.holdKind === "pick") now.picking = true;
+      if (p.holdKind === "latch") now.latching = true;
+      now.colors.set(p.id, p.color);
+      if (p.role === "kiwi" && colorFlashing(p.colorLeft)) now.flashing = true;
+      now.pouch.set(p.id, pouchList(p.pouch).length);
+      if (p.jarred) now.jarred.add(p.id);
+    });
+    if (now.picking) now.opener = "pip";
+    else if (now.latching) now.opener = "mochi";
+    const was = this.watch;
+    this.watch = now;
+    if (!playing || !was) return;
+    const say = (text: string, role: Role | null = null): void => this.hud.callout(text, role);
+    const nameOf = (id: string): { name: string; role: Role | null } => {
+      const p = state.players.get(id);
+      const role = (p?.role as Role) ?? null;
+      return { name: role ? CHARACTERS[role].name : "Someone", role };
+    };
+    const itemName = ITEM_SHORT[this.level.listItem?.model ?? ""] ?? "the item";
+    for (const id of now.open) {
+      if (was.open.has(id)) continue;
+      if (now.opener === "mochi" || was.opener === "mochi") say("Mochi opened the latch. The door's open!", "mochi");
+      else if (now.opener === "pip" || was.opener === "pip") say("Pip picked the lock. The door's open!", "pip");
+      else say("The door's open!");
+    }
+    if (now.picking && !was.picking) say("Pip is picking the lock. It clicks: Kiwi, cover him!", "pip");
+    if (now.carrier !== was.carrier) {
+      if (now.carrier) {
+        const who = nameOf(now.carrier);
+        say(item?.kind === "heavy" ? `${who.name} lifted ${itemName}. Heavy and loud: cover him!` : `${who.name} has ${itemName}!`, who.role);
+      } else if (!now.itemHome) {
+        say(`${itemName[0].toUpperCase()}${itemName.slice(1)} is on the floor. Pick it up!`);
+      }
+    }
+    if (now.itemHome && !was.itemHome) say(`${itemName[0].toUpperCase()}${itemName.slice(1)} is at the exit. Everyone out!`);
+    if (now.bell && !was.bell) say("Ding! Sir Crumbs is off to look at the bell.", "mochi");
+    state.players.forEach((p) => {
+      const role = p.role as Role;
+      if (role === "kiwi" && p.color && p.color !== (was.colors.get(p.id) ?? "")) say(`Kiwi is ${p.color} for ${TUNING.kiwi.colorTime} s!`, "kiwi");
+      const n = now.pouch.get(p.id) ?? 0;
+      if (role === "mochi" && n > (was.pouch.get(p.id) ?? 0)) say(`Mochi has ${n} in her cheeks. Bring one to Kiwi!`, "mochi");
+      if (now.jarred.has(p.id) && !was.jarred.has(p.id)) say(`${CHARACTERS[role].name} got jarred! Two of you: hold F at the jar.`, role);
+      if (!now.jarred.has(p.id) && was.jarred.has(p.id)) say(`${CHARACTERS[role].name} is free!`, role);
+    });
+    if (now.flashing && !was.flashing) say("Kiwi's colour is fading!", "kiwi");
+  }
+
+  /** Vents, latches, locked doors, bells and the exit: tags that stay put. */
+  private buildStaticTags(): void {
+    for (const t of this.grid.vents) {
+      const c = tileCenter(t);
+      this.staticTags.push({ id: `vent-${t.x},${t.y}`, x: c.x, y: 0.45, z: c.z, roles: ["mochi"], label: "Vent", key: "E", visible: true });
+    }
+    for (const d of this.grid.doors) {
+      const view = this.doors.get(d.id);
+      if (view) this.staticTags.push({ id: `door-${d.id}`, x: view.centre.x, y: 1.5, z: view.centre.z, roles: ["pip"], label: "Locked", key: "Hold E", visible: true });
+      if (d.latch) {
+        const c = tileCenter(d.latch);
+        this.staticTags.push({ id: `latch-${d.id}`, x: c.x, y: 0.75, z: c.z, roles: ["mochi"], label: "Latch", key: "E", visible: true });
+      }
+    }
+    this.grid.bells.forEach((b, i) => {
+      this.staticTags.push({ id: `bell-${i}`, x: b.x, y: 1.45, z: b.z, roles: ["mochi"], label: "Bell", key: "E", visible: true });
+    });
+    if (this.grid.exits.length) {
+      const ex = this.grid.exits.reduce((n, t) => n + t.x + 0.5, 0) / this.grid.exits.length;
+      const ez = this.grid.exits.reduce((n, t) => n + t.y + 0.5, 0) / this.grid.exits.length;
+      this.staticTags.push({ id: "exit", x: ex, y: 1.1, z: ez, roles: "all", label: "Exit", visible: true, edge: true });
+    }
+  }
+
+  /** Place the world tags: what you can use, whose job it is, and where your friends and the exit are. */
+  private updateTags(state: HeistView, open: OpenSet): void {
+    const phase = state.phase;
+    const show = (phase === "playing" && this.cameraMode === "third") || phase === "briefing";
+    this.tags.setShown(show);
+    if (!show) return;
+    const me = this.controller.current;
+    const myRole = me?.role ?? "";
+    const list: WorldTag[] = [];
+    for (const t of this.staticTags) {
+      let visible = true;
+      if (t.id.startsWith("door-") || t.id.startsWith("latch-")) visible = !open.has(t.id.replace(/^(door|latch)-/, ""));
+      list.push({ ...t, visible });
+    }
+    const model = this.level.listItem?.model ?? "";
+    state.items.forEach((item, id) => {
+      const heavy = item.kind !== "small";
+      list.push({
+        id: `item-${id}`, x: item.x, y: heavy ? 0.85 : 0.55, z: item.z, roles: heavy ? ["pip"] : ["kiwi", "pip"],
+        label: ITEM_LABEL[model] ?? "Loot", key: "E", visible: item.visible && !item.carriedBy,
+      });
+    });
+    state.food?.forEach((f, id) => {
+      list.push({ id: `food-${id}`, x: f.x, y: 0.5, z: f.z, roles: ["kiwi", "mochi"], label: FOOD_LABEL[f.kind] ?? "Food", key: "E", visible: f.ready });
+    });
+    // Friends who are off screen: their face at the edge, pointing to them.
+    for (const e of this.entities.values()) {
+      if (e.id === this.controller.controlled) continue;
+      const p = state.players.get(e.id);
+      if (!p) continue;
+      const pos = e.character.root.position;
+      list.push({
+        id: `friend-${e.id}`, x: pos.x, y: HEAD_HEIGHT[e.character.role] + 0.2, z: pos.z, roles: [e.character.role],
+        label: p.jarred ? "Jarred!" : "", visible: p.mode !== "vent", edge: true, offOnly: true,
+      });
+    }
+    // Pings: what a friend marked, with their face, and an arrow at the edge if it's off screen.
+    for (let i = this.recentPings.length - 1; i >= 0; i--) if (this.recentPings[i].until <= this.t) this.recentPings.splice(i, 1);
+    for (const pg of this.recentPings) {
+      const role = state.players.get(pg.from)?.role as Role | undefined;
+      list.push({
+        id: `ping-${pg.id}`, x: pg.x, y: 0.7, z: pg.z, roles: role ? [role] : "all", label: PING_LABEL[pg.kind] ?? "Look",
+        visible: true, edge: true, className: `ping ping-${pg.kind}`,
+      });
+    }
+    const from = me ? { x: me.x, z: me.z } : { x: 0, z: 0 };
+    this.tags.update(list, this.renderer.camera, myRole, from, phase === "briefing" ? Infinity : TAG_RANGE, this.plan.rects());
   }
 
   private debugInfo(): { code: string; players: DebugPlayer[]; extra: string[] } {
@@ -661,6 +931,8 @@ export class GameScene {
     this.controller.dispose();
     this.dev?.dispose();
     this.hud.dispose();
+    this.plan.dispose();
+    this.tags.dispose();
     this.bubbles.dispose();
     this.flow.dispose();
     this.renderer.setTopDown(false);

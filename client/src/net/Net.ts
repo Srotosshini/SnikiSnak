@@ -13,7 +13,13 @@ export interface PlayerView {
   x: number; z: number; facing: number; moving: boolean; sneaking: boolean;
   hidden: boolean; seen: number; jarred: boolean; rescue: number; carrying: string;
   mode: string; holdKind: string; hold: number; micOff: boolean;
+  /** Kiwi's food colour ("" = leaf green) and the seconds it has left. */
+  color: string; colorLeft: number;
+  /** Mochi's cheek pouch: food kinds, oldest first, comma-separated. */
+  pouch: string;
 }
+/** A food spot (Level 5). */
+export interface FoodView { id: string; kind: string; x: number; z: number; ready: boolean; }
 export interface DoorView { id: string; open: boolean; pick: number; }
 export interface CatView {
   x: number; z: number; facing: number; headYaw: number; state: string; alert: number;
@@ -36,6 +42,7 @@ export interface HeistView {
   cat: CatView;
   items: MapView<ItemView>;
   doors: MapView<DoorView>;
+  food?: MapView<FoodView>;
   toJSON(): unknown;
 }
 

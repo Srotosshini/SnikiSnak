@@ -218,7 +218,8 @@ export class HeistRoom extends Room<{ state: HeistState }> {
     players.forEach((p, i) => {
       const s = tileCenter(spawns[i % spawns.length]);
       p.assign({ x: s.x, z: s.z, facing: 0, moving: false, sneaking: false, hidden: false, seen: 0,
-                 jarred: false, rescue: 0, carrying: "", mode: "", holdKind: "", hold: 0, ready: false });
+                 jarred: false, rescue: 0, carrying: "", mode: "", holdKind: "", hold: 0, ready: false,
+                 color: "", colorLeft: 0, pouch: "" });
       this.sim.addPlayer(p);
     });
 

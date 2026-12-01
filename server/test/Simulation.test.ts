@@ -2,7 +2,7 @@
 // tick directly (no network). PLAN.md Sections 4.3–4.9 and the Phase 2 acceptance tests.
 
 import assert from "assert";
-import { type Role, TUNING, getLevel, tileCenter } from "@snikisnak/shared";
+import { type Role, TUNING, getLevel, pouchList, tileCenter } from "@snikisnak/shared";
 import { HeistState, PlayerState } from "../src/rooms/schema/HeistState.js";
 import { Simulation } from "../src/game/Simulation.js";
 
@@ -561,5 +561,142 @@ describe("Level 3: the counter bell", () => {
     t.sim.interact("pip");
     assert.ok(!t.log.noises.some((n) => n.startsWith("bell")), "no ding");
     assert.ok(t.log.barks.includes("pip:wrong_pip_bell"));
+  });
+});
+
+describe("Level 5: food, Mochi's pouch and Kiwi's colours", () => {
+  it("Mochi stuffs food in her cheeks (up to 3), and taken food grows back after a while", () => {
+    const t = setup(5, ["mochi"]);
+    const mochi = t.player("mochi");
+    t.place("mochi", 1.5, 2.2); // in the closet, by the blueberries at (1, 1)
+    t.sim.interact("mochi");
+    assert.strictEqual(mochi.pouch, "blueberry");
+    const spot = t.state.food.get("food-1,1")!;
+    assert.strictEqual(spot.ready, false, "gone for now");
+    t.place("mochi", 2.5, 1.9); // by the blueberries at (2, 1)
+    t.sim.interact("mochi");
+    assert.strictEqual(mochi.pouch, "blueberry,blueberry");
+    t.run(TUNING.food.respawn + 0.1);
+    assert.strictEqual(spot.ready, true, "they grow back");
+    t.place("mochi", 1.5, 2.2);
+    t.sim.interact("mochi");
+    assert.strictEqual(pouchList(mochi.pouch).length, TUNING.mochi.pouchMax);
+    // A fourth doesn't fit, and she says so.
+    t.place("mochi", 2.5, 1.9);
+    t.sim.interact("mochi");
+    assert.strictEqual(pouchList(mochi.pouch).length, TUNING.mochi.pouchMax);
+    assert.strictEqual(t.state.food.get("food-2,1")!.ready, true, "the food stays where it is");
+    t.run(TUNING.bark.perCharacter + 0.5);
+    assert.ok(t.log.barks.includes("mochi:ability_mochi_full"), t.log.barks.join(", "));
+  });
+
+  it("Kiwi eats food on the spot: its colour for 20 s, a warning near the end, then green again", () => {
+    const t = setup(5, ["kiwi"]);
+    const kiwi = t.player("kiwi");
+    t.place("kiwi", 4.5, 11.8); // by the strawberry at (4, 12)
+    t.sim.interact("kiwi");
+    assert.strictEqual(kiwi.color, "red");
+    assert.strictEqual(kiwi.colorLeft, TUNING.kiwi.colorTime);
+    t.run(TUNING.kiwi.colorTime - TUNING.kiwi.flashLast - 0.5);
+    assert.strictEqual(kiwi.color, "red", "still red");
+    t.run(TUNING.kiwi.flashLast + 0.6);
+    assert.strictEqual(kiwi.color, "", "back to leaf green");
+    assert.strictEqual(kiwi.colorLeft, 0);
+    t.run(TUNING.bark.perCharacter);
+    assert.ok(t.log.barks.includes("kiwi:ability_kiwi_fade"), "she warns everyone she's fading");
+  });
+
+  it("Mochi hands Kiwi the oldest food in her cheeks, and Kiwi changes colour at once", () => {
+    const t = setup(5, ["kiwi", "mochi"]);
+    const kiwi = t.player("kiwi"), mochi = t.player("mochi");
+    mochi.pouch = "blueberry,cheese";
+    t.place("kiwi", 8.5, 10.5);
+    t.place("mochi", 8.5, 11.2);
+    t.sim.interact("mochi");
+    assert.strictEqual(kiwi.color, "blue");
+    assert.strictEqual(mochi.pouch, "cheese");
+    t.sim.interact("mochi");
+    assert.strictEqual(kiwi.color, "yellow");
+    assert.strictEqual(mochi.pouch, "");
+    t.sim.interact("mochi"); // nothing left to give
+    assert.strictEqual(kiwi.color, "yellow");
+  });
+
+  it("Pip leaves the food alone", () => {
+    const t = setup(5, ["pip"]);
+    t.place("pip", 4.5, 11.8);
+    t.sim.interact("pip");
+    assert.strictEqual(t.state.food.get("food-4,12")!.ready, true);
+    assert.ok(t.log.barks.includes("pip:wrong_pip_food"));
+  });
+
+  it("Kiwi standing still on a rug of her colour is hidden; walking, or the wrong colour, isn't", () => {
+    const t = setup(5, ["kiwi"]);
+    const kiwi = t.player("kiwi");
+    kiwi.color = "blue";
+    kiwi.colorLeft = TUNING.kiwi.colorTime;
+    t.place("kiwi", 12.5, 8.5); // the blue rug's corner
+    t.run(TUNING.kiwi.stillToBlend + 0.2);
+    assert.strictEqual(kiwi.hidden, true, "part of the rug");
+    // Walking across it breaks the blend.
+    const r = t.sim.receivePos("kiwi", { x: 12.65, z: 8.5, facing: 0, moving: true, sneaking: false, seq: 1 });
+    assert.ok(r.ok);
+    t.run(DT * 2);
+    assert.strictEqual(kiwi.hidden, false, "moving shows her");
+    // The wrong colour never blends.
+    kiwi.color = "red";
+    t.place("kiwi", 12.5, 8.5);
+    t.run(1);
+    assert.strictEqual(kiwi.hidden, false);
+    t.run(TUNING.bark.perCharacter);
+    assert.ok(t.log.barks.some((b) => b.startsWith("kiwi:ability_kiwi_blend")), "she said she blended in");
+  });
+
+  it("the whole plan works: closet berries, the hand-off, a blue Kiwi takes the button in plain sight, Pip opens the pet door", () => {
+    const t = setup(5);
+    t.skipGrace();
+    // Mochi crawls from the vent by the spawn into the closet...
+    t.place("mochi", 6.5, 12.5);
+    t.sim.interact("mochi");
+    t.run(TUNING.mochi.ventTime + 0.1);
+    assert.deepStrictEqual([t.player("mochi").x, t.player("mochi").z], [2.5, 2.5], "in the closet");
+    // ...fills her cheeks with blueberries...
+    t.place("mochi", 1.5, 2.2);
+    t.sim.interact("mochi");
+    t.place("mochi", 2.5, 1.9);
+    t.sim.interact("mochi");
+    assert.strictEqual(t.player("mochi").pouch, "blueberry,blueberry");
+    // ...and crawls back out.
+    t.place("mochi", 2.5, 2.5);
+    t.sim.interact("mochi");
+    t.run(TUNING.mochi.ventTime + 0.1);
+    assert.deepStrictEqual([t.player("mochi").x, t.player("mochi").z], [6.5, 12.5], "back by the spawn");
+    // She hands Kiwi a blueberry: Kiwi is blue.
+    t.place("mochi", 7.5, 11.6);
+    t.place("kiwi", 7.5, 12.4);
+    t.sim.interact("mochi");
+    assert.strictEqual(t.player("kiwi").color, "blue");
+    // Kiwi stands on the blue rug right in front of Sir Crumbs. He looks straight at her and sees a rug.
+    t.place("kiwi", 14.5, 6.7);
+    t.run(3);
+    assert.strictEqual(t.player("kiwi").hidden, true);
+    assert.ok(t.player("kiwi").seen < 0.05, `he didn't notice her (meter ${t.player("kiwi").seen.toFixed(2)})`);
+    t.sim.interact("kiwi");
+    assert.strictEqual(t.player("kiwi").carrying, "item", "she has the button");
+    // Pip picks the hook on the pet door, out of the cat's sight.
+    const door = t.sim.grid.doors[0].id;
+    t.place("pip", 23.5, 6.5);
+    t.sim.interact("pip");
+    t.sim.setHold("pip", "E", true);
+    t.run(TUNING.pip.pickTime + 0.2);
+    assert.strictEqual(t.state.doors.get(door)!.open, true, "the pet door is open");
+    t.sim.setHold("pip", "E", false);
+    // Everyone out with the button: three stars.
+    t.place("kiwi", 24.5, 6.5);
+    t.place("mochi", 24.5, 7.5);
+    t.place("pip", 25.4, 7.2);
+    t.run(1);
+    assert.strictEqual(t.log.complete.length, 1, "level complete");
+    assert.strictEqual(t.log.complete[0].stars, 3);
   });
 });

@@ -34,6 +34,8 @@ interface Model {
   eyes: THREE.Object3D[];
   /** Optional tail that swishes. */
   tail?: THREE.Object3D;
+  /** Mochi's cheeks, which puff up with each food in her pouch. */
+  cheeks?: THREE.Object3D[];
 }
 
 function buildKiwi(): Model {
@@ -68,8 +70,11 @@ function buildMochi(): Model {
   const body = new THREE.Group();
   body.add(part(ellipsoid(0.15, 0.15, 0.14), PALETTE.mochi, 0, 0.16, 0));
   body.add(part(ellipsoid(0.1, 0.09, 0.05), PALETTE.paper, 0, 0.13, 0.1, false)); // white tummy
+  const cheeks: THREE.Object3D[] = [];
   for (const sx of [-1, 1]) {
-    body.add(part(ellipsoid(0.065, 0.06, 0.06, 8), PALETTE.paper, sx * 0.11, 0.17, 0.07)); // cheeks
+    const cheek = part(ellipsoid(0.065, 0.06, 0.06, 8), PALETTE.paper, sx * 0.11, 0.17, 0.07);
+    cheeks.push(cheek);
+    body.add(cheek);
     const ear = part(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 8), MOCHI_PINK, sx * 0.09, 0.3, -0.01);
     ear.rotation.set(Math.PI / 2, 0, sx * 0.4);
     body.add(ear);
@@ -83,7 +88,7 @@ function buildMochi(): Model {
   body.add(part(ellipsoid(0.018, 0.014, 0.014, 6), MOCHI_PINK, 0, 0.19, 0.145, false)); // nose
   body.add(part(new THREE.BoxGeometry(0.11, 0.1, 0.06), PALETTE.blueberry, 0, 0.18, -0.15)); // tiny backpack
   for (const sx of [-1, 1]) body.add(part(ellipsoid(0.04, 0.025, 0.05, 6), MOCHI_PINK, sx * 0.07, 0.02, 0.05));
-  return { body, eyes };
+  return { body, eyes, cheeks };
 }
 
 function buildPip(): Model {
@@ -166,6 +171,9 @@ export class Character {
   private marker = true;
   private tinted: THREE.MeshLambertMaterial[] | null = null;
   private targetFacing = 0;
+  private foodAmount = 0;
+  private foodHex = 0;
+  private cheekScale = 1;
 
   constructor(readonly role: Role) {
     this.model = BUILDERS[role]();
@@ -229,6 +237,27 @@ export class Character {
     }
     const from = new THREE.Color(ROLE_COLOR[this.role]), to = new THREE.Color(color);
     for (const m of this.tinted) m.color.copy(from).lerp(to, Math.min(1, Math.max(0, amount)));
+  }
+
+  /**
+   * Kiwi's food colour (Section 2): her body blends to it, flashes for the last
+   * few seconds, then blends back to leaf green. `hex` is null when she has none.
+   */
+  setFoodColor(hex: number | null, flashing: boolean, dt: number): void {
+    if (hex !== null) this.foodHex = hex;
+    const want = hex === null || (flashing && Math.sin(this.t * Math.PI * 8) < 0) ? 0 : 1;
+    if (want === 0 && this.foodAmount === 0) return;
+    this.foodAmount += (want - this.foodAmount) * Math.min(1, dt * 10);
+    if (Math.abs(want - this.foodAmount) < 0.01) this.foodAmount = want;
+    this.setTint(this.foodHex, this.foodAmount);
+  }
+
+  /** Mochi's cheeks puff up a little with each food in her pouch (1 + 0.15 per item). */
+  setCheeks(count: number, dt: number): void {
+    const cheeks = this.model.cheeks;
+    if (!cheeks) return;
+    this.cheekScale += (1 + 0.15 * count - this.cheekScale) * Math.min(1, dt * 8);
+    for (const c of cheeks) c.scale.setScalar(this.cheekScale);
   }
 
   /** The gold "you" arrow: on in the overview, off behind the third-person camera. */

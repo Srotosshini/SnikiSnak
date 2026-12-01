@@ -1,8 +1,10 @@
 // The server tick (PLAN.md Section 9, "Server tick order"). Runs at TUNING.tickHz.
 //
-//  1. Apply accepted positions; advance vent travel; carried items follow.
+//  1. Apply accepted positions; advance vent travel; carried items follow;
+//     Kiwi's colour fades and eaten food grows back.
 //  2. Hold actions: lock picking, latches, cover, rescue (call it a night is in step 9).
-//  3. Status: who is hidden; ducking into a hide spot in front of the cat.
+//  3. Status: who is hidden (hide spots, cover, vents, Kiwi blending); ducking
+//     into a hide spot in front of the cat.
 //  4. Noise: footsteps, squeaky boards and queued action noises.
 //  6. The cat: hearing, vision, state machine, movement.
 //  7. Catch: put a jar over whoever he caught.
@@ -11,14 +13,14 @@
 // Steps 5 (Roomba) and 8 (plates) arrive in Phase 7.
 
 import {
-  type AbilityBark, type Carry, type Grid, type LevelDef, type NoiseEvent, type Role, type Tile,
+  type AbilityBark, type Carry, type FoodKind, type Grid, type InteractExtra, type LevelDef, type NoiseEvent, type Role, type Tile,
   type Vec2, type BarkEvent, ABILITY_BARKS, CAT_BUBBLES, EVENT_BARKS, SITUATION_CARDS, StepTimer, TUNING,
   WRONG_ROLE_BARKS, charAt, circleOverlapsSolid, pick,
   covered, exitZone, footstepNoise, hiddenInHideSpot, inHideSpot, inZone, interactTarget,
   isMoveAllowed, isWalkableForPlayer, parseMap, playerSolid, raycast, squeakNoise, tileCenter,
-  isWalkableForCat, levelGrid, worldToTile,
+  isWalkableForCat, levelGrid, worldToTile, FOOD_COLOR, colorFlashing, isBlended, onMatchingSurface, pouchList,
 } from "@snikisnak/shared";
-import { type HeistState, type PlayerState, CatState, DoorState, ItemState } from "../rooms/schema/HeistState.js";
+import { type HeistState, type PlayerState, CatState, DoorState, FoodState, ItemState } from "../rooms/schema/HeistState.js";
 import { type CatTarget, CatBrain } from "./CatBrain.js";
 
 /** A position update a client sent with its `pos` message. */
@@ -71,6 +73,11 @@ interface PlayerRuntime {
   wasHidden: boolean;
   /** Sim time of the last move (for the idle bark). */
   idleSince: number;
+  /** Sim time of the last tick the player counted as moving (for Kiwi's blend). */
+  movingAt: number;
+  wasBlended: boolean;
+  /** Kiwi already said her colour is fading (once per colour). */
+  faded: boolean;
 }
 
 interface DoorRuntime { lastHeldAt: number; clickIn: number; }
@@ -114,6 +121,8 @@ export class Simulation {
   private prevCatState = "";
   private lastBubbleAt = -Infinity;
   private readonly cardsShown = new Set<string>();
+  /** Seconds until each eaten food spot grows back. */
+  private readonly foodBack = new Map<string, number>();
 
   constructor(
     private readonly state: HeistState,
@@ -140,6 +149,12 @@ export class Simulation {
       state.doors.set(d.id, new DoorState().assign({ id: d.id }));
       this.doorRuntimes.set(d.id, { lastHeldAt: -Infinity, clickIn: 0 });
     }
+    state.food.clear();
+    for (const f of this.grid.food) {
+      const c = tileCenter(f.tile);
+      const id = `food-${f.tile.x},${f.tile.y}`;
+      state.food.set(id, new FoodState().assign({ id, kind: f.kind, x: c.x, z: c.z, ready: true }));
+    }
   }
 
   addPlayer(p: PlayerState): void {
@@ -149,7 +164,7 @@ export class Simulation {
       tileX: t.x, tileY: t.y, steps: new StepTimer(), lastCorrectionAt: -Infinity,
       holdE: false, holdF: false, holdQ: false, action: null, vent: null,
       wobbleReadyAt: 0, invulnerableUntil: 0, wasInHide: false, toldNeedFriend: false, coveredBy: "",
-      wasHidden: false, idleSince: this.time,
+      wasHidden: false, idleSince: this.time, movingAt: -Infinity, wasBlended: false, faded: false,
     });
   }
 
@@ -220,7 +235,7 @@ export class Simulation {
       return;
     }
 
-    const target = interactTarget(this.grid, this.open, this.state.items.values(), role, p);
+    const target = interactTarget(this.grid, this.open, this.state.items.values(), role, p, this.interactExtra(p));
     if (!target) return;
     if (!target.allowed) {
       const line = WRONG_ROLE_BARKS[role]?.[target.action];
@@ -259,7 +274,19 @@ export class Simulation {
       case "bell":
         this.ringBell(p, target.at);
         break;
+      case "food":
+        this.takeFood(p, target.id);
+        break;
+      case "friend":
+        this.giveFood(p, target.id);
+        break;
     }
+  }
+
+  /** Food spots and the other players, for the interaction rule (Level 5). */
+  private interactExtra(p: PlayerState): InteractExtra {
+    const friends = [...this.state.players.values()].filter((o) => o.id !== p.id && !o.jarred && o.connected && o.mode !== "vent");
+    return { food: this.state.food.values(), friends, pouch: pouchList(p.pouch).length };
   }
 
   setHold(id: string, key: string, down: boolean): void {
@@ -296,6 +323,8 @@ export class Simulation {
       const carrier = item.carriedBy ? this.state.players.get(item.carriedBy) : undefined;
       if (carrier) { item.x = carrier.x; item.z = carrier.z; }
     });
+    this.updateColors(players, dt);
+    this.updateFood(dt);
 
     // 2. Holds.
     for (const p of players) {
@@ -314,6 +343,10 @@ export class Simulation {
     for (const p of players) {
       const rt = this.runtimes.get(p.id);
       if (!rt) continue;
+      if (this.isMoving(rt)) rt.movingAt = this.time;
+      const blended = this.isBlended(p, rt);
+      if (blended && !rt.wasBlended) this.abilityBark("kiwi", "blended");
+      rt.wasBlended = blended;
       p.hidden = this.isHidden(p, rt);
       const inHide = !p.jarred && inHideSpot(this.grid, p);
       if (p.hidden && !rt.wasHidden && inHide) this.eventBark(p.role as Role, "hiding");
@@ -347,6 +380,8 @@ export class Simulation {
         ignored: p.jarred || !p.connected || p.mode === "vent",
         invulnerable: this.time < (rt?.invulnerableUntil ?? 0),
         carry: this.carryOf(p),
+        blendMoving: p.role === "kiwi" && this.isMoving(rt) && (p.sneaking || p.mode === "covering")
+          && onMatchingSurface(this.grid, p, p.color),
       };
     });
     this.brain.open = this.open;
@@ -373,10 +408,11 @@ export class Simulation {
     return !!rt && this.time - rt.lastMovedAt <= MOVING_GRACE;
   }
 
-  /** Section 4.3: hide spots, Kiwi's cover, vents. (Blend and ledges come in Phase 6.) */
+  /** Section 4.3: hide spots, Kiwi's cover, vents, Kiwi blending. (Ledges come with Level 6.) */
   private isHidden(p: PlayerState, rt: PlayerRuntime): boolean {
     if (p.jarred || !p.connected) return false;
     if (p.mode === "vent") return true;
+    if (this.isBlended(p, rt)) return true;
     const moving = this.isMoving(rt);
     if (hiddenInHideSpot(this.grid, p, p.sneaking, moving)) return true;
     if (rt.coveredBy) {
@@ -384,6 +420,76 @@ export class Simulation {
       if (!moving && !this.isMoving(kiwiRt)) return true;
     }
     return false;
+  }
+
+  /** Kiwi standing still for a moment on a rug of her own colour (Section 4.3, rule 2). */
+  private isBlended(p: PlayerState, rt: PlayerRuntime): boolean {
+    return p.role === "kiwi" && !p.jarred && p.connected && p.mode !== "vent"
+      && isBlended(onMatchingSurface(this.grid, p, p.color), this.time - rt.movingAt);
+  }
+
+  // -------------------------------------------------------------------------
+  // Food (Level 5): Kiwi eats it, Mochi pouches it and hands it over
+  // -------------------------------------------------------------------------
+
+  /** Kiwi eats food on the spot; Mochi stuffs it in her cheeks (up to 3). It grows back after a while. */
+  private takeFood(p: PlayerState, foodId: string): void {
+    const food = this.state.food.get(foodId);
+    if (!food?.ready) return;
+    const kind = food.kind as FoodKind;
+    if (p.role === "mochi") {
+      const pouch = pouchList(p.pouch);
+      if (pouch.length >= TUNING.mochi.pouchMax) { this.abilityBark("mochi", "pouchFull"); return; }
+      p.pouch = [...pouch, kind].join(",");
+      this.abilityBark("mochi", "pouch");
+      this.events.sfx("pouch", food);
+    } else {
+      this.eat(p, kind);
+    }
+    food.ready = false;
+    this.foodBack.set(food.id, TUNING.food.respawn);
+  }
+
+  /** Mochi hands Kiwi the oldest food in her cheeks, and Kiwi eats it at once. */
+  private giveFood(mochi: PlayerState, kiwiId: string): void {
+    const kiwi = this.state.players.get(kiwiId);
+    const pouch = pouchList(mochi.pouch);
+    if (!kiwi || kiwi.role !== "kiwi" || kiwi.jarred || !pouch.length) return;
+    const [kind, ...rest] = pouch;
+    mochi.pouch = rest.join(",");
+    this.abilityBark("mochi", "giveFood");
+    this.eat(kiwi, kind, false);
+  }
+
+  /** Kiwi turns the food's colour for TUNING.kiwi.colorTime seconds. */
+  private eat(kiwi: PlayerState, kind: FoodKind, bark = true): void {
+    kiwi.color = FOOD_COLOR[kind];
+    kiwi.colorLeft = TUNING.kiwi.colorTime;
+    const rt = this.runtimes.get(kiwi.id);
+    if (rt) rt.faded = false;
+    this.events.sfx("munch", kiwi);
+    if (bark) this.abilityBark("kiwi", "eat");
+  }
+
+  /** Kiwi's colour runs down, flashes for its last 3 s (she says so), then she's leaf green again. */
+  private updateColors(players: PlayerState[], dt: number): void {
+    for (const p of players) {
+      if (p.colorLeft <= 0) continue;
+      p.colorLeft = Math.max(0, p.colorLeft - dt);
+      const rt = this.runtimes.get(p.id);
+      if (rt && !rt.faded && colorFlashing(p.colorLeft)) { rt.faded = true; this.abilityBark("kiwi", "colorFade"); }
+      if (p.colorLeft <= 0) p.color = "";
+    }
+  }
+
+  /** Eaten food grows back after TUNING.food.respawn seconds. */
+  private updateFood(dt: number): void {
+    for (const [id, left] of this.foodBack) {
+      if (left - dt > 0) { this.foodBack.set(id, left - dt); continue; }
+      this.foodBack.delete(id);
+      const food = this.state.food.get(id);
+      if (food) food.ready = true;
+    }
   }
 
   private applyPosition(p: PlayerState, rt: PlayerRuntime): void {

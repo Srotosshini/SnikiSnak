@@ -27,7 +27,8 @@ export const TUNING = {
   // The counter bell (Level 3): Mochi rings it, the cat always comes to look. Then it needs a rest.
   bell: { cooldown: 12, reach: 1.3 },
   kiwi: { colorTime: 20, flashLast: 3, stillToBlend: 0.3, coverRange: 1.2 },
-  mochi: { ventTime: 1.2, latchTime: 1, chewTime: 2, pouchMax: 3 },
+  // ventReach: stand on the grate to crawl in (shorter than interactRange, so food by a vent wins).
+  mochi: { ventTime: 1.2, ventReach: 0.6, latchTime: 1, chewTime: 2, pouchMax: 3 },
   pip: { pickTime: 4, clickEvery: 0.8, pickHold: 2, pickDrain: 0.1, boostTime: 2,
          boostRange: 1.2 },
   lightsOut: { time: 25, hearingMult: 1.5 },

@@ -8,6 +8,7 @@ export const CARDS: Readonly<Record<string, string>> = {
   squeak: "Cracked boards squeak. Step around them.",
   hide: "Crawl under furniture to hide.",
   goal_escape: "Get all three of you to the cat flap.",
+  plan_tab: "The plan is on the right. Steps marked \"you\" are yours. Hold Tab to see it all, with the keys.",
   stirring: "He's stirring! Freeze, or hide.",
   jarred: "Jarred! The other two hold F next to the jar.",
   // Level 2
@@ -15,6 +16,7 @@ export const CARDS: Readonly<Record<string, string>> = {
   pick_up: "Press E on the thimble to pick it up.",
   rescue: "Caught? The other two hold F at the jar together.",
   carry_out: "Someone has to carry the thimble out.",
+  tags: "Tags show who can use what. Yours are yellow, with the key to press. Pings (1-4) show up for everyone.",
   // Level 3
   heavy_loot: "Only Pip can lift the honey. Heavy loot means loud footsteps.",
   cover: "Kiwi: hold Q next to Pip to cover him. He gets much quieter.",

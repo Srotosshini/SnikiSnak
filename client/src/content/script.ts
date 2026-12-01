@@ -58,6 +58,7 @@ export const LINES: readonly Line[] = [
   { id: "wrong_pip_wire", who: "pip", text: "I'm not chewing that. I have standards." },
   { id: "wrong_kiwi_bell", who: "kiwi", text: "Ring a bell? On purpose? Absolutely not." },
   { id: "wrong_pip_bell", who: "pip", text: "I don't ring bells. I'm a professional." },
+  { id: "wrong_pip_food", who: "pip", text: "Not my department. I do loot, not lunch." },
 
   // Ability barks (Section 3).
   { id: "ability_pip_lock", who: "pip", text: "Click... click... come on, sweetheart." },
@@ -106,6 +107,14 @@ export const LINES: readonly Line[] = [
   { id: "bark_idle_pip_1", who: "pip", text: "I could do this in my sleep. Not literally." },
   { id: "ability_kiwi_blend_1", who: "kiwi", text: "Just a rug. Nothing to see." },
   { id: "ability_kiwi_blend_2", who: "kiwi", text: "I'm blue now. Emotionally too." },
+  { id: "ability_kiwi_eat_1", who: "kiwi", text: "Tastes like a disguise." },
+  { id: "ability_kiwi_eat_2", who: "kiwi", text: "Oh no. I can feel it in my tail." },
+  { id: "ability_kiwi_fade", who: "kiwi", text: "Uh oh, I'm fading. Somebody feed me!" },
+  { id: "ability_mochi_pouch_1", who: "mochi", text: "Cheek storage: engaged." },
+  { id: "ability_mochi_pouch_2", who: "mochi", text: "Mine. Kidding. Mostly kidding." },
+  { id: "ability_mochi_full", who: "mochi", text: "Mmf. Cheeks full. Mmmf." },
+  { id: "ability_mochi_give_1", who: "mochi", text: "Open wide, leafy!" },
+  { id: "ability_mochi_give_2", who: "mochi", text: "Fresh from my face. You're welcome." },
   { id: "ability_mochi_roomba", who: "mochi", text: "WHEEE... wheee.", emote: "whispers" },
 
   // Sir Crumbs's thought bubbles (Section 3). He never speaks.

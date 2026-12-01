@@ -3,7 +3,9 @@
 //   top right    the level name and the list item, crossed out when it reaches the exit
 //   bottom left  three teammate portraits with status (yours bigger, with your detection meter)
 //   bottom centre the interaction prompt with its hold progress
-//   bottom right your two ability cards with their keys
+//   bottom right your two ability cards for this level, plus Kiwi's colour or Mochi's pouch
+//   left         callouts: what the team just did ("Pip picked the lock!")
+//   above the prompt  your status: hidden, blended, covered, noticed, chased
 // plus toasts, and the results: "Level complete" prints as a receipt line by
 // line with the stars stamped on one at a time; "Caught!" is a big ink stamp
 // over a sketch of two jars. The Crow's line is spoken with her blip voice.
@@ -41,7 +43,19 @@ export interface TeamMember {
   me: boolean;
   seen: number;
   status: string[];
+  /** Kiwi's food colour ("" = leaf green) and its seconds left. */
+  color?: string;
+  colorLeft?: number;
+  /** Mochi's pouch, oldest first. */
+  pouch?: string[];
 }
+
+export interface StatusChip { text: string; kind: "safe" | "warn" | "danger"; }
+
+/** Kiwi's live colour or Mochi's pouch, shown as a third ability card. */
+export interface AbilityState { color?: string; colorLeft?: number; pouch?: string[]; }
+
+const FOOD_SHORT: Record<string, string> = { strawberry: "strawberry", cheese: "cheese", blueberry: "blueberry" };
 
 export type CatMood = "asleep" | "calm" | "suspicious" | "angry";
 
@@ -100,7 +114,11 @@ export class Hud {
   private resultKey = "";
   private resultTimers: number[] = [];
   private teamKey = "";
-  private abilityRole: Role | "" = "";
+  private abilityKey = "";
+  private readonly callouts: HTMLDivElement;
+  private readonly status: HTMLDivElement;
+  private readonly stateCard: HTMLDivElement;
+  private stateKey = "";
 
   constructor(parent: HTMLElement, private readonly onAction: (a: HudAction) => void, private readonly sound: GameAudio | null = null) {
     this.root = el("div", "hud", parent);
@@ -118,7 +136,34 @@ export class Hud {
     this.toastBox = el("div", "hud-toasts", this.root);
     this.team = el("div", "hud-team", this.root);
     this.abilities = el("div", "hud-abilities", this.root);
+    this.stateCard = el("div", "card ability-card state-card");
     this.voice = el("div", "card hud-voice", this.root);
+    this.callouts = el("div", "hud-callouts", this.root);
+    this.status = el("div", "card hud-status", this.root);
+    this.status.hidden = true;
+  }
+
+  /** A line about what the team just did, with the face of whoever did it. Shown for a few seconds. */
+  callout(text: string, role: Role | null = null): void {
+    const c = el("div", "card hud-callout", this.callouts);
+    if (role) {
+      const face = el("span", "callout-face", c);
+      face.dataset.role = role;
+      face.appendChild(portraitImg(role, "face", CHARACTERS[role].name));
+    }
+    el("span", "callout-text", c, text);
+    while (this.callouts.children.length > 3) this.callouts.firstElementChild?.remove();
+    window.setTimeout(() => c.classList.add("out"), 4500);
+    window.setTimeout(() => c.remove(), 5000);
+    this.sound?.sfx.play("pap", undefined, 0.6, "ui");
+  }
+
+  /** Your own situation in a word or two, just above the prompt. */
+  setStatus(s: StatusChip | null): void {
+    this.status.hidden = !s;
+    if (!s) return;
+    if (this.status.textContent !== s.text) this.status.textContent = s.text;
+    this.status.dataset.kind = s.kind;
   }
 
   /** The push-to-talk indicator: "talking", "idle", "muted" or "nomic". */
@@ -172,7 +217,7 @@ export class Hud {
   }
 
   setTeam(members: TeamMember[]): void {
-    const key = members.map((m) => `${m.role}${m.name}${m.me}${m.status.join()}`).join("|");
+    const key = members.map((m) => `${m.role}${m.name}${m.me}${m.status.join()}${m.color ?? ""}${(m.pouch ?? []).join()}`).join("|");
     if (key !== this.teamKey) {
       this.teamKey = key;
       this.team.replaceChildren();
@@ -183,7 +228,13 @@ export class Hud {
         card.dataset.role = m.role;
         const face = el("div", "portrait", card);
         face.dataset.shot = m.role;
+        if (m.color) face.dataset.color = m.color;
         face.appendChild(portraitImg(m.role, "face", sheet.name));
+        if (m.color) el("span", "color-time", face);
+        if (m.pouch?.length) {
+          const dots = el("span", "pouch-dots", face);
+          for (const f of m.pouch) { const d = el("span", "pouch-dot", dots); d.dataset.food = f; }
+        }
         const info = el("div", "portrait-info", card);
         el("div", "portrait-name", info, m.me ? `${m.name} (you)` : m.name);
         const tags = el("div", "portrait-tags", info);
@@ -194,6 +245,13 @@ export class Hud {
         }
       }
     }
+    // Kiwi's seconds left tick down without a rebuild.
+    for (const m of members) {
+      if (!m.color) continue;
+      const t = this.team.querySelector<HTMLSpanElement>(`.portrait-card[data-role="${m.role}"] .color-time`);
+      const text = `${Math.ceil(m.colorLeft ?? 0)}`;
+      if (t && t.textContent !== text) t.textContent = text;
+    }
     // The detection meter changes every frame: update it without rebuilding.
     const mine = members.find((m) => m.me);
     const fill = this.team.querySelector<HTMLDivElement>(".portrait-card.me .meter-fill");
@@ -203,15 +261,40 @@ export class Hud {
     }
   }
 
-  setAbilities(role: Role | ""): void {
-    if (role === this.abilityRole) return;
-    this.abilityRole = role;
+  /** Your two ability cards: what your role does in this level (or its usual two). */
+  setAbilities(role: Role | "", cards?: ReadonlyArray<{ key: string; name: string }>): void {
+    const list = role ? cards ?? CHARACTERS[role].abilities : [];
+    const key = role + JSON.stringify(list);
+    if (key === this.abilityKey) return;
+    this.abilityKey = key;
     this.abilities.replaceChildren();
-    if (!role) return;
-    for (const a of CHARACTERS[role].abilities) {
+    for (const a of list) {
       const card = el("div", "card ability-card", this.abilities);
       el("span", "ability-key", card, a.key);
       el("span", "ability-name", card, a.name);
+    }
+    this.stateKey = "";
+  }
+
+  /** A third card for what you're holding on to: Kiwi's colour (and seconds left) or Mochi's pouch. */
+  setAbilityState(st: AbilityState | null): void {
+    const pouch = st?.pouch ?? [];
+    const show = !!st && (!!st.color || pouch.length > 0);
+    const key = show ? `${st!.color ?? ""}|${Math.ceil(st!.colorLeft ?? 0)}|${pouch.join()}` : "";
+    if (key === this.stateKey) return;
+    this.stateKey = key;
+    if (!show) { this.stateCard.remove(); return; }
+    if (!this.stateCard.parentElement) this.abilities.appendChild(this.stateCard);
+    this.stateCard.replaceChildren();
+    if (st!.color) {
+      this.stateCard.dataset.color = st!.color;
+      el("span", "ability-key", this.stateCard, `${Math.ceil(st!.colorLeft ?? 0)}s`);
+      el("span", "ability-name", this.stateCard, `You're ${st!.color}`);
+    } else {
+      delete this.stateCard.dataset.color;
+      const dots = el("span", "ability-key pouch-dots big", this.stateCard);
+      for (const f of pouch) { const d = el("span", "pouch-dot", dots); d.dataset.food = f; }
+      el("span", "ability-name", this.stateCard, `Pouch ${pouch.length}/3: ${FOOD_SHORT[pouch[0]] ?? ""} next`);
     }
   }
 

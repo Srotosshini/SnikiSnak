@@ -6,7 +6,8 @@
 // Each line is spoken with its blip voice; when the lines are done, the level's
 // tutorial cards follow (onLinesDone).
 
-import { type LevelDef, TUNING } from "@snikisnak/shared";
+import { type LevelDef, type Role, TUNING } from "@snikisnak/shared";
+import { PlanPanel } from "./PlanPanel";
 import { SPEAKER_NAMES, hasLine, line } from "../content/script";
 import { el } from "./dom";
 import { portraitImg } from "../render/Portraits";
@@ -23,6 +24,7 @@ export class FlowOverlay {
   private spoken = 0;
   private speech: Speech | null = null;
   private linesDone = false;
+  private role: Role | "" = "";
   private readonly onKey = (e: KeyboardEvent): void => {
     if (e.key === "Enter" && !this.root.hidden) this.onReady();
   };
@@ -38,6 +40,11 @@ export class FlowOverlay {
     this.readyBtn.onclick = () => this.onReady();
     this.readyCount = el("span", "ready-count", foot);
     window.addEventListener("keydown", this.onKey);
+  }
+
+  /** Whose job the briefing picks out (the character you control). */
+  setRole(role: Role | ""): void {
+    this.role = role;
   }
 
   /** phase: "intro" | "briefing" | anything else (hidden). */
@@ -108,7 +115,8 @@ export class FlowOverlay {
   private buildBriefing(): void {
     el("div", "briefing-title", this.body, "Briefing");
     el("div", "kitchen-timer", this.body, "0:20");
-    el("p", "briefing-hint", this.body, "The gold thing is the list item. Paw prints show Sir Crumbs's route. The arrow is the way out. Make a plan!");
+    el("p", "briefing-hint", this.body, "Paw prints show Sir Crumbs's route and the arrow is the way out. Tags show who can use what. Talk it through!");
+    PlanPanel.briefing(this.body, this.level.id, this.role);
   }
 
   dispose(): void {

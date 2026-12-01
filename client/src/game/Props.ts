@@ -9,6 +9,58 @@ import { PALETTE } from "../render/palette";
 import { toon, toonMesh } from "../render/Toon";
 import { LID_HEIGHT, LID_SEAT, buildMasonJar, buildMasonLid } from "./MasonJar";
 
+/** Food (Level 5): a strawberry, a wedge of cheese, or a little heap of blueberries. */
+function buildFood(kind: string): THREE.Group {
+  const g = new THREE.Group();
+  if (kind === "strawberry") {
+    const berry = toonMesh(new THREE.ConeGeometry(0.12, 0.22, 7).rotateX(Math.PI), PALETTE.jam);
+    berry.position.y = 0.13;
+    const leaves = toonMesh(new THREE.ConeGeometry(0.11, 0.05, 5), PALETTE.leaf, { outline: false });
+    leaves.position.y = 0.255;
+    g.add(berry, leaves);
+  } else if (kind === "cheese") {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0); shape.lineTo(0.32, 0); shape.lineTo(0, 0.2); shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.18, bevelEnabled: false });
+    geo.translate(-0.11, 0, -0.09);
+    g.add(toonMesh(geo, PALETTE.cheese));
+    for (const [x, y] of [[-0.04, 0.06], [0.06, 0.04]] as const) {
+      const hole = toonMesh(new THREE.CircleGeometry(0.025, 8), 0xc99a2e, { outline: false });
+      hole.position.set(x, y, 0.092);
+      g.add(hole);
+    }
+  } else {
+    for (const [x, y, z] of [[0, 0.065, 0], [0.1, 0.065, 0.03], [-0.09, 0.065, 0.04], [0.02, 0.065, -0.1], [0.01, 0.16, 0]] as const) {
+      const b = toonMesh(new THREE.SphereGeometry(0.068, 8, 6), PALETTE.blueberry);
+      b.position.set(x, y, z);
+      g.add(b);
+    }
+  }
+  return g;
+}
+
+/** A food spot: there while it's ready, shrinks away when taken, pops back when it grows back. */
+export class FoodView {
+  readonly root: THREE.Group;
+  private t = Math.random() * 6;
+  private shown = 1;
+
+  constructor(readonly id: string, readonly kind: string, x: number, z: number) {
+    this.root = buildFood(kind);
+    this.root.name = `food-${id}`;
+    this.root.position.set(x, 0, z);
+  }
+
+  update(ready: boolean, dt: number): void {
+    this.t += dt;
+    this.shown += ((ready ? 1 : 0) - this.shown) * Math.min(1, dt * 8);
+    this.root.visible = this.shown > 0.03;
+    this.root.scale.setScalar(Math.max(0.001, this.shown));
+    this.root.position.y = 0.02 + Math.sin(this.t * 2.2) * 0.02;
+    this.root.rotation.y += dt * 0.6;
+  }
+}
+
 /** Placeholder item models by name (Route B). GLB models replace these in Phase 8. */
 function buildItem(model: string): THREE.Group {
   const g = new THREE.Group();
@@ -63,10 +115,28 @@ function buildItem(model: string): THREE.Group {
 export class ItemView {
   readonly root: THREE.Group;
   private t = Math.random() * 6;
+  private tintMats: Array<{ mat: THREE.MeshLambertMaterial; base: THREE.Color }> | null = null;
+  private tint: number | null = null;
 
   constructor(readonly id: string, model: string) {
     this.root = buildItem(model);
     this.root.name = `item-${id}`;
+  }
+
+  /** "It's also blue now. Don't ask." The item takes the colour of a coloured Kiwi carrying it (null = its own). */
+  setTint(color: number | null): void {
+    if (color === this.tint) return;
+    this.tint = color;
+    if (!this.tintMats) {
+      this.tintMats = [];
+      this.root.traverse((o) => {
+        if (!(o instanceof THREE.Mesh) || o.name === "outline") return;
+        const mat = (o.material as THREE.MeshLambertMaterial).clone();
+        o.material = mat;
+        this.tintMats!.push({ mat, base: mat.color.clone() });
+      });
+    }
+    for (const t of this.tintMats) t.mat.color.copy(color === null ? t.base : new THREE.Color(color));
   }
 
   /** On the floor: gently bob and turn so it catches the eye. */
