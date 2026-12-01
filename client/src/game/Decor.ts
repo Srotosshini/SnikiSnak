@@ -544,7 +544,291 @@ function shop(grid: Grid): THREE.Group {
   return g;
 }
 
-const DECOR: Record<string, (grid: Grid) => THREE.Group> = { mudroom, hallway, shop };
+// --- Level 4: the bakers' study ---
+
+/** A painted canvas texture (portraits, certificates, signs). */
+function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  draw(c.getContext("2d")!);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** Wall bookshelves (built along +X at depth z, facing +Z): three shelves of books, merged by colour. */
+function bookshelves(x0: number, x1: number, z: number): THREE.Group {
+  const g = new THREE.Group();
+  const wood = woodMaterial("walnut");
+  const w = x1 - x0, cx = (x0 + x1) / 2;
+  const ys = [1.25, 1.75, 2.25];
+  for (const y of ys) g.add(mesh(new THREE.BoxGeometry(w, 0.04, 0.3), wood, cx, y, z + 0.15));
+  g.add(mesh(new THREE.BoxGeometry(w, 0.05, 0.32), wood, cx, 2.72, z + 0.16));
+  for (const x of [x0, x1]) g.add(mesh(new THREE.BoxGeometry(0.05, 1.5, 0.3), wood, x, 1.97, z + 0.15));
+  g.add(mesh(new THREE.BoxGeometry(w, 1.5, 0.02), plainMaterial(0x4a3324), cx, 1.97, z + 0.01));
+  const colors = [0xd9534f, 0x4a6fd1, 0x7cc26b, 0xf2c14e, 0x6b5b95, 0x8a5a3b, 0xf3e7cf, 0x3f7a45];
+  const buckets: THREE.BufferGeometry[][] = colors.map(() => []);
+  let seed = 7;
+  const rand = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (const y of ys) {
+    let x = x0 + 0.06;
+    while (x < x1 - 0.1) {
+      const bw = 0.05 + rand() * 0.05, bh = 0.26 + rand() * 0.14, bd = 0.2 + rand() * 0.06;
+      if (rand() < 0.08) { x += 0.12; continue; } // a gap
+      const lean = rand() < 0.1 ? 0.25 : 0;
+      const geo = new THREE.BoxGeometry(bw, bh, bd).translate(0, bh / 2, 0).rotateZ(-lean).translate(x + bw / 2, y + 0.02, z + 0.14);
+      buckets[Math.floor(rand() * colors.length)].push(geo);
+      x += bw + 0.005;
+    }
+  }
+  buckets.forEach((list, i) => {
+    if (!list.length) return;
+    const m = new THREE.Mesh(mergeGeometries(list), plainMaterial(colors[i]));
+    m.castShadow = true;
+    m.receiveShadow = true;
+    g.add(m);
+  });
+  return g;
+}
+
+/** A gold-framed portrait of the master of the house, monocle and all (facing +Z at z). */
+function catPortrait(cx: number, y: number, z: number): THREE.Group {
+  const tex = canvasTex(192, 240, (c) => {
+    c.fillStyle = "#3f5a46"; c.fillRect(0, 0, 192, 240);
+    c.fillStyle = "#2e4434"; c.beginPath(); c.arc(96, 110, 80, 0, Math.PI * 2); c.fill();
+    // Shoulders, a little red cape, the head and ears.
+    c.fillStyle = "#c4504a"; c.beginPath(); c.ellipse(96, 222, 82, 46, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#e8893a";
+    c.beginPath(); c.moveTo(48, 70); c.lineTo(62, 22); c.lineTo(86, 56); c.fill();
+    c.beginPath(); c.moveTo(144, 70); c.lineTo(130, 22); c.lineTo(106, 56); c.fill();
+    c.beginPath(); c.ellipse(96, 104, 58, 52, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#f3e7cf"; c.beginPath(); c.ellipse(96, 126, 30, 20, 0, 0, Math.PI * 2); c.fill();
+    // Smug, half-closed eyes, a pink nose.
+    c.strokeStyle = "#2b1d16"; c.lineWidth = 4;
+    c.beginPath(); c.arc(74, 98, 9, Math.PI * 0.1, Math.PI * 0.9); c.stroke();
+    c.beginPath(); c.arc(118, 98, 9, Math.PI * 0.1, Math.PI * 0.9); c.stroke();
+    c.fillStyle = "#d9534f"; c.beginPath(); c.moveTo(90, 116); c.lineTo(102, 116); c.lineTo(96, 123); c.fill();
+    // The monocle, on a gold chain.
+    c.strokeStyle = "#e8b923"; c.lineWidth = 4;
+    c.beginPath(); c.arc(118, 100, 15, 0, Math.PI * 2); c.stroke();
+    c.lineWidth = 2; c.beginPath(); c.moveTo(130, 110); c.quadraticCurveTo(150, 150, 132, 186); c.stroke();
+  });
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(0.86, 1.06, 0.06), plainMaterial(0xe8b923), cx, y, z + 0.03));
+  g.add(mesh(new THREE.PlaneGeometry(0.72, 0.9), new THREE.MeshLambertMaterial({ map: tex }), cx, y, z + 0.065, false));
+  // A little brass name plate.
+  const plate = canvasTex(160, 32, (c) => {
+    c.fillStyle = "#e8b923"; c.fillRect(0, 0, 160, 32);
+    c.fillStyle = "#4a3324"; c.textAlign = "center"; c.font = "20px 'Caveat Brush', cursive"; c.fillText("Sir Crumbs", 80, 23);
+  });
+  g.add(mesh(new THREE.PlaneGeometry(0.4, 0.08), new THREE.MeshLambertMaterial({ map: plate }), cx, y - 0.6, z + 0.03, false));
+  return g;
+}
+
+/** "Best Loaf, Village Show 1987" in a frame (facing +Z at z). */
+function certificate(cx: number, y: number, z: number): THREE.Group {
+  const tex = canvasTex(192, 144, (c) => {
+    c.fillStyle = "#f3e7cf"; c.fillRect(0, 0, 192, 144);
+    c.strokeStyle = "#c99a1c"; c.lineWidth = 6; c.strokeRect(8, 8, 176, 128);
+    c.fillStyle = "#6b4430"; c.textAlign = "center";
+    c.font = "34px 'Caveat Brush', cursive"; c.fillText("Best Loaf", 96, 58);
+    c.font = "18px 'Caveat Brush', cursive"; c.fillText("Village Show, 1987", 96, 88);
+    c.fillStyle = "#d9534f"; c.beginPath(); c.arc(150, 112, 14, 0, Math.PI * 2); c.fill();
+  });
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(0.62, 0.48, 0.04), woodMaterial("walnut"), cx, y, z + 0.02));
+  g.add(mesh(new THREE.PlaneGeometry(0.54, 0.4), new THREE.MeshLambertMaterial({ map: tex }), cx, y, z + 0.043, false));
+  return g;
+}
+
+/** A cork board covered in recipe cards (facing +Z at z). */
+function corkBoard(cx: number, z: number): THREE.Group {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(1.3, 0.9, 0.04), woodMaterial("walnut"), cx, 1.75, z + 0.02));
+  g.add(mesh(new THREE.BoxGeometry(1.2, 0.8, 0.02), plainMaterial(0xc19a6b), cx, 1.75, z + 0.04));
+  const cards: Array<[number, number, number, number]> = [[-0.38, 0.18, 0xf3e7cf, 0.1], [0.05, 0.22, 0xf2b8c0, -0.12], [0.4, 0.12, 0x9fd8c4, 0.08], [-0.25, -0.2, 0xf6dc7a, -0.06], [0.22, -0.18, 0xf3e7cf, 0.15]];
+  for (const [dx, dy, c, rot] of cards) {
+    const card = mesh(new THREE.BoxGeometry(0.28, 0.2, 0.005), plainMaterial(c), cx + dx, 1.75 + dy, z + 0.055, false);
+    card.rotation.z = rot;
+    g.add(card, mesh(new THREE.SphereGeometry(0.018, 5, 4), plainMaterial(0xd9534f), cx + dx, 1.75 + dy + 0.08, z + 0.065, false));
+  }
+  return g;
+}
+
+/** A brass "STUDY, please knock" plaque on a little walnut board (facing +Z at z = 0, centred on x = 0). */
+function studyPlaque(): THREE.Group {
+  const tex = canvasTex(192, 76, (c) => {
+    c.fillStyle = "#e8b923"; c.fillRect(0, 0, 192, 76);
+    c.fillStyle = "#4a3324"; c.textAlign = "center";
+    c.font = "34px 'Caveat Brush', cursive"; c.fillText("STUDY", 96, 36);
+    c.font = "19px 'Caveat Brush', cursive"; c.fillText("please knock", 96, 64);
+  });
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(0.62, 0.28, 0.03), woodMaterial("walnut"), 0, 1.62, 0.015));
+  g.add(mesh(new THREE.PlaneGeometry(0.54, 0.21), new THREE.MeshLambertMaterial({ map: tex }), 0, 1.62, 0.032, false));
+  return g;
+}
+
+/** A cross-stitch sampler with a stitched border and a little loaf (facing +Z at z). */
+function sampler(cx: number, y: number, z: number): THREE.Group {
+  const tex = canvasTex(192, 160, (c) => {
+    c.fillStyle = "#f3e7cf"; c.fillRect(0, 0, 192, 160);
+    c.strokeStyle = "#d9534f"; c.lineWidth = 2;
+    const cross = (x: number, yy: number): void => {
+      c.beginPath(); c.moveTo(x - 3, yy - 3); c.lineTo(x + 3, yy + 3); c.moveTo(x + 3, yy - 3); c.lineTo(x - 3, yy + 3); c.stroke();
+    };
+    for (let x = 12; x <= 180; x += 12) { cross(x, 12); cross(x, 148); }
+    for (let yy = 24; yy < 148; yy += 12) { cross(12, yy); cross(180, yy); }
+    c.fillStyle = "#3f7a45"; c.textAlign = "center"; c.font = "24px 'Caveat Brush', cursive";
+    c.fillText("Home is where", 96, 58);
+    c.fillText("the bread is", 96, 86);
+    c.fillStyle = "#c98a4b";
+    c.beginPath(); c.ellipse(96, 122, 28, 14, 0, Math.PI, 0); c.fill();
+    c.fillRect(68, 121, 56, 7);
+    c.strokeStyle = "#8a5a3b"; c.lineWidth = 2;
+    for (const dx of [-12, 0, 12]) { c.beginPath(); c.moveTo(96 + dx - 4, 116); c.lineTo(96 + dx + 4, 110); c.stroke(); }
+  });
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(0.84, 0.71, 0.04), woodMaterial("oak"), cx, y, z + 0.02));
+  g.add(mesh(new THREE.PlaneGeometry(0.75, 0.62), new THREE.MeshLambertMaterial({ map: tex }), cx, y, z + 0.043, false));
+  return g;
+}
+
+/** A walnut board of rolling pins resting on brass pegs, with a label (facing +Z at z). */
+function rollingPins(cx: number, z: number): THREE.Group {
+  const g = new THREE.Group();
+  const brass = plainMaterial(0xe8b923);
+  g.add(mesh(new THREE.BoxGeometry(1.2, 0.95, 0.04), woodMaterial("walnut"), cx, 1.85, z + 0.02));
+  [0xe6c98a, 0x9a6640, 0xd9b48a].forEach((c, i) => {
+    const y = 2.13 - i * 0.25;
+    for (const s of [-1, 1]) {
+      const peg = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.1, 5), brass, cx + s * 0.3, y - 0.07, z + 0.09, false);
+      peg.rotation.x = Math.PI / 2;
+      g.add(peg);
+    }
+    const body = mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.68 - i * 0.05, 8), plainMaterial(c), cx, y, z + 0.1);
+    body.rotation.z = Math.PI / 2;
+    g.add(body);
+    for (const s of [-1, 1]) {
+      const handle = mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.15, 6), plainMaterial(c), cx + s * (0.415 - i * 0.025), y, z + 0.1, false);
+      handle.rotation.z = Math.PI / 2;
+      g.add(handle);
+    }
+  });
+  const label = canvasTex(160, 32, (c) => {
+    c.fillStyle = "#e8b923"; c.fillRect(0, 0, 160, 32);
+    c.fillStyle = "#4a3324"; c.textAlign = "center"; c.font = "20px 'Caveat Brush', cursive"; c.fillText("Grandma's pins", 80, 23);
+  });
+  g.add(mesh(new THREE.PlaneGeometry(0.5, 0.1), new THREE.MeshLambertMaterial({ map: label }), cx, 1.46, z + 0.042, false));
+  return g;
+}
+
+/** A blueprint pinned to the wall: a croissant in cross section (facing +Z at z). */
+function croissantBlueprint(cx: number, z: number): THREE.Group {
+  const tex = canvasTex(224, 160, (c) => {
+    c.fillStyle = "#3f66b0"; c.fillRect(0, 0, 224, 160);
+    c.strokeStyle = "#5a7fc4"; c.lineWidth = 1;
+    for (let x = 16; x < 224; x += 16) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 160); c.stroke(); }
+    for (let y = 16; y < 160; y += 16) { c.beginPath(); c.moveTo(0, y); c.lineTo(224, y); c.stroke(); }
+    c.strokeStyle = "#f3e7cf"; c.lineWidth = 3;
+    c.beginPath();
+    c.arc(112, 118, 62, Math.PI * 1.08, Math.PI * 1.92);
+    c.arc(112, 124, 30, Math.PI * 1.88, Math.PI * 1.12, true);
+    c.closePath(); c.stroke();
+    c.lineWidth = 2;
+    for (let i = 1; i < 6; i++) {
+      const a = Math.PI * (1.08 + (i * 0.84) / 6);
+      c.beginPath(); c.moveTo(112 + Math.cos(a) * 62, 118 + Math.sin(a) * 62); c.lineTo(112 + Math.cos(a) * 30, 124 + Math.sin(a) * 30); c.stroke();
+    }
+    c.beginPath(); c.moveTo(176, 40); c.lineTo(152, 60); c.stroke();
+    c.fillStyle = "#f3e7cf"; c.textAlign = "left";
+    c.font = "22px 'Caveat Brush', cursive"; c.fillText("CROISSANT", 10, 26);
+    c.font = "14px 'Caveat Brush', cursive"; c.fillText("cross section", 12, 44);
+    c.font = "16px 'Caveat Brush', cursive"; c.fillText("flaky!", 172, 34);
+    c.fillText("81 layers. Yes, I counted.", 10, 150);
+  });
+  const g = new THREE.Group();
+  const paper = mesh(new THREE.PlaneGeometry(0.78, 0.56), new THREE.MeshLambertMaterial({ map: tex }), cx, 1.72, z + 0.012, false);
+  paper.rotation.z = 0.03;
+  g.add(paper);
+  for (const s of [-1, 1]) g.add(mesh(new THREE.SphereGeometry(0.022, 6, 4), plainMaterial(0xd9534f), cx + s * 0.33, 1.95, z + 0.025, false));
+  return g;
+}
+
+/** A brick fireplace with glowing embers, a little trophy and candles on the mantel
+ *  (built facing -Z, against a south wall at zWall). */
+function fireplace(cx: number, zWall: number): THREE.Group {
+  const g = new THREE.Group();
+  const brick = plainMaterial(0x8c4a3a), z = zWall - 0.15;
+  // Two pillars and a lintel around a sooty recess, so the fire inside shows.
+  for (const s of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.4, 1.25, 0.3), brick, cx + s * 0.75, 0.625, z));
+  g.add(mesh(new THREE.BoxGeometry(1.1, 0.45, 0.3), brick, cx, 1.025, z));
+  g.add(mesh(new THREE.BoxGeometry(1.1, 0.8, 0.04), plainMaterial(0x1d1418), cx, 0.4, zWall - 0.03, false));
+  g.add(mesh(new THREE.BoxGeometry(2.2, 0.08, 0.42), woodMaterial("walnut"), cx, 1.29, z - 0.04));
+  g.add(mesh(new THREE.BoxGeometry(1.5, 0.05, 0.55), plainMaterial(0x6b5a50), cx, 0.025, z - 0.22));
+  // Embers, two crossed logs and flames, glowing (no real light, so it doesn't change what the cat can see).
+  g.add(mesh(new THREE.BoxGeometry(0.85, 0.05, 0.2), glowMaterial(0xff7a2e), cx, 0.075, z + 0.02, false));
+  for (const [dx, rot] of [[-0.1, 0.25], [0.12, -0.2]] as const) {
+    const log = mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.7, 6), woodMaterial("walnut"), cx + dx, 0.15, z + 0.02, false);
+    log.rotation.set(0, rot, Math.PI / 2);
+    g.add(log);
+  }
+  for (const [dx, h, r] of [[-0.2, 0.32, 0.09], [0.04, 0.46, 0.11], [0.24, 0.28, 0.08]] as const) {
+    g.add(mesh(new THREE.ConeGeometry(r, h, 6), glowMaterial(0xffa53a), cx + dx, 0.18 + h / 2, z, false));
+    g.add(mesh(new THREE.ConeGeometry(r * 0.55, h * 0.6, 6), glowMaterial(0xffe08a), cx + dx, 0.18 + h * 0.3, z - 0.06, false));
+  }
+  // On the mantel: candles, a family photo leaning on the wall, a little gold trophy.
+  for (const dx of [-0.9, -0.76, 0.9]) {
+    g.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 6), plainMaterial(0xf3e7cf), cx + dx, 1.41, z));
+    g.add(mesh(new THREE.ConeGeometry(0.016, 0.045, 4), glowMaterial(0xffc35a), cx + dx, 1.515, z, false));
+  }
+  const pic = new THREE.Group();
+  pic.add(mesh(new THREE.BoxGeometry(0.34, 0.27, 0.03), woodMaterial("oak"), 0, 0.135, 0));
+  const photo = mesh(new THREE.PlaneGeometry(0.27, 0.2), new THREE.MeshLambertMaterial({ map: photoTexture(1) }), 0, 0.135, -0.016, false);
+  photo.rotation.y = Math.PI;
+  pic.add(photo);
+  pic.position.set(cx + 0.15, 1.33, z + 0.07);
+  pic.rotation.x = 0.14;
+  g.add(pic);
+  const gold = plainMaterial(0xe8b923);
+  g.add(mesh(new THREE.BoxGeometry(0.12, 0.04, 0.1), woodMaterial("walnut"), cx - 0.35, 1.35, z));
+  g.add(mesh(new THREE.CylinderGeometry(0.015, 0.03, 0.08, 6), gold, cx - 0.35, 1.41, z));
+  g.add(mesh(new THREE.CylinderGeometry(0.065, 0.035, 0.11, 8), gold, cx - 0.35, 1.5, z));
+  return g;
+}
+
+/** The bakers' study, and the little hall outside it (Level 4). */
+function study(grid: Grid): THREE.Group {
+  const g = new THREE.Group();
+  const north: WallFace = { axis: "z", face: 1 };
+  /** Hang something built facing +Z on a wall that runs along Z (facing +X or -X). */
+  const sideWall = (o: THREE.Group, face: number, z: number, facing: 1 | -1): THREE.Group => {
+    o.rotation.y = facing * (Math.PI / 2);
+    o.position.set(face, 0, z);
+    return onWall(o, { axis: "x", face });
+  };
+  // The study (right of the wall at column 12): bookshelves, Sir Crumbs's portrait, a certificate.
+  g.add(onWall(bookshelves(13.3, 17.7, 1), north));
+  g.add(onWall(catPortrait(20.3, 1.85, 1), north));
+  g.add(onWall(certificate(22.8, 1.8, 1), north));
+  // Its east wall: Grandma's rolling pins. Its west wall: a clock, and a croissant blueprint.
+  g.add(sideWall(rollingPins(0, 0), grid.width - 1, 3.8, -1));
+  g.add(sideWall(wallClock(0, 2.1, 0), 13, 3, 1));
+  g.add(sideWall(croissantBlueprint(0, 0), 13, 9.6, 1));
+  // The little hall (left): recipe cards, family photos, a sampler, and a mirror and plaque by the study door.
+  g.add(onWall(corkBoard(3.7, 1), north));
+  g.add(onWall(wallPhotos(9.4, 1), north));
+  g.add(sideWall(sampler(0, 1.75, 0), 1, 6.5, 1));
+  g.add(sideWall(studyPlaque(), 12, 5.25, -1));
+  g.add(sideWall(hallMirror(0, 0), 12, 9.4, -1));
+  // The fireplace, on the south wall of the study (that wall only stands in the close-up view).
+  const fire = fireplace(21, grid.height - 1);
+  fire.userData.closeOnly = true;
+  g.add(fire);
+  return g;
+}
+
+const DECOR: Record<string, (grid: Grid) => THREE.Group> = { mudroom, hallway, shop, study };
 
 export function buildDecor(level: LevelDef, grid: Grid): THREE.Group {
   const g = DECOR[level.key]?.(grid) ?? new THREE.Group();

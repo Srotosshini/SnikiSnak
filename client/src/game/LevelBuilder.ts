@@ -48,6 +48,8 @@ interface RoomTheme {
   beams: number;
   /** Wallpaper above the rail: two stripe colours (or none, for plain plaster). */
   stripes?: [number, number];
+  /** Plank colours for a plank floor (default: honey oak). */
+  floorShades?: readonly number[];
 }
 
 const DEFAULT_THEME: RoomTheme = {
@@ -61,6 +63,11 @@ const THEMES: Record<string, Partial<RoomTheme>> = {
   shop: {
     floor: "checker", checker: [0xe6d6b9, 0xc49a7c], wainscot: 0xe9ac9c, groove: 0xd8968a, plaster: 0xcde3d3,
     trim: 0xf7f0e3, ceiling: 0xece0c8, beams: 0xf7f0e3, stripes: [0xcde3d3, 0xf3ebdc],
+  },
+  // Level 4, the study: walnut panelling, green striped wallpaper, dark walnut floorboards.
+  study: {
+    wainscot: 0x7a5236, groove: 0x5e3e28, plaster: 0x7a9a7c, trim: 0x4a3324, ceiling: 0x4a3426, beams: 0x3b2a1e,
+    stripes: [0x7d9e80, 0x6c8d70], floorShades: [0x9a6640, 0x8c5a38, 0xa36e46, 0x82532f, 0x946240],
   },
 };
 
@@ -79,7 +86,7 @@ export function buildLevel(level: LevelDef, grid: Grid): BuiltLevel {
   const root = new THREE.Group();
   root.name = `level-${level.key}`;
   const theme: RoomTheme = { ...DEFAULT_THEME, ...THEMES[level.key] };
-  root.add(theme.floor === "checker" ? buildCheckerFloor(grid, theme) : buildFloor(grid));
+  root.add(theme.floor === "checker" ? buildCheckerFloor(grid, theme) : buildFloor(grid, theme.floorShades ?? ROOM.floorShades));
   const south = grid.height - 1;
   root.add(buildWalls(grid, (y) => y !== south, WALL_HEIGHT, theme));
   const closeUp = new THREE.Group();
@@ -109,7 +116,7 @@ export function buildLevel(level: LevelDef, grid: Grid): BuiltLevel {
  * The floor: rows of planks running east-west, each its own length and shade,
  * with dark gaps between them. All planks are one merged, vertex-coloured mesh.
  */
-function buildFloor(grid: Grid): THREE.Group {
+function buildFloor(grid: Grid, shades: readonly number[]): THREE.Group {
   const g = new THREE.Group();
   g.name = "floor";
   const rand = seeded(grid.width * 131 + grid.height * 7);
@@ -127,7 +134,7 @@ function buildFloor(grid: Grid): THREE.Group {
       if (b - a > 0.1) {
         const geo = new THREE.BoxGeometry(b - a - PLANK_GAP, 0.03, PLANK_WIDTH - PLANK_GAP);
         geo.translate((a + b) / 2, -0.015 + (rand() - 0.5) * 0.004, z + PLANK_WIDTH / 2);
-        parts.push(paint(geo, ROOM.floorShades[Math.floor(rand() * ROOM.floorShades.length)]));
+        parts.push(paint(geo, shades[Math.floor(rand() * shades.length)]));
       }
       x += len;
     }

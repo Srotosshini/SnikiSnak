@@ -1,5 +1,20 @@
 # Changelog
 
+## Level 4 look: the bakers' study (2026-12-01)
+
+- **The room:** walnut panelling under green striped wallpaper, dark walnut floorboards and dark beams. It's the study at night, so it's darker and cozier than the shop.
+- **Furniture** in the low-poly style:
+  - The writing desk, with a typewriter, a green banker's lamp and a recipe book.
+  - A leather desk chair and its footstool to hide under, and a big plum wingback armchair with a knitted throw.
+  - In the hall: a hat stand ringed by round hat boxes, a rack of long coats to hide among, archive boxes of old recipes ("do not throw away!") and the bench.
+- **Walls:**
+  - Bookshelves full of colourful books, a portrait of Sir Crumbs (monocle and all) and a "Best Loaf, Village Show 1987" certificate.
+  - Grandma's rolling pins, a clock, and a croissant blueprint ("81 layers. Yes, I counted.").
+  - In the hall: a cork board of recipe cards, family photos, a cross-stitch sampler ("Home is where the bread is"), an oval mirror and a brass "STUDY, please knock" plaque by the locked door.
+  - A brick fireplace with a glowing fire, and candles, a photo and a little trophy on the mantel (close view only, on the south wall).
+- Room themes can now pick their own floorboard colours.
+- The map and rules didn't change.
+
 ## Mochi's counter bell (2026-12-01)
 
 - **New in Level 3: the counter bell.** A brass service bell on the end of the display counter, with a pink ribbon down to the floor so small paws can reach.

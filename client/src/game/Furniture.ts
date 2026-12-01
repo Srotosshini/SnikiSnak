@@ -10,7 +10,10 @@
 // chair, a bench, the shoe cabinet and a big potted plant. Level 3 is the
 // bakery shop: the bread rack, the pastel display counter full of cakes, flour
 // sacks, a tower of cake boxes, a café table, a dessert trolley, the window
-// table and a chalk A-frame sign.
+// table and a chalk A-frame sign. Level 4 is the bakers' study: a hat stand
+// ringed by hat boxes, a coat rack to hide among the coats, boxes of old
+// recipes, the writing desk with its typewriter, a leather desk chair and
+// footstool, and a plum wingback armchair.
 // Names without a builder get a wooden crate (B) or table (T).
 
 import * as THREE from "three";
@@ -288,6 +291,27 @@ function cakeBox(w: number, h: number, d: number, color: number, ribbon: number,
   return g;
 }
 
+let recipeTex: THREE.CanvasTexture | null = null;
+/** The label on the recipe archive boxes. */
+function recipeLabel(): THREE.CanvasTexture {
+  if (!recipeTex) {
+    const c = document.createElement("canvas");
+    c.width = 128; c.height = 52;
+    const g = c.getContext("2d")!;
+    g.fillStyle = "#f3e7cf";
+    g.fillRect(0, 0, 128, 52);
+    g.fillStyle = "#6b4430";
+    g.textAlign = "center";
+    g.font = "26px 'Caveat Brush', cursive";
+    g.fillText("RECIPES", 64, 26);
+    g.font = "15px 'Caveat Brush', cursive";
+    g.fillText("do not throw away!", 64, 45);
+    recipeTex = new THREE.CanvasTexture(c);
+    recipeTex.colorSpace = THREE.SRGBColorSpace;
+  }
+  return recipeTex;
+}
+
 /** A chalkboard texture with a few handwritten lines (signs in the shop). */
 function chalkTexture(lines: Array<[string, number]>, w = 256, h = 192): THREE.CanvasTexture {
   const c = document.createElement("canvas");
@@ -448,6 +472,222 @@ const BUILDERS: Record<string, Builder> = {
       g.add(churn, handle);
     }
     g.add(contact(r.w * 1.1, r.h * 1.3));
+    return g;
+  },
+
+  // -------------------------------------------------------------------------
+  // Level 4: the bakers' study (and the little hall outside it).
+  // -------------------------------------------------------------------------
+
+  /** Level 4 "hat_stand": a coat tree with hats and a scarf, ringed by a stack of round hat boxes. */
+  hat_stand: (r) => {
+    const g = new THREE.Group();
+    const wood = woodMaterial("walnut");
+    const px = -0.15, pz = -0.2;
+    g.add(mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.08, 9), wood, px, 0.04, pz));
+    g.add(mesh(new THREE.CylinderGeometry(0.045, 0.06, 1.95, 7), wood, px, 1.0, pz));
+    g.add(mesh(new THREE.SphereGeometry(0.07, 7, 5), wood, px, 2.0, pz));
+    for (let i = 0; i < 4; i++) {
+      const a = i * (Math.PI / 2) + 0.4;
+      const arm = mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.32, 5), wood, px + Math.cos(a) * 0.12, 1.78, pz + Math.sin(a) * 0.12);
+      arm.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9);
+      g.add(arm);
+    }
+    // A bowler hat on top, a straw hat on an arm, a scarf hanging down.
+    g.add(mesh(new THREE.SphereGeometry(0.15, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2), plainMaterial(0x2b1d16), px, 2.04, pz));
+    g.add(mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.02, 10), plainMaterial(0x2b1d16), px, 2.04, pz));
+    g.add(mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 10), plainMaterial(0xe6c98a), px + 0.27, 1.7, pz + 0.1));
+    g.add(mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.12, 9), plainMaterial(0xe6c98a), px + 0.27, 1.77, pz + 0.1));
+    g.add(mesh(new THREE.CylinderGeometry(0.152, 0.152, 0.035, 9), plainMaterial(0xd9534f), px + 0.27, 1.74, pz + 0.1));
+    const scarf = mesh(new THREE.BoxGeometry(0.15, 0.85, 0.03), plainMaterial(0x7cc26b), px - 0.2, 1.38, pz + 0.05);
+    scarf.rotation.z = 0.08;
+    g.add(scarf);
+    // Hat boxes: round, striped, tied with ribbon.
+    const boxes: Array<[number, number, number, number, number, number]> = [
+      // x, z, radius, height, colour, band
+      [-0.48, 0.42, 0.42, 0.36, 0x6b5b95, 0xf3e7cf],
+      [-0.45, 0.42, 0.32, 0.28, 0x9fd8c4, 0xe9ac9c],
+      [0.48, 0.38, 0.38, 0.34, 0xf2c14e, 0x6b4430],
+      [0.5, -0.45, 0.3, 0.3, 0xe9ac9c, 0xf3e7cf],
+    ];
+    let lastTop = 0;
+    boxes.forEach(([x, z, rad, h, c, band], i) => {
+      const y = i === 1 ? lastTop : 0;
+      g.add(mesh(new THREE.CylinderGeometry(rad, rad, h, 10), plainMaterial(c), x, y + h / 2, z));
+      g.add(mesh(new THREE.CylinderGeometry(rad * 1.04, rad * 1.04, 0.06, 10), plainMaterial(c), x, y + h - 0.02, z));
+      g.add(mesh(new THREE.CylinderGeometry(rad * 1.01, rad * 1.01, 0.05, 10), plainMaterial(band), x, y + h * 0.45, z));
+      if (i === 0) lastTop = h;
+    });
+    g.add(contact(r.w * 1.1, r.h * 1.1));
+    return g;
+  },
+
+  /** Level 4 "coat_rack" (hide spot): long coats on a rack, with room underneath to crouch among them. */
+  coat_rack: (r) => {
+    const g = new THREE.Group();
+    const wood = woodMaterial("walnut");
+    const zEnd = r.h / 2 - 0.1;
+    for (const s of [-1, 1]) {
+      g.add(mesh(new THREE.BoxGeometry(0.06, 1.95, 0.06), wood, 0, 0.975, s * zEnd));
+      g.add(mesh(new THREE.BoxGeometry(0.5, 0.05, 0.06), wood, 0, 0.03, s * zEnd));
+    }
+    g.add(mesh(new THREE.CylinderGeometry(0.025, 0.025, r.h - 0.2, 6), metalMaterial(), 0, 1.9, 0));
+    (g.children.at(-1) as THREE.Mesh).rotation.x = Math.PI / 2;
+    // Long coats, hanging well clear of the floor so you can see who's hiding.
+    const coats: Array<[number, number, number]> = [[-0.62, 0xb9895a, 1.25], [-0.18, 0x6b5b95, 1.3], [0.28, 0x4a6fd1, 1.2], [0.72, 0xc4504a, 1.15]];
+    for (const [z, c, len] of coats) {
+      const coat = mesh(new THREE.CylinderGeometry(0.12, 0.28, len, 6), plainMaterial(c), 0, 1.86 - len / 2, z);
+      coat.scale.z = 0.5;
+      coat.rotation.y = Math.PI / 2;
+      g.add(coat, mesh(new THREE.SphereGeometry(0.1, 6, 4), plainMaterial(c), 0, 1.83, z));
+      g.add(mesh(new THREE.TorusGeometry(0.04, 0.008, 3, 6, Math.PI), metalMaterial(), 0, 1.93, z));
+    }
+    g.add(contact(r.w * 1.0, r.h * 1.05));
+    return g;
+  },
+
+  /** Level 4 "filing_boxes": cardboard archive boxes of old recipes, stacked and bulging. */
+  filing_boxes: (r) => {
+    const g = new THREE.Group();
+    const kraft = [0xc9a074, 0xbf9566, 0xd1aa7e];
+    const label = new THREE.MeshLambertMaterial({ map: recipeLabel() });
+    const stack: Array<[number, number, number, number]> = [
+      // x, y, z, rotation
+      [-0.45, 0, -0.42, 0.05], [0.45, 0, -0.45, -0.04], [-0.45, 0, 0.45, -0.06], [0.42, 0, 0.42, 0.08],
+      [-0.4, 0.42, -0.4, 0.15], [0.45, 0.42, 0.05, -0.1], [-0.2, 0.84, -0.3, 0.3],
+    ];
+    stack.forEach(([x, y, z, rot], i) => {
+      const box = new THREE.Group();
+      box.add(mesh(new THREE.BoxGeometry(0.8, 0.4, 0.62), plainMaterial(kraft[i % 3]), 0, 0.2, 0));
+      box.add(mesh(new THREE.BoxGeometry(0.84, 0.08, 0.66), plainMaterial(kraft[(i + 1) % 3]), 0, 0.39, 0));
+      box.add(mesh(new THREE.BoxGeometry(0.16, 0.05, 0.01), plainMaterial(0x4a3324), 0, 0.27, 0.315));
+      const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.14), label);
+      tag.position.set(0, 0.16, 0.312);
+      box.add(tag);
+      // Papers poking out of the lid.
+      if (i % 3 === 0) box.add(mesh(new THREE.BoxGeometry(0.4, 0.01, 0.3), plainMaterial(0xf3e7cf), 0.1, 0.44, 0.12));
+      box.position.set(x, y, z);
+      box.rotation.y = rot;
+      g.add(box);
+    });
+    g.add(contact(r.w * 1.1, r.h * 1.1));
+    return g;
+  },
+
+  /** Level 4 "desk": the baker's writing desk, with a typewriter, a green banker's lamp and a recipe book. */
+  desk: (r) => {
+    const g = new THREE.Group();
+    const wood = woodMaterial("walnut"), top = 0.8;
+    g.add(mesh(new RoundedBoxGeometry(r.w + 0.04, 0.06, r.h - 0.04, 1, 0.02), wood, 0, top, 0));
+    // Two drawer pedestals and a modesty panel, so it's solid all the way down.
+    for (const s of [-1, 1]) {
+      g.add(mesh(new THREE.BoxGeometry(0.62, top - 0.03, r.h - 0.2), woodMaterial("oak"), s * (r.w / 2 - 0.36), (top - 0.03) / 2, 0));
+      for (const face of [-1, 1]) {
+        for (const y of [0.18, 0.43, 0.66]) {
+          g.add(mesh(new THREE.BoxGeometry(0.5, 0.2, 0.03), wood, s * (r.w / 2 - 0.36), y, face * (r.h / 2 - 0.095)));
+          g.add(mesh(new THREE.SphereGeometry(0.025, 6, 4), plainMaterial(PALETTE_GOLD), s * (r.w / 2 - 0.36), y, face * (r.h / 2 - 0.07)));
+        }
+      }
+    }
+    g.add(mesh(new THREE.BoxGeometry(r.w - 1.3, top - 0.25, 0.05), woodMaterial("oak"), 0, (top - 0.25) / 2 + 0.2, 0));
+    const t = top + 0.03;
+    // The typewriter, a sheet of paper in it.
+    const tw = new THREE.Group();
+    tw.add(mesh(new RoundedBoxGeometry(0.46, 0.14, 0.36, 1, 0.04), plainMaterial(0x9fd8c4), 0, 0.07, 0));
+    const keys = mesh(new THREE.BoxGeometry(0.42, 0.05, 0.16), plainMaterial(0x7fbfab), 0, 0.12, 0.1);
+    keys.rotation.x = 0.35;
+    tw.add(keys);
+    for (let i = 0; i < 12; i++) tw.add(mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.02, 5), plainMaterial(CREAM), -0.16 + (i % 6) * 0.065, 0.16 - Math.floor(i / 6) * 0.03, 0.08 + Math.floor(i / 6) * 0.06));
+    const roller = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 8), plainMaterial(0x2b1d16), 0, 0.16, -0.12);
+    roller.rotation.z = Math.PI / 2;
+    tw.add(roller, mesh(new THREE.BoxGeometry(0.26, 0.24, 0.005), plainMaterial(CREAM), 0, 0.3, -0.13));
+    tw.position.set(-0.25, t, 0.1);
+    tw.rotation.y = 0.15;
+    g.add(tw);
+    // A green banker's lamp.
+    const lamp = new THREE.Group();
+    lamp.add(mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.03, 8), plainMaterial(PALETTE_GOLD), 0, 0.015, 0));
+    lamp.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.32, 5), plainMaterial(PALETTE_GOLD), 0, 0.17, 0));
+    const shade = mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.32, 8, 1, false, 0, Math.PI), plainMaterial(0x3f7a45), 0, 0.34, 0);
+    shade.rotation.set(0, 0, Math.PI / 2);
+    lamp.add(shade, mesh(new THREE.BoxGeometry(0.28, 0.02, 0.1), new THREE.MeshBasicMaterial({ color: 0xffe2a8 }), 0, 0.31, 0));
+    lamp.position.set(0.55, t, -0.4);
+    g.add(lamp);
+    // An open recipe book, a stack of recipe cards, an inkwell with a quill, a mug of pencils.
+    for (const s of [-1, 1]) {
+      const page = mesh(new THREE.BoxGeometry(0.22, 0.02, 0.3), plainMaterial(CREAM), 0.45 + s * 0.11, t + 0.01, 0.35);
+      page.rotation.z = s * 0.08;
+      g.add(page);
+    }
+    g.add(mesh(new THREE.BoxGeometry(0.46, 0.015, 0.32), plainMaterial(0x8e3b46), 0.45, t, 0.35));
+    for (let i = 0; i < 4; i++) g.add(mesh(new THREE.BoxGeometry(0.2, 0.012, 0.13), plainMaterial(i % 2 ? CREAM : 0xf2b8c0), -0.62 + i * 0.01, t + 0.006 + i * 0.012, -0.45 + i * 0.01));
+    g.add(mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.06, 7), plainMaterial(0x2b1d16), -0.05, t + 0.03, -0.42));
+    const quill = mesh(new THREE.SphereGeometry(1, 6, 4).scale(0.02, 0.16, 0.05), plainMaterial(CREAM), -0.02, t + 0.17, -0.42);
+    quill.rotation.z = -0.4;
+    g.add(quill);
+    g.add(mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.1, 8), plainMaterial(0xe9ac9c), 0.15, t + 0.05, -0.45));
+    for (let i = 0; i < 3; i++) {
+      const pencil = mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.18, 4), plainMaterial([0xf2c14e, 0x4a6fd1, 0xd9534f][i]), 0.15 + (i - 1) * 0.015, t + 0.15, -0.45);
+      pencil.rotation.z = (i - 1) * 0.2;
+      g.add(pencil);
+    }
+    g.add(contact(r.w * 1.15, r.h * 1.15));
+    return g;
+  },
+
+  /** Level 4 "desk_chair" (hide spot): a leather wingback desk chair and its footstool, both with room underneath. */
+  desk_chair: (r) => {
+    const g = new THREE.Group();
+    const leather = plainMaterial(0x7a3b2e), wood = woodMaterial("walnut"), s = HIDE_TOP;
+    const zc = -r.h / 4; // the chair on the north tile, the footstool on the south one
+    g.add(mesh(new RoundedBoxGeometry(r.w - 0.18, 0.12, 0.8, 1, 0.04), leather, 0, s + 0.03, zc));
+    const back = mesh(new RoundedBoxGeometry(r.w - 0.18, 0.95, 0.14, 1, 0.05), leather, 0, s + 0.5, zc - 0.36);
+    back.rotation.x = -0.12;
+    g.add(back);
+    for (const sx of [-1, 1]) {
+      g.add(mesh(new RoundedBoxGeometry(0.12, 0.28, 0.7, 1, 0.04), leather, sx * (r.w / 2 - 0.15), s + 0.18, zc));
+      g.add(mesh(new RoundedBoxGeometry(0.1, 0.4, 0.22, 1, 0.04), leather, sx * (r.w / 2 - 0.16), s + 0.85, zc - 0.3));
+    }
+    // A swivel post on a five-point base.
+    g.add(mesh(new THREE.CylinderGeometry(0.035, 0.035, s - 0.05, 6), metalMaterial(), 0, s / 2, zc));
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const leg = mesh(new THREE.BoxGeometry(0.34, 0.04, 0.05), wood, Math.cos(a) * 0.17, 0.06, zc + Math.sin(a) * 0.17);
+      leg.rotation.y = -a;
+      g.add(leg, mesh(new THREE.SphereGeometry(0.03, 5, 4), plainMaterial(0x2b1d16), Math.cos(a) * 0.33, 0.03, zc + Math.sin(a) * 0.33));
+    }
+    // The footstool.
+    const fz = r.h / 4 + 0.05;
+    g.add(mesh(new RoundedBoxGeometry(r.w - 0.3, 0.16, 0.6, 1, 0.05), leather, 0, s, fz));
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      g.add(mesh(new THREE.CylinderGeometry(0.025, 0.02, s - 0.08, 5), wood, sx * (r.w / 2 - 0.22), (s - 0.08) / 2, fz + sz * 0.22));
+    }
+    for (let i = 0; i < 3; i++) g.add(mesh(new THREE.SphereGeometry(0.02, 5, 4), plainMaterial(0x4f241c), -0.2 + i * 0.2, s + 0.085, fz));
+    g.add(contact(r.w * 1.0, r.h * 1.0));
+    return g;
+  },
+
+  /** Level 4 "armchair": a big plum wingback armchair with a knitted throw and a cushion. */
+  armchair: (r) => {
+    const g = new THREE.Group();
+    const cloth = plainMaterial(0x8e3b46), wood = woodMaterial("walnut");
+    const w = r.w - 0.14, d = r.h - 0.14;
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.14, 6), wood, sx * (w / 2 - 0.12), 0.07, sz * (d / 2 - 0.12)));
+    g.add(mesh(new RoundedBoxGeometry(w, 0.42, d, 2, 0.1), cloth, 0, 0.35, 0));
+    g.add(mesh(new RoundedBoxGeometry(w - 0.5, 0.18, d - 0.45, 2, 0.08), plainMaterial(0xa34a56), 0, 0.62, 0.12));
+    // The tall back (on the south side, so the chair faces the desk) with wings.
+    g.add(mesh(new RoundedBoxGeometry(w, 1.25, 0.32, 2, 0.12), cloth, 0, 0.98, d / 2 - 0.16));
+    for (const sx of [-1, 1]) {
+      g.add(mesh(new RoundedBoxGeometry(0.28, 0.5, d - 0.3, 2, 0.1), cloth, sx * (w / 2 - 0.14), 0.75, 0.05));
+      g.add(mesh(new RoundedBoxGeometry(0.22, 0.55, 0.45, 2, 0.08), cloth, sx * (w / 2 - 0.12), 1.3, d / 2 - 0.4));
+    }
+    // A knitted throw over one arm, and a round cushion.
+    const throwBlanket = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, d - 0.2), ginghamMaterial());
+    throwBlanket.position.set(w / 2 - 0.14, 1.02, 0.05);
+    g.add(throwBlanket);
+    g.add(mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.12, 10), plainMaterial(0xf2c14e), -0.1, 0.92, d / 2 - 0.42));
+    (g.children.at(-1) as THREE.Mesh).rotation.x = 1.2;
+    g.add(contact(r.w * 1.1, r.h * 1.1));
     return g;
   },
 
