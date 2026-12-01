@@ -57,6 +57,17 @@ describe("parseMap", () => {
     expect(surfaceColorAt(rugs, 1, 2)).toBe("green");
     expect(surfaceColorAt(rugs, 2, 2)).toBeNull();
   });
+
+  it("counts an item or a tap-pad lying on a rug as that rug", () => {
+    const l5 = parseMap(getLevel(5).map);
+    expect(surfaceColorAt(l5, 14, 7)).toBe("blue"); // the blue button, in the middle of the blue rug
+    expect(surfaceColorAt(l5, 16, 7)).toBeNull(); // the plain floor beside the rug
+    const l8 = parseMap(getLevel(8).map);
+    expect(surfaceColorAt(l8, 19, 2)).toBe("blue"); // tap-pad A on the blue sink mat
+    // Just touching a rug isn't enough: it needs the same rug on all four sides.
+    const edge = parseMap(["######", "#UU$.#", "#S...#", "######"]);
+    expect(surfaceColorAt(edge, 3, 1)).toBeNull();
+  });
 });
 
 describe("tile rules", () => {

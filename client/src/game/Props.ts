@@ -34,6 +34,24 @@ function buildItem(model: string): THREE.Group {
     nib.rotation.z = Math.PI / 2;
     nib.position.y = 0.05;
     g.add(nib);
+  } else if (model === "blue_button") {
+    // A big sewing button with four holes, standing on its edge so it shows as it turns.
+    const button = new THREE.Group();
+    button.add(toonMesh(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 14), PALETTE.blueberry));
+    for (const y of [-0.021, 0.021]) {
+      const rim = toonMesh(new THREE.TorusGeometry(0.112, 0.016, 4, 14), 0x9db4ff, { outline: false });
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = y;
+      button.add(rim);
+    }
+    for (const [hx, hz] of [[-0.035, -0.035], [0.035, -0.035], [-0.035, 0.035], [0.035, 0.035]]) {
+      const hole = toonMesh(new THREE.CylinderGeometry(0.016, 0.016, 0.046, 6), PALETTE.ink, { outline: false });
+      hole.position.set(hx, 0, hz);
+      button.add(hole);
+    }
+    button.rotation.x = Math.PI / 2;
+    button.position.y = 0.14;
+    g.add(button);
   } else {
     const box = toonMesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), PALETTE.gold);
     box.position.y = 0.08;

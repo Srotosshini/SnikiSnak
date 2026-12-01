@@ -1,5 +1,27 @@
 # Changelog
 
+## Level 5 look: the family's living room (2026-12-01)
+
+- **The room:** apricot wallpaper with little white flowers, cream panelling, and a basket-weave parquet floor (three slats a tile, turning tile to tile, so tiles are easy to count).
+- **Rugs, drawn whole:** each rug is now one rug with a darker border, a band of diamonds, a medallion and a cream fringe, instead of a striped tile on every tile. Most of each rug is its plain colour, so it's easy to tell which one you're on. This changes Levels 7 and 8's rugs too.
+- **Furniture** in the low-poly style:
+  - The long teal couch, with cushions, a knitted throw, the remote and a book left face down.
+  - Sir Crumbs's plum velvet cushion at his perch, with gold tassels.
+  - The old TV (rabbit ears, switched off) on its cabinet, facing him, with the kids' toy chest, a teddy, a basket of toys and the board games in front.
+  - A side table with a red rotary phone, books, tea and a trailing plant; a magazine rack by the wall.
+  - Two coffee tables: a half-done jigsaw and the popcorn on one, snakes and ladders on the other.
+- **Walls and ceiling:**
+  - A windmill painting over the couch, floating shelves (radio, plants, a tiny Sir Crumbs), a cuckoo clock and photos.
+  - The closet door with a "NO CATS! (means you)" note, and shelves and a broom inside the closet.
+  - A sunburst mirror, the kids' crayon drawings ("MR CRUMBS") and a height chart by the spawn.
+  - Painted plates by the porch, bookshelves and a "THE CAT WHO ATE THE MOON" poster on the south wall (close view).
+  - A skylight over the blue rug, where the moonlight comes in (close view).
+- **The blue button** is now a big blue sewing button instead of a gold cube.
+- **Fixes:**
+  - Level 5's porch door was drawn side-on, so it looked open. A door over several tiles now always spans them.
+  - An item or a tap-pad lying on a rug (Level 5's button, Level 8's tap-pad A) now counts as that rug, as PLAN.md says, so the rug is drawn whole under it.
+- **Tests:** the rug rule for things lying on a rug (127 shared, 55 server).
+
 ## Level 4 look: the bakers' study (2026-12-01)
 
 - **The room:** walnut panelling under green striped wallpaper, dark walnut floorboards and dark beams. It's the study at night, so it's darker and cozier than the shop.

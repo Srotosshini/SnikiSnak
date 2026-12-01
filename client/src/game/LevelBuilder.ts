@@ -10,7 +10,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { type DoorDef, type Grid, type LevelDef, type TileGroup, charAt, surfaceColorAt } from "@snikisnak/shared";
+import { type DoorDef, type Grid, type LevelDef, type SurfaceColor, type TileGroup, charAt, surfaceColorAt } from "@snikisnak/shared";
 import { PALETTE, RUG_COLORS } from "../render/palette";
 import { toon, toonGradient, toonMesh } from "../render/Toon";
 import { rugTexture, seeded, ventTexture } from "../render/textures";
@@ -37,7 +37,7 @@ const GROOVE_EVERY = 0.15;
 
 /** How a room is dressed: its floor and the colours of its walls, trim and ceiling. */
 interface RoomTheme {
-  floor: "planks" | "checker";
+  floor: "planks" | "checker" | "parquet";
   /** A checker floor's two tile colours. */
   checker: [number, number];
   wainscot: number;
@@ -50,7 +50,12 @@ interface RoomTheme {
   stripes?: [number, number];
   /** Plank colours for a plank floor (default: honey oak). */
   floorShades?: readonly number[];
+  /** Wallpaper with little flower sprigs instead of stripes. */
+  paper?: Sprigs;
 }
+
+/** Flowered wallpaper: the background, the petals, the leaves and each flower's middle. */
+interface Sprigs { base: number; flower: number; leaf: number; heart: number; }
 
 const DEFAULT_THEME: RoomTheme = {
   floor: "planks", checker: [0, 0], wainscot: ROOM.wainscot, groove: ROOM.groove, plaster: ROOM.plaster,
@@ -69,6 +74,12 @@ const THEMES: Record<string, Partial<RoomTheme>> = {
     wainscot: 0x7a5236, groove: 0x5e3e28, plaster: 0x7a9a7c, trim: 0x4a3324, ceiling: 0x4a3426, beams: 0x3b2a1e,
     stripes: [0x7d9e80, 0x6c8d70], floorShades: [0x9a6640, 0x8c5a38, 0xa36e46, 0x82532f, 0x946240],
   },
+  // Level 5, the living room: cream panelling, apricot wallpaper with little flowers, basket-weave parquet.
+  living_room: {
+    floor: "parquet", wainscot: 0xefe3cd, groove: 0xdccdb2, plaster: 0xe8b796, trim: 0xf8f1e4, ceiling: 0xf0e6d4, beams: 0xd9c2a0,
+    paper: { base: 0xe8b796, flower: 0xfbf3e6, leaf: 0x93ab84, heart: 0xe0a33e },
+    floorShades: [0xb07a4a, 0xa56f42, 0xb98552, 0x9c683e, 0xaa7647],
+  },
 };
 
 export interface BuiltLevel {
@@ -86,7 +97,9 @@ export function buildLevel(level: LevelDef, grid: Grid): BuiltLevel {
   const root = new THREE.Group();
   root.name = `level-${level.key}`;
   const theme: RoomTheme = { ...DEFAULT_THEME, ...THEMES[level.key] };
-  root.add(theme.floor === "checker" ? buildCheckerFloor(grid, theme) : buildFloor(grid, theme.floorShades ?? ROOM.floorShades));
+  const shades = theme.floorShades ?? ROOM.floorShades;
+  root.add(theme.floor === "checker" ? buildCheckerFloor(grid, theme)
+    : theme.floor === "parquet" ? buildParquetFloor(grid, shades) : buildFloor(grid, shades));
   const south = grid.height - 1;
   root.add(buildWalls(grid, (y) => y !== south, WALL_HEIGHT, theme));
   const closeUp = new THREE.Group();
@@ -142,6 +155,36 @@ function buildFloor(grid: Grid, shades: readonly number[]): THREE.Group {
   const planks = new THREE.Mesh(mergeGeometries(parts), floorMaterial());
   planks.receiveShadow = true;
   g.add(under, planks);
+  return g;
+}
+
+/** Basket-weave parquet (the living room): three slats to a tile, turned 90° from tile to tile, so tiles are easy to count. */
+function buildParquetFloor(grid: Grid, shades: readonly number[]): THREE.Group {
+  const g = new THREE.Group();
+  g.name = "floor";
+  const rand = seeded(grid.width * 131 + grid.height * 7);
+  const under = new THREE.Mesh(new THREE.PlaneGeometry(grid.width, grid.height), flat(ROOM.floorGap));
+  under.rotation.x = -Math.PI / 2;
+  under.position.set(grid.width / 2, -0.025, grid.height / 2);
+  under.receiveShadow = true;
+  const parts: THREE.BufferGeometry[] = [];
+  const slat = 1 / 3;
+  for (let z = 1; z < grid.height - 1; z++) {
+    for (let x = 1; x < grid.width - 1; x++) {
+      const alongX = (x + z) % 2 === 0;
+      for (let k = 0; k < 3; k++) {
+        const off = (k + 0.5) * slat;
+        const geo = alongX
+          ? new THREE.BoxGeometry(1 - PLANK_GAP, 0.03, slat - PLANK_GAP)
+          : new THREE.BoxGeometry(slat - PLANK_GAP, 0.03, 1 - PLANK_GAP);
+        geo.translate(alongX ? x + 0.5 : x + off, -0.015 + (rand() - 0.5) * 0.003, alongX ? z + off : z + 0.5);
+        parts.push(paint(geo, shades[Math.floor(rand() * shades.length)]));
+      }
+    }
+  }
+  const slats = new THREE.Mesh(mergeGeometries(parts), floorMaterial());
+  slats.receiveShadow = true;
+  g.add(under, slats);
   return g;
 }
 
@@ -254,10 +297,10 @@ function buildWalls(grid: Grid, rows: (y: number) => boolean, height: number, th
     g.add(m);
   };
   add(lower, flat(theme.wainscot));
-  if (theme.stripes && upper.length) {
+  if ((theme.paper || theme.stripes) && upper.length) {
     const geo = mergeGeometries(upper);
     worldUVs(geo);
-    const m = new THREE.Mesh(geo, stripeMaterial(theme.stripes));
+    const m = new THREE.Mesh(geo, theme.paper ? sprigMaterial(theme.paper) : stripeMaterial(theme.stripes!));
     m.castShadow = true;
     m.receiveShadow = true;
     g.add(m);
@@ -285,6 +328,38 @@ function stripeMaterial(colors: [number, number]): THREE.MeshLambertMaterial {
   map.magFilter = THREE.NearestFilter;
   map.wrapS = THREE.RepeatWrapping;
   map.repeat.set(1 / (2 * STRIPE), 1);
+  return new THREE.MeshLambertMaterial({ map });
+}
+
+/** Flowered wallpaper: a 0.5 m tile with two little sprigs, half-dropped (UVs are in metres, as for the stripes). */
+function sprigMaterial(paper: Sprigs): THREE.MeshLambertMaterial {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d")!;
+  const css = (hex: number): string => "#" + hex.toString(16).padStart(6, "0");
+  g.fillStyle = css(paper.base);
+  g.fillRect(0, 0, 128, 128);
+  const k = 1.35; // sprig size
+  const sprig = (x: number, y: number, flip: number): void => {
+    g.fillStyle = g.strokeStyle = css(paper.leaf);
+    g.lineWidth = 2.5;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x - 2 * k * flip, y + 13 * k); g.stroke();
+    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(x + s * 6 * k, y + 8 * k, 5.5 * k, 2.6 * k, s * 0.6, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = css(paper.flower);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      g.beginPath(); g.arc(x + Math.cos(a) * 4.4 * k, y - 3 * k + Math.sin(a) * 4.4 * k, 3.5 * k, 0, Math.PI * 2); g.fill();
+    }
+    g.fillStyle = css(paper.heart);
+    g.beginPath(); g.arc(x, y - 3 * k, 2.1 * k, 0, Math.PI * 2); g.fill();
+  };
+  sprig(32, 34, 1);
+  sprig(96, 98, -1);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(2, 2);
+  map.anisotropy = 4;
   return new THREE.MeshLambertMaterial({ map });
 }
 
@@ -379,8 +454,8 @@ function buildTileDecals(grid: Grid): THREE.Group {
   const group = new THREE.Group();
   group.name = "decals";
   const ventMat = new THREE.MeshToonMaterial({ map: ventTexture(), gradientMap: toonGradient(), transparent: true });
-  const rugMats = new Map<string, THREE.Material>();
   const tile = new THREE.PlaneGeometry(1, 1);
+  const seen = new Set<string>();
 
   const add = (mat: THREE.Material, x: number, y: number, lift: number, size = 1): void => {
     const m = new THREE.Mesh(tile, mat);
@@ -396,12 +471,7 @@ function buildTileDecals(grid: Grid): THREE.Group {
       const ch = charAt(grid, x, y);
       const rug = surfaceColorAt(grid, x, y);
       if (rug) {
-        let mat = rugMats.get(rug);
-        if (!mat) {
-          mat = new THREE.MeshToonMaterial({ map: rugTexture(RUG_COLORS[rug]), gradientMap: toonGradient() });
-          rugMats.set(rug, mat);
-        }
-        add(mat, x, y, 0.004);
+        if (!seen.has(x + "," + y)) group.add(buildRug(grid, x, y, rug, seen));
       } else if (ch === "V") {
         add(ventMat, x, y, 0.006, 0.8);
       } else if (ch === "l") {
@@ -410,6 +480,55 @@ function buildTileDecals(grid: Grid): THREE.Group {
     }
   }
   return group;
+}
+
+/**
+ * One whole rug for the patch of same-coloured tiles around (x, y): drawn over the
+ * patch's box (tiles in the box that aren't this rug are left see-through), with a
+ * cream fringe on its two short ends. It lies below the light pools so they still show on it.
+ */
+function buildRug(grid: Grid, x: number, y: number, color: SurfaceColor, seen: Set<string>): THREE.Group {
+  const tiles: Array<{ x: number; y: number }> = [];
+  const todo = [{ x, y }];
+  seen.add(x + "," + y);
+  while (todo.length) {
+    const t = todo.pop()!;
+    tiles.push(t);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = t.x + dx, ny = t.y + dy, key = nx + "," + ny;
+      if (!seen.has(key) && surfaceColorAt(grid, nx, ny) === color) { seen.add(key); todo.push({ x: nx, y: ny }); }
+    }
+  }
+  const x0 = Math.min(...tiles.map((t) => t.x)), x1 = Math.max(...tiles.map((t) => t.x));
+  const y0 = Math.min(...tiles.map((t) => t.y)), y1 = Math.max(...tiles.map((t) => t.y));
+  const w = x1 - x0 + 1, h = y1 - y0 + 1;
+  const holes: Array<{ x: number; y: number }> = [];
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (surfaceColorAt(grid, tx, ty) !== color) holes.push({ x: tx - x0, y: ty - y0 });
+  const g = new THREE.Group();
+  g.name = "rug-" + color;
+  const rug = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, h),
+    new THREE.MeshLambertMaterial({ map: rugTexture(RUG_COLORS[color], w, h, holes), alphaTest: holes.length ? 0.5 : 0 }),
+  );
+  rug.rotation.x = -Math.PI / 2;
+  rug.position.set(x0 + w / 2, 0.006, y0 + h / 2);
+  rug.receiveShadow = true;
+  g.add(rug);
+  // The fringe, on the ends of the long side (east and west for a square rug).
+  const alongX = w >= h, len = alongX ? h : w, strands: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < Math.round(len * 14); i++) {
+    const s = (i + 0.5) / 14;
+    for (const end of [-1, 1]) {
+      const geo = alongX ? new THREE.BoxGeometry(0.11, 0.004, 0.022) : new THREE.BoxGeometry(0.022, 0.004, 0.11);
+      if (alongX) geo.translate(end < 0 ? x0 - 0.05 : x1 + 1.05, 0.004, y0 + s);
+      else geo.translate(x0 + s, 0.004, end < 0 ? y0 - 0.05 : y1 + 1.05);
+      strands.push(geo);
+    }
+  }
+  const fringe = new THREE.Mesh(mergeGeometries(strands), flat(PALETTE.paper));
+  fringe.receiveShadow = true;
+  g.add(fringe);
+  return g;
 }
 
 /** Furniture for a B or T group, from its name in the level's props. */
@@ -634,9 +753,11 @@ export class DoorView {
   constructor(grid: Grid, door: DoorDef) {
     const xs = door.tiles.map((t) => t.x), ys = door.tiles.map((t) => t.y);
     const minX = Math.min(...xs), maxX = Math.max(...xs) + 1, minY = Math.min(...ys), maxY = Math.max(...ys) + 1;
-    // If the wall runs north-south (walls above and below), the panel spans Z.
+    // A door over several tiles spans them (Level 5's porch door stands in open floor). A one-tile
+    // door spans Z if its wall runs north-south (walls above and below).
     const first = door.tiles[0];
-    const spansZ = charAt(grid, first.x, minY - 1) === "#" || charAt(grid, first.x, maxY) === "#";
+    const tall = maxY - minY, wide = maxX - minX;
+    const spansZ = tall !== wide ? tall > wide : charAt(grid, first.x, minY - 1) === "#" || charAt(grid, first.x, maxY) === "#";
     const length = spansZ ? maxY - minY : maxX - minX;
     const geo = new RoundedBoxGeometry(spansZ ? DOOR_THICK : length - 0.04, DOOR_HEIGHT, spansZ ? length - 0.04 : DOOR_THICK, 2, 0.03);
     const panel = toonMesh(geo, PALETTE.darkWood);

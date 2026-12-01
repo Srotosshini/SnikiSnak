@@ -1,4 +1,4 @@
-// Canvas-made textures: wooden floor planks, cracked squeaky boards, rug stripes
+// Canvas-made textures: wooden floor planks, cracked squeaky boards, whole rugs
 // and soft blob shadows (PLAN.md Section 11). Everything is drawn in code so the
 // game works offline with no image files.
 
@@ -109,15 +109,52 @@ export function squeakTexture(): THREE.CanvasTexture {
   });
 }
 
-/** Simple striped rug in one palette colour. */
-export function rugTexture(color: number): THREE.CanvasTexture {
-  const tex = canvasTexture(64, (g, size) => {
-    g.fillStyle = css(color);
-    g.fillRect(0, 0, size, size);
-    g.fillStyle = mix(color, PALETTE.paper, 0.35);
-    for (let y = 4; y < size; y += 16) g.fillRect(0, y, size, 4);
-  });
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+/**
+ * A whole rug, w × h tiles, in one palette colour: a darker border with a band of
+ * light diamonds, a cream pinstripe, then the plain field (most of the rug, so its
+ * colour is easy to read) with a medallion in the middle. `holes` are tiles inside
+ * the rug's box that aren't rug; they're left see-through.
+ */
+export function rugTexture(color: number, w: number, h: number, holes: ReadonlyArray<{ x: number; y: number }> = []): THREE.CanvasTexture {
+  const px = 64;
+  const c = document.createElement("canvas");
+  c.width = w * px;
+  c.height = h * px;
+  const g = c.getContext("2d")!;
+  const W = c.width, H = c.height;
+  const field = css(color), dark = mix(color, PALETTE.ink, 0.28), light = mix(color, PALETTE.paper, 0.42);
+  const lozenge = (x: number, y: number, rx: number, ry: number): void => {
+    g.beginPath(); g.moveTo(x, y - ry); g.lineTo(x + rx, y); g.lineTo(x, y + ry); g.lineTo(x - rx, y); g.closePath(); g.fill();
+  };
+  g.fillStyle = dark;
+  g.fillRect(0, 0, W, H);
+  const b = Math.min(W, H) * 0.09;
+  // Light diamonds all the way round the border.
+  g.fillStyle = light;
+  const n = (len: number): number => Math.max(2, Math.round(len / (b * 1.3)));
+  for (let i = 0, k = n(W); i < k; i++) { const x = (i + 0.5) * (W / k); lozenge(x, b / 2, b * 0.3, b * 0.3); lozenge(x, H - b / 2, b * 0.3, b * 0.3); }
+  for (let i = 1, k = n(H); i < k - 1; i++) { const y = (i + 0.5) * (H / k); lozenge(b / 2, y, b * 0.3, b * 0.3); lozenge(W - b / 2, y, b * 0.3, b * 0.3); }
+  // A cream pinstripe, then the field.
+  const p = Math.max(2, b * 0.12);
+  g.fillStyle = css(PALETTE.paper);
+  g.fillRect(b, b, W - 2 * b, H - 2 * b);
+  g.fillStyle = field;
+  g.fillRect(b + p, b + p, W - 2 * (b + p), H - 2 * (b + p));
+  // Little light corner triangles inside the field.
+  g.fillStyle = light;
+  const t = Math.min(W, H) * 0.12, i0 = b + p;
+  for (const [x, y, sx, sy] of [[i0, i0, 1, 1], [W - i0, i0, -1, 1], [i0, H - i0, 1, -1], [W - i0, H - i0, -1, -1]]) {
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + sx * t, y); g.lineTo(x, y + sy * t); g.closePath(); g.fill();
+  }
+  // The medallion: a light lozenge, a field-coloured one inside it, a dark heart.
+  const rx = W * 0.19, ry = H * 0.19;
+  g.fillStyle = light; lozenge(W / 2, H / 2, rx, ry);
+  g.fillStyle = field; lozenge(W / 2, H / 2, rx * 0.62, ry * 0.62);
+  g.fillStyle = dark; lozenge(W / 2, H / 2, rx * 0.22, ry * 0.22);
+  for (const hole of holes) g.clearRect(hole.x * px, hole.y * px, px, px);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   return tex;
 }
 

@@ -13,7 +13,10 @@
 // table and a chalk A-frame sign. Level 4 is the bakers' study: a hat stand
 // ringed by hat boxes, a coat rack to hide among the coats, boxes of old
 // recipes, the writing desk with its typewriter, a leather desk chair and
-// footstool, and a plum wingback armchair.
+// footstool, and a plum wingback armchair. Level 5 is the family's living room:
+// the long teal couch, the old TV on its cabinet with the toy chest in front, a
+// side table with the telephone, a magazine rack, and two coffee tables (a
+// half-done jigsaw on one, snakes and ladders on the other).
 // Names without a builder get a wooden crate (B) or table (T).
 
 import * as THREE from "three";
@@ -291,6 +294,50 @@ function cakeBox(w: number, h: number, d: number, color: number, ribbon: number,
   return g;
 }
 
+/** A half-done jigsaw of a ginger kitten in a garden: the empty spots show the box lid underneath. */
+function jigsawTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 200; c.height = 150;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#9db4ff"; g.fillRect(0, 0, 200, 150);
+  g.fillStyle = "#7cc26b"; g.fillRect(0, 95, 200, 55);
+  g.fillStyle = "#f2c14e"; g.beginPath(); g.arc(160, 32, 16, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#e8893a";
+  g.beginPath(); g.ellipse(95, 100, 34, 24, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(95, 66, 22, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.moveTo(76, 56); g.lineTo(80, 36); g.lineTo(92, 50); g.fill();
+  g.beginPath(); g.moveTo(114, 56); g.lineTo(110, 36); g.lineTo(98, 50); g.fill();
+  g.fillStyle = "#2b1d16"; g.fillRect(85, 62, 4, 6); g.fillRect(101, 62, 4, 6);
+  // The grid of pieces, and the gaps still to fill.
+  g.strokeStyle = "rgba(43,29,22,0.35)"; g.lineWidth = 1;
+  for (let x = 25; x < 200; x += 25) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 150); g.stroke(); }
+  for (let y = 25; y < 150; y += 25) { g.beginPath(); g.moveTo(0, y); g.lineTo(200, y); g.stroke(); }
+  g.fillStyle = "#c9a074";
+  for (const [x, y] of [[150, 0], [175, 0], [175, 25], [0, 125], [25, 125], [175, 100], [150, 125], [175, 125], [0, 50]]) g.fillRect(x, y, 25, 25);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** A snakes-and-ladders board: cream and coral squares, two ladders and a green snake. */
+function snakesTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = c.height = 160;
+  const g = c.getContext("2d")!;
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? "#f3e7cf" : "#e8a598"; g.fillRect(x * 20, y * 20, 20, 20); }
+  g.strokeStyle = "#8a5a3b"; g.lineWidth = 3;
+  for (const [x0, y0, x1, y1] of [[30, 140, 50, 70], [110, 120, 130, 30]]) {
+    for (const o of [-6, 6]) { g.beginPath(); g.moveTo(x0 + o, y0); g.lineTo(x1 + o, y1); g.stroke(); }
+    for (let k = 1; k < 5; k++) { const f = k / 5; g.beginPath(); g.moveTo(x0 - 6 + (x1 - x0) * f, y0 + (y1 - y0) * f); g.lineTo(x0 + 6 + (x1 - x0) * f, y0 + (y1 - y0) * f); g.stroke(); }
+  }
+  g.strokeStyle = "#4f8f50"; g.lineWidth = 7; g.lineCap = "round";
+  g.beginPath(); g.moveTo(70, 20); g.bezierCurveTo(110, 50, 40, 80, 90, 110); g.bezierCurveTo(110, 125, 80, 140, 70, 150); g.stroke();
+  g.fillStyle = "#4f8f50"; g.beginPath(); g.arc(70, 20, 7, 0, Math.PI * 2); g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 let recipeTex: THREE.CanvasTexture | null = null;
 /** The label on the recipe archive boxes. */
 function recipeLabel(): THREE.CanvasTexture {
@@ -472,6 +519,257 @@ const BUILDERS: Record<string, Builder> = {
       g.add(churn, handle);
     }
     g.add(contact(r.w * 1.1, r.h * 1.3));
+    return g;
+  },
+
+  // -------------------------------------------------------------------------
+  // Level 5: the family's living room.
+  // -------------------------------------------------------------------------
+
+  /** Level 5 "couch": the long family sofa in teal velvet, with cushions, a knitted throw, the remote and a book. */
+  couch: (r) => {
+    const g = new THREE.Group();
+    const velvet = plainMaterial(0x3f7f7d), deep = plainMaterial(0x356c6a), wood = woodMaterial("walnut");
+    const w = r.w - 0.1, d = r.h - 0.12, armW = 0.34, seatW = w - armW * 2;
+    // A skirted base, solid to the floor, on little feet.
+    for (const sx of [-1, -0.5, 0, 0.5, 1]) {
+      for (const sz of [-1, 1]) g.add(mesh(new THREE.CylinderGeometry(0.045, 0.035, 0.08, 6), wood, sx * (w / 2 - 0.15), 0.04, sz * (d / 2 - 0.12)));
+    }
+    g.add(mesh(new RoundedBoxGeometry(w, 0.34, d, 1, 0.06), deep, 0, 0.25, 0));
+    // The back along the north side, and the two arms.
+    g.add(mesh(new RoundedBoxGeometry(w, 0.62, 0.3, 2, 0.1), velvet, 0, 0.7, -d / 2 + 0.15));
+    for (const sx of [-1, 1]) g.add(mesh(new RoundedBoxGeometry(armW, 0.36, d, 2, 0.1), velvet, sx * (w / 2 - armW / 2), 0.58, 0));
+    // Four seat cushions, and four back cushions leaning back a little.
+    const n = 4, cw = seatW / n;
+    for (let i = 0; i < n; i++) {
+      const x = -seatW / 2 + cw * (i + 0.5);
+      g.add(mesh(new RoundedBoxGeometry(cw - 0.04, 0.16, d - 0.4, 2, 0.06), velvet, x, 0.5, 0.12));
+      const back = mesh(new RoundedBoxGeometry(cw - 0.06, 0.5, 0.22, 2, 0.08), velvet, x, 0.82, -d / 2 + 0.38);
+      back.rotation.x = -0.18;
+      g.add(back);
+    }
+    // Throw pillows: mustard, cream and coral.
+    const pillows: Array<[number, number, number]> = [
+      [-seatW / 2 + 0.35, 0xe0a33e, 0.35], [-seatW / 2 + 0.85, 0xf3e7cf, -0.2], [0.5, 0xf3e7cf, 0.15], [seatW / 2 - 0.4, 0xe8826e, -0.3],
+    ];
+    for (const [x, c, rot] of pillows) {
+      const p = mesh(new RoundedBoxGeometry(0.46, 0.44, 0.14, 2, 0.06), plainMaterial(c), x, 0.8, -d / 2 + 0.58);
+      p.rotation.set(-0.3, rot, rot * 0.3);
+      g.add(p);
+    }
+    // A chunky knitted throw over the east arm.
+    g.add(mesh(new THREE.BoxGeometry(0.4, 0.05, d - 0.1), plainMaterial(0xe9d8bd), w / 2 - armW / 2, 0.79, 0.02));
+    g.add(mesh(new THREE.BoxGeometry(0.05, 0.3, d * 0.6), plainMaterial(0xe9d8bd), w / 2 + 0.01, 0.62, 0.1));
+    // The TV remote and an open book, face down, left on the seats.
+    const remote = mesh(new THREE.BoxGeometry(0.08, 0.03, 0.22), plainMaterial(0x2b1d16), -1.2, 0.6, 0.3);
+    remote.rotation.y = 0.5;
+    g.add(remote);
+    const book = new THREE.Group();
+    for (const s of [-1, 1]) {
+      const half = mesh(new THREE.BoxGeometry(0.17, 0.025, 0.24), plainMaterial(0x6b5b95), s * 0.083, 0, 0);
+      half.rotation.z = -s * 0.22;
+      book.add(half);
+    }
+    book.position.set(-3.1, 0.61, 0.25);
+    book.rotation.y = -0.4;
+    g.add(book);
+    g.add(contact(r.w * 1.02, r.h * 1.1));
+    return g;
+  },
+
+  /** Level 5 "tv_cabinet": a walnut TV cabinet with a chunky old TV (rabbit ears and all) facing the couch,
+   *  and the kids' toy chest, a basket of toys and a stack of board games in front of it. */
+  tv_cabinet: (r) => {
+    const g = new THREE.Group();
+    const wood = woodMaterial("walnut"), panel = woodMaterial("oak");
+    const w = r.w - 0.1, cz = r.h / 4, cd = r.h / 2 - 0.08, ch = 0.6;
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      g.add(mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.1, 6), wood, sx * (w / 2 - 0.1), 0.05, cz + sz * (cd / 2 - 0.08)));
+    }
+    g.add(mesh(new RoundedBoxGeometry(w, ch, cd, 1, 0.03), wood, 0, 0.1 + ch / 2, cz));
+    // Two sliding doors and their knobs, on the side facing the couch (north).
+    for (const sx of [-1, 1]) {
+      g.add(mesh(new THREE.BoxGeometry(w / 2 - 0.12, ch - 0.14, 0.02), panel, sx * (w / 4), 0.1 + ch / 2, cz - cd / 2 - 0.005));
+      g.add(mesh(new THREE.SphereGeometry(0.025, 5, 4), plainMaterial(PALETTE_GOLD), sx * 0.12, 0.1 + ch / 2, cz - cd / 2 - 0.025));
+    }
+    const top = 0.1 + ch;
+    // The TV: a chunky wooden box with a dark, rounded screen facing north, two knobs, a grille and rabbit ears.
+    const tv = new THREE.Group();
+    tv.add(mesh(new RoundedBoxGeometry(0.95, 0.68, 0.62, 2, 0.08), plainMaterial(0x8a6a4a), 0, 0.34, 0));
+    tv.add(mesh(new RoundedBoxGeometry(0.66, 0.5, 0.05, 2, 0.07), plainMaterial(0x2f3a3a), -0.1, 0.36, -0.3));
+    const shine = mesh(new THREE.BoxGeometry(0.05, 0.28, 0.005), plainMaterial(0x5f7371), -0.26, 0.4, -0.328);
+    shine.rotation.z = -0.5;
+    tv.add(shine);
+    for (const y of [0.5, 0.38]) {
+      const knob = mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 8), plainMaterial(0xe9d8bd), 0.34, y, -0.31);
+      knob.rotation.x = Math.PI / 2;
+      tv.add(knob);
+    }
+    tv.add(mesh(new THREE.BoxGeometry(0.14, 0.14, 0.01), plainMaterial(0x4a3828), 0.34, 0.18, -0.312));
+    for (let i = 0; i < 4; i++) tv.add(mesh(new THREE.BoxGeometry(0.5, 0.025, 0.01), plainMaterial(0x4a3828), 0, 0.26 + i * 0.09, 0.312));
+    tv.add(mesh(new THREE.SphereGeometry(0.06, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2), plainMaterial(0x2b1d16), 0, 0.68, 0.05));
+    for (const s of [-1, 1]) {
+      const ear = mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.55, 4), metalMaterial(), s * 0.13, 0.92, 0.05);
+      ear.rotation.z = -s * 0.5;
+      tv.add(ear, mesh(new THREE.SphereGeometry(0.015, 4, 3), metalMaterial(), s * 0.265, 1.165, 0.05));
+    }
+    tv.position.set(-0.3, top, cz + 0.02);
+    g.add(tv);
+    // A little plant and a photo beside the TV.
+    g.add(mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.14, 7), plainMaterial(0xb5653f), 0.62, top + 0.07, cz + 0.2));
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.05;
+      g.add(mesh(new THREE.IcosahedronGeometry(0.07, 0), plainMaterial(i % 2 ? 0x5f9a5a : 0x4f8a4c), 0.62 + Math.cos(a) * 0.07, top + 0.2 + (i % 3) * 0.04, cz + 0.2 + Math.sin(a) * 0.07));
+    }
+    const photo = photoFrame(2);
+    photo.position.set(0.6, top, cz - 0.2);
+    photo.rotation.y = Math.PI - 0.3;
+    g.add(photo);
+    // In front: the toy chest with a teddy sitting on it, a basket of toys and a stack of board games.
+    const chest = new THREE.Group();
+    chest.add(mesh(new RoundedBoxGeometry(0.86, 0.44, 0.72, 1, 0.04), plainMaterial(0x9fd8c4), 0, 0.22, 0));
+    chest.add(mesh(new RoundedBoxGeometry(0.9, 0.07, 0.76, 1, 0.03), plainMaterial(0xf3e7cf), 0, 0.47, 0));
+    const star = new THREE.Shape();
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? 0.05 : 0.12;
+      if (i === 0) star.moveTo(Math.cos(a) * rr, -Math.sin(a) * rr); else star.lineTo(Math.cos(a) * rr, -Math.sin(a) * rr);
+    }
+    const starMesh = mesh(new THREE.ShapeGeometry(star), plainMaterial(0xf2c14e), 0, 0.24, 0.365);
+    chest.add(starMesh);
+    const fur = plainMaterial(0xa8774c);
+    chest.add(mesh(ellipsoid(0.13, 0.15, 0.11), fur, 0, 0.64, 0));
+    chest.add(mesh(ellipsoid(0.11, 0.1, 0.1), fur, 0, 0.86, 0.01));
+    for (const s of [-1, 1]) {
+      chest.add(mesh(new THREE.SphereGeometry(0.04, 5, 4), fur, s * 0.08, 0.95, 0));
+      chest.add(mesh(ellipsoid(0.04, 0.09, 0.04, 5), fur, s * 0.15, 0.66, 0.03));
+      chest.add(mesh(ellipsoid(0.05, 0.04, 0.08, 5), fur, s * 0.07, 0.53, 0.09));
+    }
+    chest.add(mesh(new THREE.SphereGeometry(0.035, 5, 4), plainMaterial(0xe9d8bd), 0, 0.84, 0.1));
+    chest.position.set(-0.5, 0, -r.h / 4 - 0.02);
+    chest.rotation.y = Math.PI + 0.08; // the teddy faces the couch
+    g.add(chest);
+    const basket = new THREE.Group();
+    basket.add(mesh(new THREE.CylinderGeometry(0.27, 0.23, 0.36, 9, 1, true), wickerMaterial(), 0, 0.18, 0));
+    basket.add(mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.02, 9), wickerMaterial(), 0, 0.01, 0));
+    basket.add(mesh(new THREE.SphereGeometry(0.11, 7, 5), plainMaterial(0xe8826e), -0.07, 0.38, 0.03));
+    basket.add(mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), plainMaterial(0xf2c14e), 0.1, 0.36, -0.06));
+    basket.add(mesh(new THREE.BoxGeometry(0.11, 0.11, 0.11), plainMaterial(0x7cc26b), 0.04, 0.34, 0.12));
+    basket.position.set(0.62, 0, -0.68);
+    g.add(basket);
+    [0xe8826e, 0x7cc26b, 0xf3e7cf, 0x6b5b95].forEach((c, i) => {
+      const box = mesh(new THREE.BoxGeometry(0.56, 0.07, 0.4), plainMaterial(c), 0.42, 0.035 + i * 0.07, -0.2);
+      box.rotation.y = (i % 2 ? -1 : 1) * 0.08 + i * 0.03;
+      g.add(box);
+    });
+    g.add(contact(r.w * 1.05, r.h * 1.05));
+    return g;
+  },
+
+  /** Level 5 "side_table" (hide spot): a long walnut side table with the telephone, a trailing plant, books and tea. */
+  side_table: (r) => {
+    const g = tableFrame(r, HIDE_TOP, woodMaterial("walnut"));
+    const t = HIDE_TOP + 0.045;
+    const red = plainMaterial(0xc4504a);
+    const phone = new THREE.Group();
+    phone.add(mesh(new RoundedBoxGeometry(0.3, 0.12, 0.26, 2, 0.04), red, 0, 0.06, 0));
+    phone.add(mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.02, 10), plainMaterial(0xf3e7cf), 0, 0.125, 0.03));
+    phone.add(mesh(new RoundedBoxGeometry(0.34, 0.06, 0.08, 1, 0.03), red, 0, 0.16, -0.07));
+    phone.position.set(-0.05, t, -0.6);
+    phone.rotation.y = 0.3;
+    g.add(phone);
+    const pile = books();
+    pile.scale.setScalar(0.75);
+    pile.position.set(-0.05, t, -0.05);
+    g.add(pile);
+    // A cup of tea on its saucer.
+    g.add(mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.012, 9), plainMaterial(0xf3e7cf), -0.18, t + 0.006, 0.35));
+    g.add(mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.07, 8), plainMaterial(0xf3e7cf), -0.18, t + 0.047, 0.35));
+    g.add(mesh(new THREE.TorusGeometry(0.025, 0.008, 4, 6), plainMaterial(0xf3e7cf), -0.12, t + 0.05, 0.35));
+    // A trailing plant spilling over the edge.
+    const potX = 0.25, potZ = 0.62;
+    g.add(mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.16, 8), plainMaterial(0xe9d8bd), potX, t + 0.08, potZ));
+    for (let i = 0; i < 7; i++) {
+      const a = i * 0.9;
+      g.add(mesh(new THREE.IcosahedronGeometry(0.06, 0), plainMaterial(i % 2 ? 0x5f9a5a : 0x4f8a4c), potX + Math.cos(a) * 0.08, t + 0.19 + (i % 2) * 0.03, potZ + Math.sin(a) * 0.08));
+    }
+    for (let i = 0; i < 6; i++) {
+      g.add(mesh(new THREE.IcosahedronGeometry(0.045, 0), plainMaterial(i % 2 ? 0x5f9a5a : 0x4f8a4c), r.w / 2 - 0.01, t + 0.05 - i * 0.08, potZ + Math.sin(i * 1.7) * 0.06));
+    }
+    g.add(contact(r.w * 1.1, r.h * 1.05));
+    return g;
+  },
+
+  /** Level 5 "magazine_rack" (hide spot): a tall oak magazine stand by the wall, full of magazines, with room to crouch underneath. */
+  magazine_rack: (r) => {
+    const g = new THREE.Group();
+    const wood = woodMaterial("oak"), s = HIDE_TOP;
+    const w = r.w - 0.12, d = r.h - 0.12;
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      g.add(mesh(new THREE.BoxGeometry(0.06, s + 0.32, 0.06), wood, sx * (w / 2 - 0.04), (s + 0.32) / 2, sz * (d / 2 - 0.04)));
+    }
+    g.add(mesh(new THREE.BoxGeometry(w, 0.05, d), wood, 0, s, 0));
+    for (const sx of [-1, 1]) {
+      for (let k = 0; k < 3; k++) g.add(mesh(new THREE.BoxGeometry(0.02, 0.05, d - 0.08), wood, sx * (w / 2 - 0.04), s + 0.08 + k * 0.09, 0));
+    }
+    for (const sz of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(w, 0.3, 0.03), wood, 0, s + 0.17, sz * (d / 2 - 0.04)));
+    // Magazines standing in it, and the newspaper folded over one end.
+    const covers = [0xd9534f, 0xf2c14e, 0x7cc26b, 0xe8826e, 0x6b5b95, 0xf3e7cf, 0x9fd8c4];
+    for (let i = 0; i < 9; i++) {
+      const m = mesh(new THREE.BoxGeometry(w - 0.18, 0.34, 0.02), plainMaterial(covers[i % covers.length]), 0, s + 0.2, -d / 2 + 0.16 + i * ((d - 0.32) / 8));
+      m.rotation.x = ((i % 3) - 1) * 0.12;
+      g.add(m);
+    }
+    g.add(mesh(new THREE.BoxGeometry(w - 0.06, 0.012, 0.42), plainMaterial(0xece4d4), 0, s + 0.33, d / 2 - 0.12));
+    g.add(mesh(new THREE.BoxGeometry(w - 0.06, 0.2, 0.012), plainMaterial(0xece4d4), 0, s + 0.24, d / 2 + 0.06));
+    // One magazine dropped on the floor underneath.
+    const dropped = mesh(new THREE.BoxGeometry(0.3, 0.01, 0.4), plainMaterial(0xe0a33e), 0.08, 0.008, -0.3);
+    dropped.rotation.y = 0.5;
+    g.add(dropped);
+    g.add(contact(r.w * 1.05, r.h * 1.05));
+    return g;
+  },
+
+  /** Level 5 "coffee_table" (hide spot): a chunky oak coffee table. The one by the spawn has a half-done jigsaw
+   *  and the popcorn; the one by the exit has a game of snakes and ladders and two mugs. */
+  coffee_table: (r) => {
+    const g = new THREE.Group();
+    const oak = woodMaterial("oak"), s = HIDE_TOP;
+    g.add(mesh(new RoundedBoxGeometry(r.w - 0.06, 0.1, r.h - 0.06, 2, 0.04), oak, 0, s, 0));
+    const lx = r.w / 2 - 0.16, lz = r.h / 2 - 0.16;
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      g.add(mesh(new THREE.CylinderGeometry(0.06, 0.045, s - 0.05, 7), oak, sx * lx, (s - 0.05) / 2, sz * lz));
+      g.add(mesh(new THREE.SphereGeometry(0.075, 7, 5), oak, sx * lx, s * 0.55, sz * lz));
+    }
+    const t = s + 0.05;
+    if (r.x < 10) {
+      g.add(mesh(new THREE.PlaneGeometry(1.0, 0.75).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: jigsawTexture() }), -0.15, t + 0.004, -0.15));
+      const pieces = [0x7cc26b, 0x9db4ff, 0xe8826e, 0xf2c14e, 0x9db4ff, 0x7cc26b];
+      pieces.forEach((c, i) => {
+        const p = mesh(new THREE.BoxGeometry(0.11, 0.012, 0.11), plainMaterial(c), 0.45 + (i % 3) * 0.13, t + 0.006, 0.2 + Math.floor(i / 3) * 0.16);
+        p.rotation.y = i * 0.7;
+        g.add(p);
+      });
+      // The popcorn bowl.
+      g.add(mesh(new THREE.CylinderGeometry(0.2, 0.13, 0.12, 9), plainMaterial(0xd9534f), -0.5, t + 0.06, 0.55));
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.4, rr = 0.05 + (i % 3) * 0.04;
+        g.add(mesh(new THREE.IcosahedronGeometry(0.045, 0), plainMaterial(0xf7efe2), -0.5 + Math.cos(a) * rr, t + 0.13 + (i % 2) * 0.03, 0.55 + Math.sin(a) * rr));
+      }
+    } else {
+      g.add(mesh(new THREE.PlaneGeometry(0.8, 0.8).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: snakesTexture() }), 0.1, t + 0.004, -0.1));
+      for (const [x, z, c] of [[0.0, -0.3, 0xd9534f], [0.3, 0.1, 0xf2c14e]] as const) {
+        g.add(mesh(new THREE.ConeGeometry(0.035, 0.1, 6), plainMaterial(c), x, t + 0.05, z));
+        g.add(mesh(new THREE.SphereGeometry(0.03, 6, 4), plainMaterial(c), x, t + 0.11, z));
+      }
+      const die = mesh(new THREE.BoxGeometry(0.06, 0.06, 0.06), plainMaterial(0xf7efe2), -0.4, t + 0.03, 0.45);
+      die.rotation.y = 0.6;
+      g.add(die);
+      for (const [x, z, c] of [[-0.6, -0.55, 0x9fd8c4], [0.6, 0.6, 0xe0a33e]] as const) {
+        g.add(mesh(new THREE.CylinderGeometry(0.06, 0.055, 0.12, 8), plainMaterial(c), x, t + 0.06, z));
+        g.add(mesh(new THREE.TorusGeometry(0.035, 0.012, 4, 6), plainMaterial(c), x + 0.065, t + 0.06, z));
+      }
+    }
+    g.add(contact(r.w * 1.05, r.h * 1.05));
     return g;
   },
 

@@ -224,8 +224,21 @@ export function ventPartner(g: Grid, x: number, y: number): Tile | undefined {
   return inBounds(g, x, y) ? g.ventPartnerAt.get(tileIndex(g, x, y)) : undefined;
 }
 
+/** Things that can lie on a rug without hiding it: the level's item ($) and a tap-pad (P). */
+const ON_RUG = new Set(["$", "P"]);
+
+/**
+ * The rug colour at a tile, or null. An item or a tap-pad lying on a rug (with that
+ * same rug on all four sides, like Level 5's button or Level 8's tap-pad A) counts
+ * as the rug: PLAN.md draws those rugs as whole rectangles.
+ */
 export function surfaceColorAt(g: Grid, x: number, y: number): SurfaceColor | null {
-  return RUG_BY_CHAR[charAt(g, x, y)] ?? null;
+  const ch = charAt(g, x, y);
+  const own = RUG_BY_CHAR[ch];
+  if (own) return own;
+  if (!ON_RUG.has(ch)) return null;
+  const sides = DIRS4.map(([dx, dy]) => RUG_BY_CHAR[charAt(g, x + dx, y + dy)]);
+  return sides[0] && sides.every((c) => c === sides[0]) ? sides[0] : null;
 }
 
 /** Solid for everyone: wall, big furniture, ledge, wire, closed door, closed breadbox. */
