@@ -142,6 +142,17 @@ export const LINES: readonly Line[] = [
   { id: "cat_lightsout_1", who: "crumbs", text: "who turned off the moon" },
   { id: "cat_roomba_1", who: "crumbs", text: "THE ENEMY" },
   { id: "cat_croissant_1", who: "crumbs", text: "...do i smell BUTTER" },
+  // The sleeping-cat start screen (Start Screen Brief, Section 5).
+  { id: "start_banner", who: "crow", text: "SnikiSnak" },
+  { id: "start_banner_sub", who: "crow", text: "midnight sneaky snack" },
+  { id: "start_sign_host", who: "pip", text: "host" },
+  { id: "start_sign_join", who: "mochi", text: "join" },
+  { id: "start_sign_settings", who: "kiwi", text: "settings" },
+  { id: "start_hint_host", who: "pip", text: "start a room" },
+  { id: "start_hint_join", who: "mochi", text: "enter a code" },
+  { id: "start_hint_settings", who: "kiwi", text: "sound and controls" },
+  { id: "start_shh", who: "crow", text: "Shhh!" },
+  { id: "start_sound_note", who: "crow", text: "click anywhere to wake up the sound (not the cat)" },
   { id: "results_finale", who: "crow", text: "THE GOLDEN CROISSANT. In my claws at last. You three are knighted. Sir Kiwi, Sir Mochi, Sir Pip. Now go away, I'm eating." },
 
   // Opening cutscene "The Royal Errand" (Section 3).

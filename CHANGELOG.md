@@ -1,5 +1,14 @@
 # Changelog
 
+## Sleeping-cat start screen, step 1: the scene and the models (2026-12-02)
+
+- **A still diorama, built from the Start Screen Brief.** Sir Crumbs sleeps curled on a pink cushion. Queen Corvina sits on his head with the SnikiSnak banner on a pole in her beak. Pip ("host"), Mochi ("join") and Kiwi ("settings") hold their signs. A floor lamp, a moon window and a plant sit in the background.
+- **New cute low-poly models,** all built in code:
+  - in client/src/game/models/, with every face from cuteFace.ts: glossy eyes with two highlights, blush and a tiny mouth;
+  - toon shading in 3 steps, with a soft brown outline.
+- **All numbers** are in client/src/startScreen/startScreenConfig.ts and **all words** are in script.ts.
+- **See it** at `?startscene=1`. The normal start screen is unchanged until step 4 wires up the buttons.
+
 ## The ending cutscene: "The Croissant Ceremony" and the credits (2026-12-02)
 
 - **After Level 7** the host gets a **Watch the ending** button. Everyone watches together, and holding Space skips it, like the opening.

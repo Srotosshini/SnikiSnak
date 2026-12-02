@@ -36,6 +36,7 @@ import { LobbyScreen } from "./ui/screens/LobbyScreen";
 import { LOCAL_PEER, Voice, loadVoiceSettings } from "./net/Voice";
 import { audioBus } from "./audio/AudioBus";
 import { audio } from "./audio";
+import { StartScene } from "./startScreen/StartScene";
 import { Rooftop } from "./game/Rooftop";
 import { ClickToBegin } from "./ui/screens/ClickToBegin";
 import { SettingsScreen } from "./ui/screens/SettingsScreen";
@@ -274,6 +275,11 @@ const joinCode = params.get("join");
 const name = params.get("name") ?? savedName();
 if (dev) {
   void connect(() => net.host({ solo: true, level: Number(params.get("level")) || undefined }));
+} else if (params.get("startscene") === "1") {
+  // The new sleeping-cat start screen, being built step by step (Start Screen Brief).
+  const start = new StartScene();
+  start.attach(renderer);
+  Object.assign(window, { __start: start });
 } else {
   rooftop.attach(renderer);
   const begin = new ClickToBegin(ui, () => {
