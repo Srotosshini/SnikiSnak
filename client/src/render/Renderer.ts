@@ -140,7 +140,7 @@ export class Renderer {
     this.scene.background = new THREE.Color(on ? FOG_COLOR : PALETTE.midnight);
   }
 
-  /** How many draw calls the last frame took (Section 16: keep under 300). */
+  /** How many draw calls the last frame took (Section 15: keep under 300). */
   get drawCalls(): number {
     return this.renderer.info.render.calls;
   }
