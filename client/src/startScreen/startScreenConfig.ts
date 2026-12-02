@@ -15,8 +15,8 @@ export const COLORS = {
     black: 0x37324a, sheen: 0x6b5b95, sheenLight: 0x8a79b8, beak: 0xf2c14e, cape: 0xa8324f, crown: 0xf2c14e,
     gem: 0xe0507a, gemBlue: 0x7fb4e8, pearl: 0xfff6e0, ermine: 0xfff7ec, ermineSpot: 0x2e2a3d,
   },
-  kiwi: { green: 0x8fd17a, belly: 0xf4f1c9 },
-  mochi: { cream: 0xf6d8a8, white: 0xfff7ec, pink: 0xf4a3a8 },
+  kiwi: { green: 0x8fd17a, belly: 0xf4f1c9, shade: 0xcfdcc8, bag: 0x9a6240, flap: 0x74452c, button: 0xf2c14e },
+  mochi: { cream: 0xf5cb8e, white: 0xfff7ec, pink: 0xf4a3a8, stripe: 0xd79a5c, bag: 0x5b7fd6, pocket: 0x7f9ee6, button: 0xf2c14e },
   pip: { grey: 0xb3aeb0, mask: 0x564c55, rings: 0x5f565e, cream: 0xfff3e2, scarf: 0xd2525f },
   sign: { wood: 0xc98f5a, paper: 0xfff6e0, ink: 0x4a3226 },
   // the LED wall sign: each tube has a bright core and a coloured glow
@@ -92,7 +92,7 @@ export const LAYOUT = {
   // where each rider sits (world space, on top of the cushion)
   crow: { position: [-1.3, 1.64, 0.48] as const, turn: 0.35 },
   pip: { position: [1.32, 1.2, -0.1] as const, turn: -0.35 },
-  mochi: { position: [-0.22, 0.02, 1.95] as const, turn: 0.1 },
+  mochi: { position: [-0.52, 0.02, 1.95] as const, turn: 0.1 },
   kiwi: { position: [0.82, 0.42, 1.56] as const, turn: -0.45 },
   // the "Midnight Sneaky Snacks" LED sign hanging on the back wall, above the cat
   wallSign: { centre: [-0.1, 2.5, -3.85] as const, width: 3.1, height: 1.42, hangHeight: 0.38, haloOpacity: 0.32, bylineWidth: 0.78, bylineGap: 0.16 },

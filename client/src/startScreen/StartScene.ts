@@ -227,7 +227,7 @@ export class StartScene {
     return g;
   }
 
-  // a squashed low-poly cushion with a darker rim and a button dimple
+  // a squashed low-poly cushion with a darker rim
   private cushion(): THREE.Group {
     const g = new THREE.Group();
     const C = LAYOUT.cushion;
@@ -238,8 +238,6 @@ export class StartScene {
     g.add(rim);
     const puff = part(ball(), COLORS.cushion, 0, C.height * 0.82, 0, C.radius * 0.97, 0.1, C.radius * 0.97);
     g.add(puff);
-    const dimple = part(ball(0.07), COLORS.cushionRim, 0.0, C.height * 0.93, 1.9, 1, 0.3, 1);
-    g.add(dimple);
     outline(g);
     return g;
   }

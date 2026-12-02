@@ -1,28 +1,13 @@
-// the three smugglers, built from primitives and animated in code (no rigs)
+// the three smugglers, moved in code (no rigs). their shapes are in models/
 
 import * as THREE from "three";
 import { type Role, TUNING } from "@snikisnak/shared";
 import { PALETTE } from "../render/palette";
-import { toonMesh } from "../render/Toon";
 import { blobShadowTexture } from "../render/textures";
-import { buildPip as buildCutePip } from "./models/pip";
+import { buildKiwi } from "./models/kiwi";
+import { buildMochi } from "./models/mochi";
+import { type SmugglerModel, buildPip } from "./models/pip";
 import { forLevels } from "./models/soft";
-
-// Mochi's pink nose and ears: a tint between jam red and paper
-const MOCHI_PINK = new THREE.Color(PALETTE.jam).lerp(new THREE.Color(PALETTE.paper), 0.45).getHex();
-
-// geometry helpers: scale the geometry itself, so outlines keep an even thickness
-
-// low-poly on purpose (10 segments)
-function ellipsoid(rx: number, ry: number, rz: number, seg = 10): THREE.BufferGeometry {
-  return new THREE.SphereGeometry(1, seg, Math.max(4, Math.round(seg * 0.75))).scale(rx, ry, rz);
-}
-
-function part(geo: THREE.BufferGeometry, color: number, x: number, y: number, z: number, outline = true): THREE.Mesh {
-  const m = toonMesh(geo, color, { outline });
-  m.position.set(x, y, z);
-  return m;
-}
 
 interface Model {
   // everything that bounces and squashes
@@ -35,73 +20,24 @@ interface Model {
   cheeks?: THREE.Object3D[];
 }
 
-function buildKiwi(): Model {
-  const body = new THREE.Group();
-  body.add(part(ellipsoid(0.13, 0.11, 0.2), PALETTE.leaf, 0, 0.15, 0));
-  body.add(part(ellipsoid(0.1, 0.05, 0.16), PALETTE.mochi, 0, 0.09, 0.01, false)); // cream belly
-  body.add(part(ellipsoid(0.1, 0.09, 0.11), PALETTE.leaf, 0, 0.2, 0.2));             // head
-  const eyes: THREE.Object3D[] = [];
-  for (const sx of [-1, 1]) {
-    const eye = new THREE.Group();
-    eye.position.set(sx * 0.075, 0.25, 0.24);
-    eye.add(part(ellipsoid(0.045, 0.045, 0.045, 8), PALETTE.leaf, 0, 0, 0));
-    eye.add(part(ellipsoid(0.02, 0.02, 0.012, 6), PALETTE.ink, sx * 0.012, 0.004, 0.038, false));
-    body.add(eye);
-    eyes.push(eye);
-  }
-  for (const [lx, lz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
-    body.add(part(ellipsoid(0.035, 0.05, 0.035, 6), PALETTE.leaf, lx * 0.11, 0.05, lz * 0.1));
-  }
-  body.add(part(new THREE.BoxGeometry(0.1, 0.07, 0.09), PALETTE.darkWood, 0, 0.26, -0.03)); // satchel
-  const tail = new THREE.Group();
-  tail.position.set(0, 0.13, -0.2);
-  const curl = toonMesh(new THREE.TorusGeometry(0.065, 0.026, 5, 10, Math.PI * 1.6), PALETTE.leaf);
-  curl.rotation.y = Math.PI / 2;
-  curl.position.set(0, 0, -0.04);
-  tail.add(curl);
-  body.add(tail);
-  return { body, eyes, tail };
-}
+// how much bigger than on the start screen, and how bright (Pip's a bit darker, or his brows glow at dawn)
+const LOOK: Record<Role, { build: (sign: boolean, outline: number) => SmugglerModel & { cheeks?: THREE.Object3D[] }; scale: number; light: number }> = {
+  kiwi: { build: buildKiwi, scale: 1.2, light: 0.9 },
+  mochi: { build: buildMochi, scale: 1.02, light: 0.9 },
+  pip: { build: buildPip, scale: 1.28, light: 0.8 },
+};
 
-function buildMochi(): Model {
-  const body = new THREE.Group();
-  body.add(part(ellipsoid(0.15, 0.15, 0.14), PALETTE.mochi, 0, 0.16, 0));
-  body.add(part(ellipsoid(0.1, 0.09, 0.05), PALETTE.paper, 0, 0.13, 0.1, false)); // white tummy
-  const cheeks: THREE.Object3D[] = [];
-  for (const sx of [-1, 1]) {
-    const cheek = part(ellipsoid(0.065, 0.06, 0.06, 8), PALETTE.paper, sx * 0.11, 0.17, 0.07);
-    cheeks.push(cheek);
-    body.add(cheek);
-    const ear = part(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 8), MOCHI_PINK, sx * 0.09, 0.3, -0.01);
-    ear.rotation.set(Math.PI / 2, 0, sx * 0.4);
-    body.add(ear);
-  }
-  const eyes: THREE.Object3D[] = [];
-  for (const sx of [-1, 1]) {
-    const eye = part(ellipsoid(0.018, 0.022, 0.012, 6), PALETTE.ink, sx * 0.05, 0.22, 0.13, false);
-    body.add(eye);
-    eyes.push(eye);
-  }
-  body.add(part(ellipsoid(0.018, 0.014, 0.014, 6), MOCHI_PINK, 0, 0.19, 0.145, false)); // nose
-  body.add(part(new THREE.BoxGeometry(0.11, 0.1, 0.06), PALETTE.blueberry, 0, 0.18, -0.15)); // tiny backpack
-  for (const sx of [-1, 1]) body.add(part(ellipsoid(0.04, 0.025, 0.05, 6), MOCHI_PINK, sx * 0.07, 0.02, 0.05));
-  return { body, eyes, cheeks };
-}
-
-// the start screen Pip, scaled up to his size in the levels
-const PIP_SCALE = 1.28;
-function buildPip(): Model {
-  const m = buildCutePip(false, 0.012);
-  m.root.scale.setScalar(PIP_SCALE);
-  // a bit darker, or his brows glow at dawn
-  forLevels(m.root, 0.8);
+function buildModel(role: Role): Model {
+  const look = LOOK[role];
+  const m = look.build(false, 0.015 / look.scale);
+  m.root.scale.setScalar(look.scale);
+  forLevels(m.root, look.light);
   const body = new THREE.Group();
   body.add(m.root);
   const eyes = ["eyeL", "eyeR"].map((n) => m.head.getObjectByName(n)).filter((o) => o !== undefined);
-  return { body, eyes, tail: m.body.getObjectByName("tail") };
+  return { body, eyes, tail: m.body.getObjectByName("tail"), cheeks: m.cheeks };
 }
 
-const BUILDERS: Record<Role, () => Model> = { kiwi: buildKiwi, mochi: buildMochi, pip: buildPip };
 const SHADOW_SIZE: Record<Role, number> = { kiwi: 0.55, mochi: 0.45, pip: 0.55 };
 export const ROLE_COLOR: Record<Role, number> = { kiwi: PALETTE.leaf, mochi: PALETTE.mochi, pip: PALETTE.pip };
 
@@ -141,14 +77,14 @@ export class Character {
   private readonly arrow: THREE.Mesh;
   private local = false;
   private marker = true;
-  private tinted: THREE.MeshLambertMaterial[] | null = null;
+  private tinted: Map<THREE.MeshLambertMaterial, THREE.Color> | null = null;
   private targetFacing = 0;
   private foodAmount = 0;
   private foodHex = 0;
   private cheekScale = 1;
 
   constructor(readonly role: Role) {
-    this.model = BUILDERS[role]();
+    this.model = buildModel(role);
     // drawn a bit bigger than their collision circle, so they read on a laptop screen
     const holder = new THREE.Group();
     holder.scale.setScalar(CHARACTER_SCALE);
@@ -189,22 +125,18 @@ export class Character {
     this.ring.scale.setScalar(local ? 1.15 : 1);
   }
 
-  // tint toward another colour, 0 to 1 (Kiwi goes grey in the opening)
+  // tint her skin toward another colour, 0 to 1 (Kiwi goes grey in the opening)
   setTint(color: number, amount: number): void {
     if (!this.tinted) {
-      this.tinted = [];
-      const base = ROLE_COLOR[this.role];
+      this.tinted = new Map();
       this.root.traverse((o) => {
-        if (!(o instanceof THREE.Mesh) || o.name === "outline") return;
+        if (!(o instanceof THREE.Mesh) || o.userData.skin !== true) return;
         const m = o.material as THREE.MeshLambertMaterial;
-        if (!m.color || m.color.getHex() !== base) return;
-        const own = m.clone();
-        o.material = own;
-        this.tinted!.push(own);
+        if (!this.tinted!.has(m)) this.tinted!.set(m, m.color.clone());
       });
     }
-    const from = new THREE.Color(ROLE_COLOR[this.role]), to = new THREE.Color(color);
-    for (const m of this.tinted) m.color.copy(from).lerp(to, Math.min(1, Math.max(0, amount)));
+    const to = new THREE.Color(color), k = Math.min(1, Math.max(0, amount));
+    for (const [m, own] of this.tinted) m.color.copy(own).lerp(to, k);
   }
 
   // Kiwi's food colour

@@ -18,8 +18,8 @@ const PITCH = 0.14;
 
 // where each face close-up looks, and how tall the view is
 const FACE: Record<PortraitId, { at: [number, number, number]; size: number }> = {
-  kiwi: { at: [0, 0.22, 0.17], size: 0.36 },
-  mochi: { at: [0, 0.18, 0.04], size: 0.4 },
+  kiwi: { at: [0, 0.26, 0.14], size: 0.44 },
+  mochi: { at: [0, 0.2, 0.03], size: 0.46 },
   pip: { at: [0, 0.53, 0.04], size: 0.5 },
   crow: { at: [0, 0.45, 0.03], size: 0.42 },
   crumbs: { at: [0, 1.12, 0.78], size: 1.45 },
