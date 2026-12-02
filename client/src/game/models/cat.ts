@@ -90,7 +90,8 @@ function buildPaws(root: THREE.Group): void {
   }
 }
 
-function buildHead(): Pick<CatModel, "head" | "ears" | "nose" | "openEye"> {
+// the levels use this head too
+export function buildHead(): Pick<CatModel, "head" | "ears" | "nose" | "openEye"> & { fluff: THREE.Object3D[] } {
   const R = L.headRadius;
   const head = new THREE.Group();
   head.name = "head";
@@ -131,11 +132,13 @@ function buildHead(): Pick<CatModel, "head" | "ears" | "nose" | "openEye"> {
   head.add(soft(skull, fur));
 
   // fluff on the cheeks
+  const fluff: THREE.Object3D[] = [];
   for (const side of [-1, 1]) {
     for (const [y, out, size] of [[-0.2, 1.08, 1], [-0.4, 1.0, 0.85]]) {
       const tuft = soft(petal(R * 0.15 * size, R * 0.36 * size), cuteMat(C.orange), side * R * out, R * y, R * 0.02, 1, 1, 0.7);
       tuft.rotation.z = -side * (Math.PI / 2 + 0.3 + (y < -0.3 ? 0.25 : 0));
       head.add(tuft);
+      fluff.push(tuft);
     }
   }
 
@@ -153,9 +156,9 @@ function buildHead(): Pick<CatModel, "head" | "ears" | "nose" | "openEye"> {
 
   // the sleeping face
   const face = cuteFace({ radius: R, eyeSize: R * 0.113, eyeX: 0.36, eyeY: 0.02, mouth: "w", closed: true });
-  head.add(face);
   const mouth = face.getObjectByName("mouth");
-  if (mouth) { onSphere(mouth, R, 0, -R * 0.31, R * 0.09); mouth.scale.set(1.7, 1.7, 1); }
+  if (mouth) { onSphere(mouth, R, 0, -R * 0.315, R * 0.115); mouth.scale.set(1.8, 1.8, 1); }
+  head.add(face); // after the mouth, or it gets aimed wrong
   const nose = bare(soft(round(), cuteMat(C.pink), 0, 0, 0, R * 0.075, R * 0.05, R * 0.04));
   nose.name = "nose";
   head.add(onSphere(nose, R, 0, -R * 0.19, R * 0.05));
@@ -181,7 +184,7 @@ function buildHead(): Pick<CatModel, "head" | "ears" | "nose" | "openEye"> {
   tipped.rotation.x = -L.headTip;
   tipped.add(...head.children);
   head.add(tipped);
-  return { head, ears, nose, openEye };
+  return { head, ears, nose, openEye, fluff };
 }
 
 function buildTail(): Pick<CatModel, "tail" | "tailEnd" | "tailTip"> {
@@ -218,7 +221,7 @@ export function buildCat(): CatModel {
   const root = new THREE.Group();
   root.name = "sirCrumbs";
   const body = buildBody();
-  const h = buildHead();
+  const { fluff: _, ...h } = buildHead();
   const t = buildTail();
   root.add(body, h.head, t.tail);
   buildPaws(root);

@@ -6,6 +6,7 @@ import { PALETTE } from "../render/palette";
 import { toonMesh } from "../render/Toon";
 import { blobShadowTexture } from "../render/textures";
 import { buildPip as buildCutePip } from "./models/pip";
+import { forLevels } from "./models/soft";
 
 // Mochi's pink nose and ears: a tint between jam red and paper
 const MOCHI_PINK = new THREE.Color(PALETTE.jam).lerp(new THREE.Color(PALETTE.paper), 0.45).getHex();
@@ -92,13 +93,8 @@ const PIP_SCALE = 1.28;
 function buildPip(): Model {
   const m = buildCutePip(false, 0.012);
   m.root.scale.setScalar(PIP_SCALE);
-  // same kind of material as the other two, the start screen one goes blue under the moon here.
-  // a bit darker too, or his brows glow at dawn
-  m.root.traverse((o) => {
-    if (!(o instanceof THREE.Mesh) || !(o.material instanceof THREE.MeshToonMaterial)) return;
-    o.material = new THREE.MeshLambertMaterial({ color: o.material.color.clone().multiplyScalar(0.8), map: o.material.map });
-    o.receiveShadow = true;
-  });
+  // a bit darker, or his brows glow at dawn
+  forLevels(m.root, 0.8);
   const body = new THREE.Group();
   body.add(m.root);
   const eyes = ["eyeL", "eyeR"].map((n) => m.head.getObjectByName(n)).filter((o) => o !== undefined);

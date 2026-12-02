@@ -92,9 +92,9 @@ export function buildPip(sign = true, outlineThickness?: number): SmugglerModel 
     head.add(bare(soft(round(), cuteMat(COLORS.mochi.pink), side * 0.102, 0.117, 0.013, 0.031, 0.034, 0.013)));
   }
   const face = cuteFace({ radius: R, eyeSize: 0.027, eyeX: 0.4, eyeY: 0.03, mouth: "w", blush: true, rim: C.cream });
-  head.add(face);
   const mouth = face.getObjectByName("mouth");
-  if (mouth) { onSphere(mouth, R, 0, -R * 0.41, R * 0.17); mouth.scale.set(2, 2, 1.3); }
+  if (mouth) { onSphere(mouth, R, 0, -R * 0.385, R * 0.17); mouth.scale.set(1.5, 1.5, 1.3); }
+  head.add(face); // after the mouth, or it gets aimed wrong
   head.add(bare(onSphere(soft(round(), cuteMat(COLORS.eye), 0, 0, 0, 0.02, 0.0145, 0.013), R, 0, -R * 0.27, R * 0.15)));
   root.add(head);
 

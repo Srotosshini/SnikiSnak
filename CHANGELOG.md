@@ -2,6 +2,7 @@
 
 **Dec 3**
 - new Sir Crumbs on the start screen, he was a sausage. kept his eyes
+- cute Sir Crumbs in all the levels too. he walks on real legs, curls up to sleep and his eyes change with his mood
 - Pip got a glow-up everywhere
 - the Queen wears her royal outfit in the cutscenes too
 - they climb on the drainpipe now, not inside it

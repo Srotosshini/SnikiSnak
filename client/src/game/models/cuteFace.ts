@@ -96,7 +96,7 @@ export function glossyEye(r: number): THREE.Group {
 // a thin brown line along points (mouths, closed eyes)
 function inkLine(points: THREE.Vector3[], radius: number): THREE.Mesh {
   const curve = new THREE.CatmullRomCurve3(points);
-  return new THREE.Mesh(new THREE.TubeGeometry(curve, 12, radius, 4, false), basic(COLORS.outline));
+  return new THREE.Mesh(new THREE.TubeGeometry(curve, 24, radius, 5, false), basic(COLORS.outline));
 }
 
 export interface FaceOpts {
@@ -154,8 +154,9 @@ export function cuteFace(o: FaceOpts): THREE.Group {
   });
   const m = o.eyeSize * 0.55;
   const mouth = o.mouth === "w"
-    ? inkLine([new THREE.Vector3(-m, m * 0.35, 0), new THREE.Vector3(-m * 0.5, -m * 0.25, 0), new THREE.Vector3(0, m * 0.2, 0),
-      new THREE.Vector3(m * 0.5, -m * 0.25, 0), new THREE.Vector3(m, m * 0.35, 0)], o.eyeSize * 0.11)
+    // two little u's next to each other, :3
+    ? inkLine([-1, -0.93, -0.75, -0.5, -0.25, -0.07, 0, 0.07, 0.25, 0.5, 0.75, 0.93, 1].map((x) =>
+      new THREE.Vector3(x * m, m * (0.2 - 1.1 * Math.sqrt(Math.max(0, 0.25 - (Math.abs(x) - 0.5) ** 2))), 0)), o.eyeSize * 0.1)
     : new THREE.Mesh(ball(o.eyeSize * 0.22), basic(COLORS.outline));
   mouth.name = "mouth";
   g.add(onSphere(mouth, r, 0, ey - o.eyeSize * 2.0));

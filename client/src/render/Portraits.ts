@@ -22,7 +22,7 @@ const FACE: Record<PortraitId, { at: [number, number, number]; size: number }> =
   mochi: { at: [0, 0.18, 0.04], size: 0.4 },
   pip: { at: [0, 0.53, 0.04], size: 0.5 },
   crow: { at: [0, 0.45, 0.03], size: 0.42 },
-  crumbs: { at: [0, 1.02, 0.98], size: 1.05 },
+  crumbs: { at: [0, 1.12, 0.78], size: 1.45 },
 };
 
 const IDS: PortraitId[] = ["kiwi", "mochi", "pip", "crow", "crumbs"];

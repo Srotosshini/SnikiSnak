@@ -29,6 +29,19 @@ export function painted(w: number, h: number, base: number, draw: (g: CanvasRend
   return cuteTexture(canvas);
 }
 
+// the toon look goes blue under the moon in the levels, so swap it for the plain material everything else there has
+export function forLevels(root: THREE.Object3D, brightness: number): void {
+  const swapped = new Map<THREE.Material, THREE.MeshLambertMaterial>();
+  root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || !(o.material instanceof THREE.MeshToonMaterial)) return;
+    const from = o.material;
+    let to = swapped.get(from);
+    if (!to) swapped.set(from, to = new THREE.MeshLambertMaterial({ color: from.color.clone().multiplyScalar(brightness), map: from.map }));
+    o.material = to;
+    o.receiveShadow = true;
+  });
+}
+
 // a stripe that's fat in the middle and pointy at both ends
 export function stripe(g: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, width: number, bend = 0): void {
   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;

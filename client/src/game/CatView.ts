@@ -3,12 +3,11 @@
 import * as THREE from "three";
 import { type Grid, type OpenSet, ALL_CLOSED, blocksVision, raycast } from "@snikisnak/shared";
 import { PALETTE } from "../render/palette";
-import { toonMesh } from "../render/Toon";
 import { blobShadowTexture } from "../render/textures";
 import { Interp, INTERP_DELAY_MS, angleDiff } from "../net/Interp";
 import type { CatView as CatSnapshot } from "../net/Net";
+import { type WalkingCat, buildWalkingCat } from "./models/walkingCat";
 
-const STRIPE = new THREE.Color(PALETTE.crumbs).lerp(new THREE.Color(PALETTE.darkWood), 0.4).getHex();
 // pale yellow while calm, orange while suspicious, red while chasing
 // calm is a cool moonlight white so it stands out on the warm wooden floors
 const CONE_CALM = 0xe6eeff;
@@ -20,77 +19,32 @@ const EDGE_POINTS = CONE_RAYS + 3;
 const EDGE_VERTS = EDGE_POINTS * 2;
 const EDGE_WIDTH = 0.07;
 
-// low-poly on purpose: flat shading shows the facets, like the room
-function ellipsoid(rx: number, ry: number, rz: number, seg = 11): THREE.BufferGeometry {
-  return new THREE.SphereGeometry(1, seg, Math.max(4, Math.round(seg * 0.75))).scale(rx, ry, rz);
-}
+// where his head is when he's up, and when he's asleep on his paws
+const HEAD_UP = new THREE.Vector3(0, 1.06, 0.74);
+const HEAD_REST = new THREE.Vector3(0, 0.79, 0.82);
+// steps per tile walked
+const STRIDE = 5.5;
+// how far his eyelids are open, and how much they droop when he is calm
+const SOFT_SLANT = -0.14;
+const LID = { sleepy: -0.5, awake: -0.75, wide: -1.5 };
 
-function part(geo: THREE.BufferGeometry, color: number, x: number, y: number, z: number, outline = true): THREE.Mesh {
-  const m = toonMesh(geo, color, { outline });
-  m.position.set(x, y, z);
-  return m;
-}
-
-// build the cat facing +Z: about 2.2 long and 1.2 tall at the shoulder
-export function buildCat(): { root: THREE.Group; body: THREE.Group; head: THREE.Group; tail: THREE.Group; eyes: THREE.Mesh[] } {
-  const root = new THREE.Group();
-  const body = new THREE.Group();
-  root.add(body);
-
-  body.add(part(ellipsoid(0.52, 0.46, 0.95), PALETTE.crumbs, 0, 0.72, 0));
-  body.add(part(ellipsoid(0.36, 0.3, 0.5), PALETTE.paper, 0, 0.58, 0.45, false)); // pale chest
-  for (const z of [-0.45, -0.1, 0.25]) {
-    const stripe = part(new THREE.TorusGeometry(0.47, 0.055, 4, 11, Math.PI), STRIPE, 0, 0.76, z, false);
-    stripe.rotation.y = Math.PI / 2;
-    stripe.rotation.z = Math.PI / 2;
-    body.add(stripe);
-  }
-  for (const [lx, lz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
-    body.add(part(new THREE.CylinderGeometry(0.11, 0.13, 0.5, 7), PALETTE.crumbs, lx * 0.28, 0.25, lz * 0.58));
-    body.add(part(ellipsoid(0.13, 0.07, 0.16, 6), PALETTE.paper, lx * 0.28, 0.04, lz * 0.58 + 0.04, false));
-  }
-
-  const head = new THREE.Group();
-  head.position.set(0, 1.0, 0.95);
-  head.add(part(ellipsoid(0.42, 0.37, 0.38), PALETTE.crumbs, 0, 0, 0));
-  head.add(part(ellipsoid(0.2, 0.13, 0.12), PALETTE.paper, 0, -0.1, 0.32, false)); // muzzle
-  head.add(part(ellipsoid(0.05, 0.035, 0.03, 6), PALETTE.jam, 0, -0.03, 0.42, false)); // nose
-  const eyes: THREE.Mesh[] = [];
-  for (const sx of [-1, 1]) {
-    const ear = part(new THREE.ConeGeometry(0.13, 0.26, 4), PALETTE.crumbs, sx * 0.22, 0.36, -0.02);
-    ear.rotation.set(0, Math.PI / 4, -sx * 0.25);
-    head.add(ear);
-    // smug, half-closed eyes
-    const eye = part(ellipsoid(0.08, 0.025, 0.03, 7), PALETTE.ink, sx * 0.15, 0.07, 0.34, false);
-    eye.rotation.z = sx * 0.15;
-    head.add(eye);
-    eyes.push(eye);
-  }
-  // collar and bell
-  const collar = part(new THREE.TorusGeometry(0.3, 0.055, 5, 12), PALETTE.jam, 0, -0.27, -0.12);
-  collar.rotation.x = Math.PI / 2 - 0.3;
-  head.add(collar);
-  head.add(part(ellipsoid(0.07, 0.07, 0.07, 7), PALETTE.gold, 0, -0.36, 0.14));
-  body.add(head);
-
-  // tail: a chain of spheres curving up from the back
-  const tail = new THREE.Group();
-  tail.position.set(0, 0.8, -0.9);
-  for (let i = 0; i < 7; i++) {
-    const a = i * 0.22;
-    const r = 0.11 - i * 0.008;
-    tail.add(part(ellipsoid(r, r, r, 6), i === 6 ? STRIPE : PALETTE.crumbs, 0, Math.sin(a) * 0.55, -Math.cos(a) * 0.12 * i, i > 4));
-  }
-  body.add(tail);
-
+// the cat plus his soft shadow, standing with his usual sleepy eyes
+export function buildCat(): WalkingCat {
+  const cat = buildWalkingCat();
+  cat.head.position.copy(HEAD_UP);
+  cat.eyes.forEach((e, i) => {
+    e.shut.visible = false;
+    e.lid.rotation.x = LID.sleepy;
+    e.lidHolder.rotation.z = (i ? 1 : -1) * SOFT_SLANT;
+  });
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(1.6, 2.6),
     new THREE.MeshBasicMaterial({ map: blobShadowTexture(), transparent: true, depthWrite: false }),
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.009;
-  root.add(shadow);
-  return { root, body, head, tail, eyes };
+  cat.root.add(shadow);
+  return cat;
 }
 
 // a sprite with one big hand-lettered character
@@ -119,7 +73,13 @@ export class CatView {
   readonly root = new THREE.Group();
   private readonly model = buildCat();
   private eyeGlow: THREE.MeshBasicMaterial | null = null;
-  private eyeBase: THREE.Material[] = [];
+  private readonly eyeBase = this.model.eyes.map((e) => [e.ball.material, e.shut.material] as THREE.Material[]);
+  // 1 = lying down asleep, 0 = on his feet, and how fast he's going
+  private rest = 1;
+  private speed = 0;
+  private steps = 0;
+  private lid = LID.sleepy;
+  private slant = 0;
   private glowing = false;
   private readonly interp = new Interp();
   private readonly cone: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
@@ -165,8 +125,8 @@ export class CatView {
     this.edge.renderOrder = 2;
     this.root.add(this.edge);
 
-    this.question.position.y = 2.1;
-    this.alarm.position.y = 2.1;
+    this.question.position.y = 2.35;
+    this.alarm.position.y = 2.35;
     this.model.root.add(this.question, this.alarm);
   }
 
@@ -189,11 +149,11 @@ export class CatView {
   setLightsOut(on: boolean): void {
     if (on === this.glowing) return;
     this.glowing = on;
-    if (!this.eyeGlow) {
-      this.eyeGlow = new THREE.MeshBasicMaterial({ color: PALETTE.cheese });
-      this.eyeBase = this.model.eyes.map((e) => e.material as THREE.Material);
-    }
-    this.model.eyes.forEach((e, i) => { e.material = on ? this.eyeGlow! : this.eyeBase[i]; });
+    this.eyeGlow ??= new THREE.MeshBasicMaterial({ color: PALETTE.cheese });
+    this.model.eyes.forEach((e, i) => {
+      e.ball.material = on ? this.eyeGlow! : this.eyeBase[i][0];
+      e.shut.material = on ? this.eyeGlow! : this.eyeBase[i][1];
+    });
   }
 
   // draw the cat. `suspicious` = some player's detection meter is over 0.35
@@ -203,36 +163,73 @@ export class CatView {
     this.t += dt;
     const pose = this.interp.sample(performance.now() - INTERP_DELAY_MS);
     if (pose) {
-      this.model.root.position.set(pose.x, 0, pose.z);
+      const at = this.model.root.position;
+      const went = Math.hypot(pose.x - at.x, pose.z - at.z);
+      // (a big jump is him being put back at the start, not a step)
+      if (dt > 0 && went < 1) { this.speed += (went / dt - this.speed) * Math.min(1, dt * 10); this.steps += went * STRIDE; }
+      at.set(pose.x, 0, pose.z);
       this.yaw += angleDiff(this.yaw, pose.facing) * Math.min(1, dt * 12);
       this.model.root.rotation.y = this.yaw;
     }
-    this.animate(c, dt);
+    this.animate(c, suspicious, dt);
     this.updateCone(c, suspicious);
     this.updateMarks(c, suspicious, dt);
   }
 
-  private animate(c: CatSnapshot, dt: number): void {
-    const { body, head, tail, eyes } = this.model;
+  private animate(c: CatSnapshot, suspicious: boolean, dt: number): void {
+    const { body, head, tail, legs, ears, eyes } = this.model;
     const s = c.state;
-    const breathe = Math.sin(this.t * Math.PI * 2 * 0.5);
-    let sy = 1, sz = 1, tilt = 0, bob = 0, wiggle = 0, headDown = 0;
-    const walking = s === "PATROL" || s === "INVESTIGATE" || s === "RETURN" || s === "SEARCH";
-    if (s === "SLEEP") { sy = 0.72 + breathe * 0.02; headDown = 0.45; }
-    else if (s === "STIR") { tilt = -0.15; }
-    else if (s === "CHASE") { sz = 1.12; bob = Math.abs(Math.sin(this.t * 14)) * 0.08; }
-    else if (s === "POUNCE") { sy = 0.8; wiggle = Math.sin(this.t * 40) * 0.12; }
-    else if (s === "CATCH" || s === "GIVE_UP") { tilt = -0.3; }
-    else if (walking) { bob = Math.abs(Math.sin(this.t * 7)) * 0.04; }
-    else { sy = 1 + breathe * 0.015; }
+    const hunting = s === "CHASE" || s === "POUNCE";
+    const curious = suspicious || s === "INVESTIGATE" || s === "SEARCH" || s === "HUNT" || s === "STIR";
+    const ease = (from: number, to: number, rate: number): number => from + (to - from) * Math.min(1, dt * rate);
+    const breathe = Math.sin(this.t * Math.PI);
+    const go = Math.min(1, this.speed / 1.2);
 
-    body.scale.set(1, sy, sz);
-    body.position.y = bob;
-    body.rotation.set(tilt, wiggle, 0);
-    head.rotation.set(headDown, c.headYaw, 0);
-    tail.rotation.set(s === "SLEEP" ? 1.1 : 0, Math.sin(this.t * (s === "CHASE" ? 9 : 2.2)) * 0.4, 0);
-    for (const e of eyes) e.scale.y = s === "SLEEP" ? 0.3 : s === "CHASE" || s === "POUNCE" ? 2.2 : 1;
-    void dt;
+    // asleep he's a loaf with his chin on his paws, and he gets up slowly
+    this.rest = ease(this.rest, s === "SLEEP" ? 1 : s === "STIR" ? 0.45 : 0, s === "SLEEP" ? 3 : 6);
+    const rest = this.rest;
+    const tilt = s === "CATCH" ? -0.25 : s === "POUNCE" ? 0.1 : 0;
+    body.rotation.x = ease(body.rotation.x, tilt, 12);
+    body.rotation.y = s === "POUNCE" ? Math.sin(this.t * 40) * 0.1 : 0;
+    body.rotation.z = Math.sin(this.steps) * 0.035 * go; // waddle
+    const squash = (s === "POUNCE" ? 0.84 : 1) + breathe * (0.012 + 0.015 * rest);
+    body.scale.set(2 - squash, squash, ease(body.scale.z, s === "CHASE" ? 1.08 : 1, 8));
+    body.position.y = -0.17 * rest + Math.abs(Math.sin(this.steps)) * (s === "CHASE" ? 0.09 : 0.035) * go;
+
+    // diagonal pairs swing together. lying down, they all tuck forward
+    const swing = Math.sin(this.steps) * (s === "CHASE" ? 0.85 : 0.5) * go;
+    legs.forEach((leg, i) => {
+      const front = i < 2;
+      leg.rotation.x = (i === 0 || i === 3 ? swing : -swing) * (1 - rest) - (front ? 1.45 : 1.3) * rest;
+    });
+
+    head.position.lerpVectors(HEAD_UP, HEAD_REST, rest);
+    head.position.y += Math.sin(this.steps * 2) * 0.015 * go;
+    head.rotation.set(0.1 * rest + (s === "POUNCE" ? -0.1 : 0), c.headYaw * (1 - rest), curious && !hunting ? Math.sin(this.t * 1.6) * 0.1 : 0.12 * rest);
+    // ears: flat back in a chase, a little twitch now and then
+    const twitch = Math.max(0, Math.sin(this.t * 0.9) - 0.97) * 8;
+    ears.forEach((ear, i) => {
+      const side = i ? 1 : -1;
+      ear.rotation.x = ease(ear.rotation.x, hunting ? -0.5 : -0.08, 10);
+      ear.rotation.y = side * 0.25 + (i ? Math.sin(this.t * 45) * twitch : 0);
+    });
+
+    // tail up and swaying. asleep it lies down round his side
+    tail.rotation.set(0, Math.sin(this.t * (hunting ? 9 : 2.2)) * 0.35 * (1 - rest), Math.sin(this.t * 2.2) * 0.12 * (1 - rest) + (Math.PI / 2 + breathe * 0.03) * rest);
+    tail.position.y = 0.8 - 0.46 * rest;
+
+    // shut when he's asleep or pleased with himself, half shut when he's calm
+    const shut = s === "SLEEP" || s === "CATCH";
+    this.lid = ease(this.lid, hunting ? -0.5 : curious ? LID.wide : this.glowing ? LID.awake : LID.sleepy, 10);
+    this.slant = ease(this.slant, hunting ? 0.45 : curious ? 0 : SOFT_SLANT, 10);
+    const blink = !curious && !hunting && this.t % 4.3 < 0.13 ? 0.06 : 1;
+    eyes.forEach((e, i) => {
+      e.shut.visible = shut;
+      e.open.visible = !shut;
+      e.open.scale.y = blink;
+      e.lid.rotation.x = this.lid;
+      e.lidHolder.rotation.z = (i ? 1 : -1) * this.slant;
+    });
   }
 
   // the vision cone, cut off by walls and furniture using the same raycast as the server
