@@ -1,5 +1,26 @@
 # Changelog
 
+## The opening cutscene: slower, complete, and it makes sense now (2026-12-03)
+
+Play-testers said the opening was too fast, lines got cut off, and the story didn't hang together.
+
+- **Every line stays up long enough to read.** How long depends on its length: about 1 second plus 18 letters a second. The voice finishes typing in the first 70% of that time, and the rest is for reading the whole line. Before, a long line finished typing at the very moment its bubble vanished.
+- **Lines never overlap or get cut off.** The opening is now built in story order, and each line starts only after the one before it is done. It runs about 2 minutes instead of 72 seconds, and everyone can still skip it by holding Space.
+- **The story is told in order:**
+  - who the Queen is;
+  - who the smugglers are (she introduces them before the name cards);
+  - the job: the house is asleep, she's peckish, fetch everything on her list, one thing a night;
+  - the list, Mochi's crayon joke and the guard, Sir Crumbs;
+  - the rules, which now say plainly that he puts you in a jar and the other two open it;
+  - the Golden Croissant, "at the very bottom of the list".
+  - Lines that pointed at things that never happened are gone: the "item eight" line and Pip reading out a list nobody showed.
+- **The ending cutscene** uses the same reading time for its lines, nudged a little so none of them touch.
+- **Code:**
+  - client/src/content/cutscenes.ts: the opening timeline;
+  - client/src/content/script.ts: the new lines;
+  - `lineSeconds` in shared/src/reading.ts and `TUNING.read`: the reading speed;
+  - client/test/cutscene.test.ts: new tests that every line can be read and nothing overlaps. `npm test` now runs the client tests too.
+
 ## Mouse look like regular games (2026-12-02)
 
 - **The mouse grabs itself.** Your first click anywhere in the game (not only on the 3D view) or your first W/A/S/D or arrow key captures the mouse. Then moving it turns the camera and tilts it up and down, and W always walks the way the camera looks.

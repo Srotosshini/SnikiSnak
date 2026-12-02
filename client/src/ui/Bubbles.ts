@@ -35,9 +35,11 @@ export class Bubbles {
     // Barks show for about 2.2 s (Section 3); cutscene lines get their own slot.
     let show: number = slot ?? TUNING.bark.show;
     if (voice && this.blips) {
-      // Long lines are said a little faster to fit.
-      speech = this.blips.speak(voice, text, (n) => { body.textContent = text.slice(0, n); }, show + 0.3);
-      show = slot !== undefined ? slot + 0.4 : Math.max(show, speech.duration + 0.8);
+      // Long lines are said a little faster to fit. A cutscene line finishes typing in the
+      // first part of its slot (TUNING.read.typeShare), leaving time to read it whole.
+      const fit = slot !== undefined ? slot * TUNING.read.typeShare : show + 0.3;
+      speech = this.blips.speak(voice, text, (n) => { body.textContent = text.slice(0, n); }, fit);
+      show = slot !== undefined ? slot + 0.15 : Math.max(show, speech.duration + 0.8);
     }
     this.bubbles.push({ div, target, height, until: performance.now() + show * 1000, speech });
   }

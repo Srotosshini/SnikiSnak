@@ -12,3 +12,4 @@ export * from "./rules/ledge.js";
 export * from "./interact.js";
 export * from "./barks.js";
 export * from "./progress.js";
+export * from "./reading.js";
