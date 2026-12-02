@@ -8,7 +8,8 @@
 import * as THREE from "three";
 import type { Renderer } from "../render/Renderer";
 import { line } from "../content/script";
-import { CAMERA, COLORS, LAYOUT, LIGHTS } from "./startScreenConfig";
+import { CAMERA, COLORS, IDLE, LAYOUT, LIGHTS } from "./startScreenConfig";
+import { Idle } from "./idle";
 import { buildCat, type CatModel } from "../game/models/cat";
 import { buildCrow, type CrowModel } from "../game/models/crow";
 import { buildBanner, type BannerModel } from "../game/models/banner";
@@ -37,6 +38,8 @@ export class StartScene {
   private savedBackground: THREE.Color | THREE.Texture | null = null;
   private savedFog: THREE.Fog | THREE.FogExp2 | null = null;
   private readonly look = new THREE.Vector3(...CAMERA.lookAt);
+  readonly idle: Idle;
+  private t = 0;
 
   constructor() {
     this.root.name = "startScene";
@@ -83,6 +86,7 @@ export class StartScene {
       join: seat("join", buildMochi(), LAYOUT.mochi.position, LAYOUT.mochi.turn, line("start_sign_join").text, -0.06),
       settings: seat("settings", buildKiwi(), LAYOUT.kiwi.position, LAYOUT.kiwi.turn, line("start_sign_settings").text, 0.07),
     };
+    this.idle = new Idle(this);
   }
 
   /** Show the diorama and take over the camera. */
@@ -107,12 +111,17 @@ export class StartScene {
     this.attachedTo = null;
   }
 
-  private update(camera: THREE.PerspectiveCamera, _dt: number): void {
+  private update(camera: THREE.PerspectiveCamera, dt: number): void {
+    this.t += dt;
+    this.idle.update(dt);
     // On narrow windows, back the camera off so the cat, the Crow and all three signs stay in view.
     const aspect = camera.aspect || 1;
     const back = Math.min(CAMERA.maxBackOff, Math.max(1, CAMERA.minAspect / aspect));
     const [px, py, pz] = CAMERA.position;
-    camera.position.set(px, this.look.y + (py - this.look.y) * back, this.look.z + (pz - this.look.z) * back);
+    // A very slow sway, side to side.
+    const sway = THREE.MathUtils.degToRad(IDLE.camera.swayDegrees) * Math.sin((this.t / IDLE.camera.swayPeriod) * Math.PI * 2);
+    const dz = (pz - this.look.z) * back;
+    camera.position.set(px + Math.sin(sway) * dz, this.look.y + (py - this.look.y) * back, this.look.z + Math.cos(sway) * dz);
     camera.lookAt(this.look);
     if (camera.fov !== CAMERA.fov) { camera.fov = CAMERA.fov; camera.updateProjectionMatrix(); }
   }

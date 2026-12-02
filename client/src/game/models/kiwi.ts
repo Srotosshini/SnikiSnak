@@ -50,6 +50,7 @@ export function buildKiwi(): SmugglerModel & { turrets: [THREE.Object3D, THREE.O
     t.add(part(ball(0.048), C.green));
     const eye = glossyEye(0.026);
     eye.position.z = 0.04;
+    eye.name = side < 0 ? "eyeL" : "eyeR";
     t.add(eye);
     t.rotation.y = side * 0.25;
     t.name = side < 0 ? "eyeTurretL" : "eyeTurretR";

@@ -9,7 +9,7 @@ import { ball, cuteFace, onSphere, outline, part } from "./cuteFace";
 
 const C = COLORS.pip;
 
-export interface SmugglerModel { root: THREE.Group; body: THREE.Group; head: THREE.Group; hand: THREE.Object3D }
+export interface SmugglerModel { root: THREE.Group; body: THREE.Group; head: THREE.Group; hand: THREE.Object3D; cap?: THREE.Object3D }
 
 export function buildPip(): SmugglerModel {
   const root = new THREE.Group();
@@ -63,6 +63,10 @@ export function buildPip(): SmugglerModel {
   const hand = new THREE.Object3D();
   hand.position.set(0.02, 0.17, 0.13);
   root.add(hand);
+  // A bottle cap he flips now and then (the Queen collects them).
+  const cap = part(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 10), C.scarf, -0.12, 0.13, 0.08);
+  cap.name = "cap";
+  root.add(cap);
   outline(root);
-  return { root, body, head, hand };
+  return { root, body, head, hand, cap };
 }

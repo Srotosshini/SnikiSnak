@@ -1,5 +1,19 @@
 # Changelog
 
+## Sleeping-cat start screen, step 2: idle life (2026-12-02)
+
+- **Sir Crumbs is alive (and asleep).**
+  - He breathes slowly, every 3.5 s, and everyone sitting on him rides up and down with it.
+  - Every few seconds an ear twitches or the tail tip flicks, and Kiwi wobbles on the tail like a jelly.
+  - Soft "z"s puff out of his nose, float up and fade.
+- **The banner ripples** in a gentle wave. The Queen sometimes fixes her crown and sometimes ruffles her feathers.
+- **The smugglers** bob a little and blink at random.
+  - Pip flips his bottle cap now and then.
+  - Mochi's cheeks puff in and out.
+  - Kiwi's turret eyes swivel to look around.
+- **The camera** sways a tiny bit, so the room never looks frozen.
+- **All timings** are in `IDLE` in startScreenConfig.ts. The motion code is in client/src/startScreen/idle.ts and the "z" sprites are in sprites.ts.
+
 ## Sleeping-cat start screen, step 1: the scene and the models (2026-12-02)
 
 - **A still diorama, built from the Start Screen Brief.** Sir Crumbs sleeps curled on a pink cushion. Queen Corvina sits on his head with the SnikiSnak banner on a pole in her beak. Pip ("host"), Mochi ("join") and Kiwi ("settings") hold their signs. A floor lamp, a moon window and a plant sit in the background.

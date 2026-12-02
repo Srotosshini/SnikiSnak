@@ -89,3 +89,20 @@ export const SIZES = {
   kiwi: 0.3,
   sign: { width: 0.44, height: 0.22, stick: 0.32 },
 };
+
+/** Idle life (Brief, Section 4): every period in seconds, every range as [min, max]. */
+export const IDLE = {
+  breath: { period: 3.5, amount: 0.04, headShare: 0.5, tailShare: 0.2 },
+  earTwitch: { every: [4, 8] as const, duration: 0.35, angle: 0.35 },
+  tailFlick: { every: [6, 10] as const, duration: 0.7, angle: 0.45 },
+  zees: { every: 2, life: 3.2, rise: 0.9, drift: 0.45, size: [0.3, 0.46] as const, offset: [0.3, 0.35, 0.45] as const },
+  banner: { amplitude: 0.045, waves: 2.2, speed: 2.4 },
+  crow: { every: [5, 9] as const, duration: 1.1 },
+  bob: { period: 2, amount: 0.012 },
+  blink: { every: [3, 6] as const, duration: 0.14 },
+  pipCap: { every: [6, 11] as const, duration: 1.0, height: 0.22 },
+  mochiCheeks: { period: 2.6, amount: 0.12 },
+  kiwiEyes: { every: [1.5, 3.5] as const, range: 0.7 },
+  kiwiWobble: { angle: 0.12, spring: 9, damping: 4 },
+  camera: { swayDegrees: 0.4, swayPeriod: 8 },
+};

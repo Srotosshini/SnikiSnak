@@ -21,6 +21,10 @@ export interface CatModel {
   openEye: THREE.Object3D;
   tail: THREE.Group;
   tailTip: THREE.Object3D;
+  /** The end of the tail (last segments and the tip), pivoting where it joins: flick this. */
+  tailEnd: THREE.Group;
+  /** Where the nose is, in head space (the z's float up from here). */
+  nose: THREE.Object3D;
 }
 
 export function buildCat(): CatModel {
@@ -95,6 +99,7 @@ export function buildCat(): CatModel {
   nose.rotation.set(Math.PI / 2 + Math.PI, 0, Math.PI);
   nose.userData.noOutline = true;
   head.add(onSphere(nose, R, 0, -R * 0.17, 0.02));
+  nose.name = "nose";
   // The hidden open eye (right), scaled to 0 until he peeks.
   const openEye = glossyEye(0.13);
   openEye.name = "openEye";
@@ -115,6 +120,9 @@ export function buildCat(): CatModel {
   tail.name = "tail";
   const curve = new THREE.CatmullRomCurve3(L.tail.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
   const [r0, r1] = L.tailRadius;
+  const tailEnd = new THREE.Group();
+  tailEnd.name = "tailEnd";
+  tailEnd.position.copy(curve.getPoint(6 / 8));
   for (let i = 0; i < 8; i++) {
     const a = curve.getPoint(i / 8), b = curve.getPoint((i + 1) / 8);
     const ra = r0 + (r1 - r0) * (i / 8), rb = r0 + (r1 - r0) * ((i + 1) / 8);
@@ -123,14 +131,15 @@ export function buildCat(): CatModel {
     seg.position.copy(a).lerp(b, 0.5);
     seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
     seg.name = `tail${i}`;
-    tail.add(seg);
+    if (i >= 6) { seg.position.sub(tailEnd.position); tailEnd.add(seg); } else tail.add(seg);
   }
   const tipAt = curve.getPoint(1);
-  const tailTip = part(ball(r1 * 1.25), C.stripes, tipAt.x, tipAt.y, tipAt.z);
+  const tailTip = part(ball(r1 * 1.25), C.stripes, tipAt.x - tailEnd.position.x, tipAt.y - tailEnd.position.y, tipAt.z - tailEnd.position.z);
   tailTip.name = "tailTip";
-  tail.add(tailTip);
+  tailEnd.add(tailTip);
+  tail.add(tailEnd);
   root.add(tail);
 
   outline(root);
-  return { root, body, head, ears: ears as [THREE.Object3D, THREE.Object3D], openEye, tail, tailTip };
+  return { root, body, head, ears: ears as [THREE.Object3D, THREE.Object3D], openEye, tail, tailTip, tailEnd, nose };
 }
