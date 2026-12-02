@@ -1,5 +1,10 @@
 # Changelog
 
+## Start screen fixes: no more stretchy cat, and bigger ears (2026-12-02)
+
+- **Fixed: Sir Crumbs stretching sideways** for about half a second after the "Shhh!" moment. The little exhale squash multiplied his width again every frame while the code that normally resets it was still paused. Now it's always set from his resting size.
+- **Bigger ears:** about 1.35x wider and 1.45x taller, set further apart and leaning out, so they poke out on either side of the Queen. The ear sizes are in `LAYOUT.cat.ears`.
+
 ## Sleeping-cat start screen, step 4: the "Shhh!" moment and starting the game (2026-12-02)
 
 - **The sleeping cat is now the real start screen.** It's the first thing you see; the old start and join screens are gone.

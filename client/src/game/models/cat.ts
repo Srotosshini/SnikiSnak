@@ -78,16 +78,18 @@ export function buildCat(): CatModel {
     s.userData.noOutline = true;
     head.add(onSphere(s, R, x * R, R * 0.72, -0.01));
   });
-  // Ears: soft cones with pink insides, one tilted a little more (hand-made feel).
+  // Ears: big soft cones with pink insides, one tilted a little more (hand-made feel).
+  // The cone is centred on its middle, so taller ears sit higher to keep their base on the head.
+  const E = L.ears;
   const ears: THREE.Object3D[] = [];
   ([-1, 1] as const).forEach((side) => {
     const ear = new THREE.Group();
-    const outer = part(new THREE.ConeGeometry(0.27, 0.42, 7), C.orange);
-    const inner = part(new THREE.ConeGeometry(0.15, 0.27, 7), C.pink, 0, -0.04, 0.09);
+    const outer = part(new THREE.ConeGeometry(E.radius, E.height, 7), C.orange);
+    const inner = part(new THREE.ConeGeometry(E.inner[0], E.inner[1], 7), C.pink, 0, -E.height * 0.1, E.radius * 0.33);
     inner.userData.noOutline = true;
     ear.add(outer, inner);
-    ear.position.set(side * R * 0.55, R * 0.78, -R * 0.05);
-    ear.rotation.set(-0.1, 0, -side * (0.42 + (side > 0 ? 0.09 : 0)));
+    ear.position.set(side * R * E.spread, R * 0.72 + (E.height - 0.42) / 2, -R * 0.05);
+    ear.rotation.set(-0.1, 0, -side * (E.tilt + (side > 0 ? 0.09 : 0)));
     ear.name = side < 0 ? "earL" : "earR";
     head.add(ear);
     ears.push(ear);

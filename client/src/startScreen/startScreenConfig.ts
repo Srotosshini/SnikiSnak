@@ -69,6 +69,9 @@ export const LAYOUT = {
     bodyScale: [1.6, 0.7, 1.0] as const,
     bodyCentre: [0.15, 0.68, -0.1] as const,
     headRadius: 0.75,
+    /** Big soft ears: cone radius and height, the pink inside (radius, height), how far apart
+     *  (fraction of the head radius) and how far they lean out, so they poke out past the Queen. */
+    ears: { radius: 0.36, height: 0.6, inner: [0.21, 0.4] as const, spread: 0.7, tilt: 0.55 },
     headCentre: [-1.3, 0.82, 0.55] as const,
     /** The head turns a little toward the camera. */
     headTurn: 0.45,

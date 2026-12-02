@@ -37,6 +37,9 @@ export class Moments {
   private readonly bubbleSize: THREE.Vector2;
   private readonly kiwiTints: Tinted[] = [];
   private readonly catEyeR: THREE.Object3D | undefined;
+  /** Resting sizes, so the exhale squash is always set from these (never multiplied frame after frame). */
+  private readonly catScaleX: number;
+  private readonly crowScale: THREE.Vector3;
 
   private exitT = -1;
   private exitOrder: ButtonId[] = [];
@@ -71,6 +74,8 @@ export class Moments {
     });
     // His closed right eye hides while the open one shows.
     this.catEyeR = s.cat.head.getObjectByName("eyeR");
+    this.catScaleX = s.cat.body.scale.x;
+    this.crowScale = s.crow.root.scale.clone();
   }
 
   /** Something is playing (the buttons and the "Shhh!" wait for it). */
@@ -169,12 +174,16 @@ export class Moments {
     }
 
     // Everyone relaxes with a little exhale squash.
-    const sq = t >= tShut && t < tEnd ? Math.sin(((t - tShut) / S.relax) * Math.PI) * S.exhale : 0;
-    c.body.scale.y *= 1 - sq;
-    c.body.scale.x *= 1 + sq * 0.5;
+    // (Width and the Queen's size are set from their resting sizes: the hover code that
+    // normally resets his width is still frozen here, so multiplying would pile up.
+    // His height is safe to scale: the breathing has just set it fresh this frame.)
+    const relaxing = t >= tShut && t < tEnd;
+    const sq = relaxing ? Math.sin(((t - tShut) / S.relax) * Math.PI) * S.exhale : 0;
+    if (relaxing) c.body.scale.y *= 1 - sq;
+    c.body.scale.x = this.catScaleX * (1 + sq * 0.5);
     const rs = LAYOUT.riderScale;
     for (const r of Object.values(s.riders)) r.anchor.scale.set(rs * (1 + sq * 0.4), rs * (1 - sq), rs * (1 + sq * 0.4));
-    crow.root.scale.multiply(new THREE.Vector3(1 + sq * 0.4, 1 - sq, 1 + sq * 0.4));
+    if (relaxing) crow.root.scale.set(this.crowScale.x * (1 + sq * 0.4), this.crowScale.y * (1 - sq), this.crowScale.z * (1 + sq * 0.4));
 
     if (t >= tEnd) {
       this.shhT = -1;
