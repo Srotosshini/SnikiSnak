@@ -160,6 +160,14 @@ export class Hud {
     this.sound?.sfx.play("pap", undefined, 0.6, "ui");
   }
 
+  private lookHint: HTMLDivElement | null = null;
+
+  /** A small note while the mouse is free: click (or walk) to look around with it. */
+  setLookHint(show: boolean): void {
+    if (show && !this.lookHint) this.lookHint = el("div", "card hud-look-hint", this.root, "Click to look around with the mouse");
+    else if (!show && this.lookHint) { this.lookHint.remove(); this.lookHint = null; }
+  }
+
   /** Lights out (Section 13): a chalk timer at the top and darker screen edges. */
   setLightsOut(left: number): void {
     const on = left > 0;

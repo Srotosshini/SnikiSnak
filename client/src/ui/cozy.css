@@ -181,3 +181,9 @@
 .bell-pointer.on .bp-ring { transform-origin: 24px 13px; animation: bp-ring 0.9s ease-in-out infinite; }
 @keyframes bp-ring { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-10deg); } 75% { transform: rotate(10deg); } }
 @media (prefers-reduced-motion: reduce) { .bell-pointer.on .bp-ring { animation: none; } }
+
+/* "Click to look around with the mouse", while the mouse is free. */
+.hud-look-hint {
+  position: absolute; left: 50%; top: 58%; transform: translateX(-50%) rotate(-1deg);
+  padding: 6px 14px; font-size: 15px; pointer-events: none; white-space: nowrap;
+}

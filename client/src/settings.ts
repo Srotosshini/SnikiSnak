@@ -4,6 +4,8 @@ export interface Settings {
   volumes: { master: number; music: number; sfx: number; blips: number; voice: number };
   lowGraphics: boolean;
   micDevice: string;
+  /** Mouse-look speed: 1 = normal. */
+  mouseSpeed: number;
 }
 
 const KEY = "snikisnak.settings";
@@ -12,6 +14,7 @@ const DEFAULTS: Settings = {
   volumes: { master: 0.8, music: 0.5, sfx: 0.8, blips: 0.7, voice: 1 },
   lowGraphics: false,
   micDevice: "",
+  mouseSpeed: 1,
 };
 
 let current: Settings = load();

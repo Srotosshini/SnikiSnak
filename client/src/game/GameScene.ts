@@ -542,6 +542,7 @@ export class GameScene {
     const playing = state.phase === "playing";
     this.controller.enabled = playing;
     this.camera3p.active = playing && this.cameraMode === "third";
+    this.hud.setLookHint(this.camera3p.active && !this.camera3p.looking);
     this.controller.cameraYaw = this.camera3p.yaw;
     this.controller.update(dt);
     const renderAt = performance.now() - INTERP_DELAY_MS;

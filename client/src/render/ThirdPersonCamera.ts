@@ -1,9 +1,13 @@
 // The third-person camera: it sits behind and above the character you control
 // and looks over their shoulder.
 //
-// - Click the game to capture the mouse (pointer lock); moving the mouse turns
-//   the camera. Esc gives the mouse back. Holding the right button and dragging
-//   also turns it, without capturing the mouse.
+// - Mouse look, like most games: the first click anywhere in the game (or the
+//   first movement key) captures the mouse (pointer lock), and moving it turns
+//   the camera and tilts it up and down. Esc gives the mouse back; a click takes
+//   it again. Holding the right button and dragging also turns it, without
+//   capturing the mouse. The speed comes from Settings ("Mouse speed").
+//   If the browser won't capture the mouse (some embedded windows refuse),
+//   plain mouse movement turns the camera instead.
 // - The mouse wheel moves the camera closer or further away.
 // - Walls never hide your character. With room to spare, the camera slides in
 //   along its arm to stay inside the room. In a tight spot (backed into a wall)
@@ -21,6 +25,7 @@
 
 import * as THREE from "three";
 import { type Grid, type OpenSet, charAt, doorIdAt, raycast, resolveCircle } from "@snikisnak/shared";
+import { settings } from "../settings";
 
 const FOV = 60;
 /** Distance along the camera arm, in metres (1 tile = 1 m). */
@@ -51,6 +56,7 @@ const FOLLOW = 14;
 const TURN = 8;
 
 const UP = new THREE.Vector3(0, 1, 0);
+const MOVE_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
 
 /** A wall face: the line x = face or z = face on the floor plan. */
 export interface WallFace { axis: "x" | "z"; face: number; }
@@ -72,7 +78,14 @@ export class ThirdPersonCamera {
   private dragging = false;
   private turnTo: number | null = null;
   /** Only steers while true (the game is being played). */
-  active = false;
+  private on = false;
+  /** The player pressed Esc this run: from then on only a click grabs the mouse, not a key. */
+  private letGo = false;
+  private unlocking = false;
+  /** The browser refused to capture the mouse: plain mouse movement turns the camera instead. */
+  private freeLook = false;
+  /** Capture has worked before, so a refusal is just "too soon after Esc", not a browser that never allows it. */
+  private everLocked = false;
   private readonly cleanup: Array<() => void> = [];
 
   constructor(
@@ -84,15 +97,35 @@ export class ThirdPersonCamera {
       target.addEventListener(type, fn as EventListener, opts);
       this.cleanup.push(() => target.removeEventListener(type, fn as EventListener, opts));
     };
-    on(canvas, "mousedown", (e) => {
+    on(window, "mousedown", (e) => {
       if (!this.active) return;
-      if (e.button === 0 && !this.locked) void this.lock();
-      if (e.button === 2) this.dragging = true;
+      // Any click in the game grabs the mouse, except on buttons, menus and text boxes.
+      const t = e.target instanceof Element ? e.target : null;
+      const ui = !!t?.closest("button, input, select, textarea, a, label, .modal, .result-card, [data-free-mouse]");
+      if (e.button === 0 && !this.locked && !this.freeLook && !ui) void this.lock();
+      if (e.button === 2 && (t === canvas)) this.dragging = true;
     });
+    // Walking grabs the mouse too (a key press counts as permission for the browser).
+    on(window, "keydown", (e) => {
+      if (!this.active || this.locked || this.freeLook || this.letGo || e.repeat) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
+      if (MOVE_KEYS.has(e.code)) void this.lock();
+    });
+    const onLockChange = (): void => {
+      // Esc (not the game) let go of the mouse: stop grabbing it on key presses this run.
+      if (!this.locked && this.active && !this.unlocking) this.letGo = true;
+      if (this.locked) this.everLocked = true;
+      this.unlocking = false;
+    };
+    const onLockError = (): void => { if (!this.everLocked) this.freeLook = true; };
+    document.addEventListener("pointerlockerror", onLockError);
+    this.cleanup.push(() => document.removeEventListener("pointerlockerror", onLockError));
+    document.addEventListener("pointerlockchange", onLockChange);
+    this.cleanup.push(() => document.removeEventListener("pointerlockchange", onLockChange));
     on(window, "mouseup", (e) => { if (e.button === 2) this.dragging = false; });
     on(canvas, "contextmenu", (e) => { if (this.active) e.preventDefault(); });
     on(window, "mousemove", (e) => {
-      if (!this.active || (!this.locked && !this.dragging)) return;
+      if (!this.active || (!this.locked && !this.dragging && !this.freeLook)) return;
       this.turn(e.movementX, e.movementY);
     });
     on(window, "wheel", (e) => {
@@ -100,6 +133,15 @@ export class ThirdPersonCamera {
       this.distance = THREE.MathUtils.clamp(this.distance * Math.exp(e.deltaY * 0.0012), MIN_DISTANCE, MAX_DISTANCE);
     }, { passive: true });
   }
+
+  get active(): boolean { return this.on; }
+  set active(v: boolean) {
+    if (v && !this.on) this.letGo = false; // a new run: keys may grab the mouse again
+    this.on = v;
+  }
+
+  /** True while moving the mouse turns the camera (captured, or the fallback). */
+  get looking(): boolean { return this.locked || this.freeLook; }
 
   /** True while the mouse is captured by the game. */
   get locked(): boolean {
@@ -112,15 +154,16 @@ export class ThirdPersonCamera {
 
   /** Give the mouse back (menus, the end of a run). */
   unlock(): void {
-    if (this.locked) document.exitPointerLock();
+    if (this.locked) { this.unlocking = true; document.exitPointerLock(); }
     this.dragging = false;
   }
 
   /** Turn by a mouse movement in pixels. */
   turn(dx: number, dy: number): void {
     this.turnTo = null;
-    this.yaw -= dx * SENSITIVITY;
-    this.pitch = THREE.MathUtils.clamp(this.pitch + dy * SENSITIVITY, MIN_PITCH, MAX_PITCH);
+    const k = SENSITIVITY * settings().mouseSpeed;
+    this.yaw -= dx * k;
+    this.pitch = THREE.MathUtils.clamp(this.pitch + dy * k, MIN_PITCH, MAX_PITCH);
   }
 
   /** Swing smoothly round to look along this yaw (e.g. the way a character faces). */

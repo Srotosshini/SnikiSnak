@@ -1,5 +1,14 @@
 # Changelog
 
+## Mouse look like regular games (2026-12-02)
+
+- **The mouse grabs itself.** Your first click anywhere in the game (not only on the 3D view) or your first W/A/S/D or arrow key captures the mouse. Then moving it turns the camera and tilts it up and down, and W always walks the way the camera looks.
+- **Esc frees the mouse** for menus. A click grabs it again. After Esc, walking alone won't grab it back, so you can click buttons in peace.
+- **A small note, "Click to look around with the mouse",** shows whenever the mouse is free during play.
+- **If a browser won't let the game grab the mouse** (some embedded windows refuse), moving the mouse turns the camera anyway, with no clicking or dragging needed.
+- **Settings has a "Mouse speed" slider.**
+- **Code:** client/src/render/ThirdPersonCamera.ts (grabbing the mouse and turning), `mouseSpeed` in client/src/settings.ts, and the note in client/src/ui/Hud.ts.
+
 ## The missing sounds, and a bell that points to the cat (2026-12-02)
 
 - **Fixed: the Roomba's bump was silent.** The game asked for a sound called "bump" that didn't exist. Now it thuds, so you can hear what makes Sir Crumbs stomp over.

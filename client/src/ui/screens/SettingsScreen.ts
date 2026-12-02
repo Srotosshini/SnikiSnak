@@ -15,7 +15,7 @@ const VOLUMES: Array<[keyof Settings["volumes"], string]> = [
 
 export const CONTROLS: Array<[string, string]> = [
   ["W A S D / arrows", "Move (W walks away from the camera)"],
-  ["Click, then mouse", "Look around (Esc lets go of the mouse)"],
+  ["Mouse", "Look around. Click or start walking to grab the mouse; Esc lets go"],
   ["Right-drag / wheel", "Turn the camera / zoom"],
   ["Shift (hold)", "Sneak: half speed, much quieter"],
   ["E", "Use: pick up, drop, vent, latch, lock (hold), lift"],
@@ -67,6 +67,14 @@ export class SettingsScreen {
       saveVoiceSettings(voice?.settings ?? next);
     });
     check("Low graphics (faster on old laptops)", s.lowGraphics, (v) => updateSettings({ lowGraphics: v }));
+
+    const speedRow = el("label", "slider-row", card);
+    el("span", "slider-label", speedRow, "Mouse speed");
+    const speed = el("input", "pencil-slider", speedRow);
+    speed.type = "range";
+    speed.min = "0.3"; speed.max = "2.5"; speed.step = "0.1";
+    speed.value = String(s.mouseSpeed);
+    speed.oninput = () => updateSettings({ mouseSpeed: Number(speed.value) });
 
     const micRow = el("label", "slider-row", card);
     el("span", "slider-label", micRow, "Mic");
