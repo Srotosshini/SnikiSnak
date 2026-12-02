@@ -11,6 +11,7 @@ import { line } from "../content/script";
 import { CAMERA, COLORS, IDLE, LAYOUT, LIGHTS } from "./startScreenConfig";
 import { Idle } from "./idle";
 import { Interactions } from "./interactions";
+import { Moments } from "./moments";
 import { buildCat, type CatModel } from "../game/models/cat";
 import { buildCrow, type CrowModel } from "../game/models/crow";
 import { buildLedSign, type LedSignModel } from "../game/models/ledSign";
@@ -41,6 +42,7 @@ export class StartScene {
   private readonly look = new THREE.Vector3(...CAMERA.lookAt);
   readonly idle: Idle;
   readonly interactions: Interactions;
+  readonly moments: Moments;
   private t = 0;
 
   constructor() {
@@ -87,6 +89,8 @@ export class StartScene {
     };
     this.idle = new Idle(this);
     this.interactions = new Interactions(this);
+    this.moments = new Moments(this);
+    this.interactions.onFast = () => this.moments.shh();
   }
 
   /** Show the diorama and take over the camera. */
@@ -113,6 +117,22 @@ export class StartScene {
     this.attachedTo = null;
   }
 
+  /** Free the GPU memory (geometries, materials, textures). The scene can't be shown again after this. */
+  dispose(): void {
+    this.detach();
+    const textures = new Set<THREE.Texture>();
+    this.root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      m.geometry?.dispose();
+      const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
+      for (const mat of mats) {
+        for (const v of Object.values(mat)) if (v instanceof THREE.Texture) textures.add(v);
+        mat.dispose();
+      }
+    });
+    textures.forEach((t) => t.dispose());
+  }
+
   private update(camera: THREE.PerspectiveCamera, dt: number): void {
     this.t += dt;
     this.idle.update(dt);
@@ -131,6 +151,8 @@ export class StartScene {
     camera.updateMatrixWorld();
     // Hover and click reactions go on top of the idle motions.
     this.interactions.update(dt, camera);
+    // The scripted moments ("Shhh!", the exit, Kiwi's hop) go on top of everything.
+    this.moments.update(dt);
   }
 
   // ---------------------------------------------------------------------------

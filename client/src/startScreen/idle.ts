@@ -72,9 +72,15 @@ export class Idle {
     return { k: k >= 0 && k <= 1 ? k : -1, kind: tm.kind };
   }
 
+  /** Make a timed action (like "ear") happen right now. */
+  force(name: string): void {
+    const tm = this.timers.get(name);
+    if (tm) tm.next = this.t;
+  }
+
   update(dt: number): void {
+    if (this.frozen) return; // even the z's hang in mid-air
     this.zees.update(dt);
-    if (this.frozen) return;
     this.t += dt;
     const s = this.s, c = s.cat;
 

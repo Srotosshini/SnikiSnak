@@ -31,7 +31,7 @@ A 3-player online co-op stealth heist in the browser. Three tiny smugglers sneak
 | V (hold) | Push-to-talk |
 | Tab (hold) | Shopping list and team status |
 
-One player clicks **Host a heist** and shares the 4-letter code. The other two click **Join with code**.
+One player clicks Pip's **host** sign (gently: the cat is asleep) and shares the 4-letter code. The other two click Mochi's **join** sign.
 
 ## How it's built
 

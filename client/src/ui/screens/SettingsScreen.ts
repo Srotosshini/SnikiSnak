@@ -28,8 +28,9 @@ export const CONTROLS: Array<[string, string]> = [
 export class SettingsScreen {
   private readonly root: HTMLDivElement;
 
-  constructor(parent: HTMLElement, voice: Voice | null, onClose: () => void) {
-    this.root = el("div", "screen modal settings-screen", parent);
+  /** `extraClass` changes how it appears ("slide-up": a card sliding up from the bottom, on the start screen). */
+  constructor(parent: HTMLElement, voice: Voice | null, onClose: () => void, extraClass = "") {
+    this.root = el("div", `screen modal settings-screen ${extraClass}`.trim(), parent);
     const card = el("div", "card settings-card", this.root);
     el("h2", "", card, "Settings");
 

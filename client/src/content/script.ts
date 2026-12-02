@@ -153,6 +153,15 @@ export const LINES: readonly Line[] = [
   { id: "start_hint_settings", who: "kiwi", text: "sound and controls" },
   { id: "start_shh", who: "crow", text: "Shhh!" },
   { id: "start_sound_note", who: "crow", text: "click anywhere to wake up the sound (not the cat)" },
+  { id: "start_card_host_title", who: "pip", text: "who's on the job tonight?" },
+  { id: "start_card_join_title", who: "mochi", text: "psst. got the secret code?" },
+  { id: "start_card_name", who: "crow", text: "your smuggler name" },
+  { id: "start_card_name_placeholder", who: "crow", text: "nameless bandit" },
+  { id: "start_card_code", who: "mochi", text: "the secret code" },
+  { id: "start_card_back", who: "crow", text: "back to the cat" },
+  { id: "start_card_go_host", who: "pip", text: "open the hideout" },
+  { id: "start_card_go_join", who: "mochi", text: "sneak in" },
+  { id: "start_card_busy", who: "crow", text: "tiptoeing..." },
   { id: "results_finale", who: "crow", text: "THE GOLDEN CROISSANT. In my claws at last. You three are knighted. Sir Kiwi, Sir Mochi, Sir Pip. Now go away, I'm eating." },
 
   // Opening cutscene "The Royal Errand" (Section 3).

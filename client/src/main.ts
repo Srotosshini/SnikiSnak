@@ -1,7 +1,7 @@
 // Boot and screen router (PLAN.md Section 13).
 //
-//   https://localhost:5173              "Click to begin", then the start screen: Host a heist / Join with code
-//   https://localhost:5173/?join=ABCD   straight into heist ABCD's lobby
+//   https://localhost:5173              the sleeping-cat start screen: host, join or settings
+//   https://localhost:5173/?join=ABCD   "Click to begin", then straight into heist ABCD's lobby
 //   ?dev=1                              solo dev mode: one browser controls all 3 characters
 //   ?dev=1&level=5                      dev mode, starting at that level
 //   ?debug=1                            allow the F1 overlay outside dev mode
@@ -11,8 +11,9 @@
 //   ?fakemic=1                          send a beeping test tone instead of the mic (testing voice chat)
 //   ?low=1                              start with Low graphics on
 //
-// Behind the start screen, lobby and opening cutscene is the 3D rooftop
-// (game/Rooftop.ts). Esc opens the menu in a room.
+// The start screen is a live 3D diorama (startScreen/StartScene.ts). Behind the
+// lobby and the cutscenes is the 3D rooftop (game/Rooftop.ts). Esc opens the
+// menu in a room.
 
 import { TUNING } from "@snikisnak/shared";
 import "@fontsource/caveat-brush";
@@ -31,12 +32,10 @@ import { Net, serverUrl, type HeistRoom } from "./net/Net";
 import { GameScene } from "./game/GameScene";
 import { type Screen, el, savedName } from "./ui/dom";
 import { StartScreen } from "./ui/screens/StartScreen";
-import { JoinScreen } from "./ui/screens/JoinScreen";
 import { LobbyScreen } from "./ui/screens/LobbyScreen";
 import { LOCAL_PEER, Voice, loadVoiceSettings } from "./net/Voice";
 import { audioBus } from "./audio/AudioBus";
 import { audio } from "./audio";
-import { StartScene } from "./startScreen/StartScene";
 import { Rooftop } from "./game/Rooftop";
 import { ClickToBegin } from "./ui/screens/ClickToBegin";
 import { SettingsScreen } from "./ui/screens/SettingsScreen";
@@ -80,28 +79,29 @@ function joinError(err: unknown): string {
 }
 
 function startScreen(error = ""): void {
-  rooftop.attach(renderer);
-  rooftop.setShot("orbit");
-  show(new StartScreen(ui, {
-    host: (name) => void connect(() => net.host({ name, level: Number(params.get("level")) || undefined })),
-    join: (name) => joinScreen(name),
-    settings: () => { const ss = new SettingsScreen(ui, null, () => ss.unmount()); },
-  }, error));
+  rooftop.detach();
+  const level = Number(params.get("level")) || undefined;
+  const start = new StartScreen(ui, renderer, {
+    host: async (name) => enter(await net.host({ name, level })),
+    join: async (name, code) => enter(await net.join(code, { name })),
+    explain: joinError,
+    settings: (onClose) => new SettingsScreen(ui, null, onClose, "slide-up"),
+    back: () => startScreen(),
+  }, error);
+  show(start);
+  // Handy in the browser console while debugging: __start.moments.shh()
+  if (debug) Object.assign(window, { __start: start.scene });
 }
 
-function joinScreen(name: string): void {
-  const js = new JoinScreen(ui, {
-    join: async (code) => {
-      try {
-        const room = await net.join(code, { name });
-        enter(room);
-      } catch (err) {
-        js.showError(joinError(err));
-      }
-    },
-    back: () => startScreen(),
-  });
-  show(js);
+/** Browsers won't play sound before a click or a key press: start the music on the first one. */
+function wakeSoundOnFirstTouch(): void {
+  const wake = (): void => {
+    window.removeEventListener("pointerdown", wake, true);
+    window.removeEventListener("keydown", wake, true);
+    void audioBus().unlock().then(() => audio().music.start());
+  };
+  window.addEventListener("pointerdown", wake, true);
+  window.addEventListener("keydown", wake, true);
 }
 
 async function connect(make: () => Promise<HeistRoom>): Promise<void> {
@@ -270,17 +270,13 @@ function previewCutscene(which: "opening" | "ending" = "opening"): void {
   });
 }
 
-// Boot. Dev mode goes straight in; otherwise "Click to begin" unlocks audio first.
+// Boot. Dev mode goes straight in. Join links and the cutscene previews start
+// with "Click to begin" (it unlocks the audio); everyone else meets the sleeping cat.
 const joinCode = params.get("join");
 const name = params.get("name") ?? savedName();
 if (dev) {
   void connect(() => net.host({ solo: true, level: Number(params.get("level")) || undefined }));
-} else if (params.get("startscene") === "1") {
-  // The new sleeping-cat start screen, being built step by step (Start Screen Brief).
-  const start = new StartScene();
-  start.attach(renderer);
-  Object.assign(window, { __start: start });
-} else {
+} else if (joinCode || params.get("cutscene") === "1" || params.get("ending") === "1") {
   rooftop.attach(renderer);
   const begin = new ClickToBegin(ui, () => {
     void audioBus().unlock().then(() => {
@@ -290,7 +286,9 @@ if (dev) {
     begin.unmount();
     if (joinCode) void connect(() => net.join(joinCode, { name }));
     else if (params.get("cutscene") === "1") previewCutscene();
-    else if (params.get("ending") === "1") previewCutscene("ending");
-    else startScreen();
+    else previewCutscene("ending");
   });
+} else {
+  startScreen();
+  wakeSoundOnFirstTouch();
 }

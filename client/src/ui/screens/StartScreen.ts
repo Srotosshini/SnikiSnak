@@ -1,48 +1,86 @@
-// Start screen (PLAN.md Section 13): your smuggler name on a luggage tag, and
-// paper tabs to host a heist, join one with a code, or open Settings. The live
-// 3D rooftop shows behind it (game/Rooftop.ts). Your hand-drawn logo goes here in Phase 8.
+// The start screen (Start Screen Brief): mounts the sleeping-cat diorama
+// (startScreen/StartScene.ts) and wires its three signs to the game flow.
+//
+//   host / join   the smugglers tiptoe off, the screen fades to plum, then a
+//                 small paper card asks for your name (and the code, to join)
+//   settings      Kiwi hops off the tail and the settings card slides up;
+//                 closing it makes her hop back
+//
+// An error (like "Disconnected") shows as a small paper note at the top that
+// goes away by itself.
 
-import { type Screen, button, el, saveName, savedName } from "../dom";
-import { bouncyLogo, nightSky } from "../NightSky";
+import type { Renderer } from "../../render/Renderer";
+import { EXIT } from "../../startScreen/startScreenConfig";
+import { StartScene, type ButtonId } from "../../startScreen/StartScene";
+import { type Screen, el } from "../dom";
+import { NameCard } from "./NameCard";
 
 export interface StartActions {
-  host(name: string): void;
-  join(name: string): void;
-  settings?(): void;
+  host(name: string): Promise<void>;
+  join(name: string, code: string): Promise<void>;
+  /** Turn a host/join error into words for the card. */
+  explain(err: unknown): string;
+  /** Open the settings card; it calls onClose when it's done. */
+  settings(onClose: () => void): Screen;
+  /** Back from the name card to a fresh sleeping-cat screen. */
+  back(): void;
 }
 
+const wait = (s: number): Promise<void> => new Promise((r) => window.setTimeout(r, s * 1000));
+
 export class StartScreen implements Screen {
-  private readonly root: HTMLDivElement;
+  readonly scene = new StartScene();
+  private readonly layer: HTMLDivElement;
+  private card: NameCard | null = null;
+  private settingsCard: Screen | null = null;
+  private gone = false;
 
-  constructor(parent: HTMLElement, actions: StartActions, error = "") {
-    this.root = el("div", "screen start-screen", parent);
-    nightSky(this.root);
-    const card = el("div", "card start-card", this.root);
-    bouncyLogo(card, "SnikiSnak");
-    el("p", "subtitle", card, "Midnight Sneaky Snack");
+  constructor(parent: HTMLElement, renderer: Renderer, private readonly actions: StartActions, error = "") {
+    this.layer = el("div", "start-layer", parent);
+    this.scene.attach(renderer);
+    this.scene.interactions.onPick = (id) => void this.pick(id);
+    if (error) {
+      const note = el("p", "card start-error", this.layer, error);
+      note.onclick = () => note.remove();
+      window.setTimeout(() => note.remove(), 7000);
+    }
+  }
 
-    const tag = el("label", "luggage-tag", card);
-    el("span", "tag-label", tag, "Your smuggler name");
-    const input = el("input", "tag-input", tag);
-    input.maxLength = 16;
-    input.value = new URLSearchParams(location.search).get("name") ?? savedName();
-    input.placeholder = "Smuggler";
-    const name = (): string => {
-      const n = input.value.trim();
-      saveName(n);
-      return n;
-    };
+  private async pick(id: ButtonId): Promise<void> {
+    const s = this.scene;
+    if (s.moments.busy) return;
+    s.interactions.enabled = false;
 
-    const tabs = el("div", "tabs", card);
-    button("Host a heist", tabs, () => actions.host(name()), "paper-button primary");
-    button("Join with code", tabs, () => actions.join(name()));
-    if (actions.settings) button("Settings", tabs, () => actions.settings?.());
-    if (error) el("p", "error-card", card, error);
-    input.focus();
-    input.onkeydown = (e) => { if (e.key === "Enter") actions.host(name()); };
+    if (id === "settings") {
+      await s.moments.kiwiHop(true);
+      if (this.gone) return;
+      this.settingsCard = this.actions.settings(() => {
+        this.settingsCard?.unmount();
+        this.settingsCard = null;
+        void s.moments.kiwiHop(false).then(() => { s.interactions.enabled = true; });
+      });
+      return;
+    }
+
+    await s.moments.exit(id);
+    if (this.gone) return;
+    const fade = el("div", "start-fade", this.layer);
+    fade.style.animationDuration = `${EXIT.fade}s`;
+    await wait(EXIT.fade);
+    if (this.gone) return;
+    s.dispose();
+    this.card = new NameCard(this.layer, id, {
+      go: (name, code) => (id === "host" ? this.actions.host(name) : this.actions.join(name, code)),
+      explain: (err) => this.actions.explain(err),
+      back: () => this.actions.back(),
+    });
   }
 
   unmount(): void {
-    this.root.remove();
+    this.gone = true;
+    this.settingsCard?.unmount();
+    this.card?.unmount();
+    this.scene.dispose();
+    this.layer.remove();
   }
 }

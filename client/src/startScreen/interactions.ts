@@ -1,13 +1,14 @@
 // What the mouse can do on the sleeping-cat start screen (Start Screen Brief,
 // Section 4): hover a smuggler and they stand up and wave their sign; click
 // Sir Crumbs and he purrs and wiggles, everyone on him wobbles and hearts float
-// up. Also tracks the mouse for the camera's gentle parallax lean.
+// up. Spots the mouse moving too fast (for the "Shhh!" moment), and tracks it
+// for the camera's gentle parallax lean.
 // Each smuggler gets a generous invisible hit box (bigger than the model and
 // sign), so they're easy to hit. The cat is hit on his real shape.
 
 import * as THREE from "three";
 import { line } from "../content/script";
-import { CAMERA, CLICK, HOVER, LAYOUT } from "./startScreenConfig";
+import { CAMERA, CLICK, HOVER, LAYOUT, SHH } from "./startScreenConfig";
 import type { ButtonId, StartScene } from "./StartScene";
 import { Floaters, heartTexture, hintSprite } from "./sprites";
 
@@ -46,8 +47,15 @@ export class Interactions {
   readonly hearts = new Floaters(heartTexture(), CLICK.hearts);
   /** Off while the cat's eye is open (the "Shhh!" moment) or during the exit. */
   enabled = true;
-  /** Called when a smuggler is clicked (wired up in step 4). */
+  /** Everyone holds still mid-pose (the "Shhh!" moment): no hovers, no clicks, nothing moves. */
+  frozen = false;
+  /** Called when a smuggler is clicked. */
   onPick: ((id: ButtonId) => void) | null = null;
+  /** Called when the mouse moves too fast for long enough. */
+  onFast: (() => void) | null = null;
+  /** Recent mouse positions (seconds, CSS pixels), for measuring speed. */
+  private samples: Array<{ t: number; x: number; y: number }> = [];
+  private fastSince: number | null = null;
   /** The smoothed mouse position, -1..1 across the canvas, for the camera lean. */
   readonly lean = new THREE.Vector2();
   private hovered: Target = null;
@@ -146,13 +154,32 @@ export class Interactions {
     const r = c.getBoundingClientRect();
     this.pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     this.pointerIn = true;
+    if (e.type === "pointermove") this.measure(e.timeStamp / 1000, e.clientX, e.clientY);
   };
+
+  /** Too fast = over SHH.speed px/s (measured over the last SHH.window seconds) for SHH.hold seconds. */
+  private measure(t: number, x: number, y: number): void {
+    this.samples.push({ t, x, y });
+    while (this.samples.length > 2 && t - this.samples[0].t > SHH.window) this.samples.shift();
+    const first = this.samples[0];
+    const span = t - first.t;
+    if (span < 0.012) return;
+    let path = 0;
+    for (let i = 1; i < this.samples.length; i++) path += Math.hypot(this.samples[i].x - this.samples[i - 1].x, this.samples[i].y - this.samples[i - 1].y);
+    if (path / span < SHH.speed) { this.fastSince = null; return; }
+    this.fastSince ??= t;
+    if (t - this.fastSince >= SHH.hold) {
+      this.fastSince = null;
+      this.samples = [];
+      if (this.enabled && !this.frozen) this.onFast?.();
+    }
+  }
 
   private readonly onLeave = (): void => { this.pointerIn = false; };
 
   private readonly onDown = (e: PointerEvent): void => {
     this.onMove(e);
-    if (!this.enabled || !this.lastCamera) return;
+    if (!this.enabled || this.frozen || !this.lastCamera) return;
     const target = this.pick(this.lastCamera);
     this.hovered = target;
     if (target === "cat") this.pet();
@@ -198,6 +225,13 @@ export class Interactions {
     // The camera lean follows the mouse, easing; it drifts back to centre when the mouse leaves.
     const goal = this.pointerIn ? this.pointer : new THREE.Vector2();
     this.lean.lerp(goal, 1 - Math.exp(-CAMERA.parallaxEase * dt));
+    // The mouse stopped: a fast streak is over.
+    const last = this.samples[this.samples.length - 1];
+    if (last && performance.now() / 1000 - last.t > 0.05) { this.samples = []; this.fastSince = null; }
+    if (this.frozen) {
+      if (this.canvas) this.canvas.style.cursor = "";
+      return;
+    }
 
     this.hovered = this.enabled ? this.pick(camera) : null;
     if (this.canvas) this.canvas.style.cursor = this.hovered ? "pointer" : "";

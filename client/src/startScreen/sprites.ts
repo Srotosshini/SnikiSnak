@@ -100,34 +100,56 @@ export class Floaters {
   }
 }
 
+/** A soft round white glint (for Sir Crumbs' eye popping open); additive, so the bloom catches it. */
+export function glintSprite(size: number): THREE.Sprite {
+  const tex = drawn((g, s) => {
+    const grad = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    grad.addColorStop(0, "rgba(255,255,255,1)");
+    grad.addColorStop(0.25, "rgba(255,255,255,0.6)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, s, s);
+    // A tiny four-point twinkle across the middle.
+    g.strokeStyle = "rgba(255,255,255,0.9)";
+    g.lineWidth = s * 0.03;
+    g.beginPath(); g.moveTo(s * 0.12, s / 2); g.lineTo(s * 0.88, s / 2); g.moveTo(s / 2, s * 0.12); g.lineTo(s / 2, s * 0.88); g.stroke();
+  });
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  sprite.scale.setScalar(size);
+  sprite.visible = false;
+  return sprite;
+}
+
 /**
- * A tiny paper hint ("start a room"): lowercase handwriting on cream paper with
- * a soft, slightly wobbly brown outline. Always drawn on top. `height` is its
- * height in world units; it starts invisible (opacity 0).
+ * A hand-drawn paper label: handwriting on cream paper with a soft, slightly
+ * wobbly brown outline, always drawn on top. With `tail` it's a speech bubble
+ * whose tail points down-left. `height` is its height in world units; it starts
+ * invisible (opacity 0).
  */
-export function hintSprite(text: string, height: number): THREE.Sprite {
-  const W = 512, H = 112;
+export function paperSprite(text: string, height: number, opts: { tail?: boolean; lower?: boolean; size?: number } = {}): THREE.Sprite {
+  const W = 512, H = opts.tail ? 150 : 112;
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const font = `600 46px ${FONT}`;
-  const words = text.toLowerCase();
+  const font = `${opts.tail ? 700 : 600} ${opts.size ?? 46}px ${FONT}`;
+  const words = opts.lower ? text.toLowerCase() : text;
   const draw = (): void => {
     const g = canvas.getContext("2d");
     if (!g) return;
     g.clearRect(0, 0, W, H);
     g.font = font;
-    const tw = Math.min(W - 40, g.measureText(words).width + 44);
-    const x0 = (W - tw) / 2, y0 = 14, h = H - 28, r = 22;
-    // A rounded box traced point by point with a little wobble, so it looks hand-drawn.
+    const tw = Math.min(W - 40, g.measureText(words).width + 48);
+    const x0 = (W - tw) / 2, y0 = 14, h = 84, r = 22;
+    // A rounded box (with the bubble's tail) traced point by point with a little wobble, so it looks hand-drawn.
     const pts: Array<[number, number]> = [];
     const corner = (cx: number, cy: number, a0: number): void => {
       for (let i = 0; i <= 6; i++) { const a = a0 + (i / 6) * (Math.PI / 2); pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
     };
     corner(x0 + tw - r, y0 + r, -Math.PI / 2);
     corner(x0 + tw - r, y0 + h - r, 0);
+    if (opts.tail) pts.push([x0 + tw * 0.42, y0 + h], [x0 + tw * 0.2, H - 6], [x0 + tw * 0.26, y0 + h]);
     corner(x0 + r, y0 + h - r, Math.PI / 2);
     corner(x0 + r, y0 + r, Math.PI);
     g.beginPath();
@@ -145,7 +167,7 @@ export function hintSprite(text: string, height: number): THREE.Sprite {
     g.fillStyle = hex(COLORS.sign.ink);
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.fillText(words, W / 2, H / 2 + 2);
+    g.fillText(words, W / 2, y0 + h / 2 + 2);
     tex.needsUpdate = true;
   };
   draw();
@@ -157,3 +179,6 @@ export function hintSprite(text: string, height: number): THREE.Sprite {
   sprite.renderOrder = 20;
   return sprite;
 }
+
+/** The tiny lowercase hint under a hovered smuggler. */
+export const hintSprite = (text: string, height: number): THREE.Sprite => paperSprite(text, height, { lower: true });

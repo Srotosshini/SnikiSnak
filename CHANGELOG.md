@@ -1,5 +1,26 @@
 # Changelog
 
+## Sleeping-cat start screen, step 4: the "Shhh!" moment and starting the game (2026-12-02)
+
+- **The sleeping cat is now the real start screen.** It's the first thing you see; the old start and join screens are gone.
+- **Flick the mouse too fast** (over 2,500 pixels a second for a tenth of a second) and:
+  - Sir Crumbs' eye pops open with a little glint;
+  - everyone freezes mid-pose, even the "z"s in the air, and Kiwi goes grey;
+  - the Queen leans in: "Shhh!";
+  - the eye slowly closes, everyone relaxes with a little exhale, and Kiwi turns green again.
+  - Normal mouse movement never sets it off. It waits 6 seconds before it can happen again, and the signs can't be clicked while his eye is open.
+- **Click host or join:**
+  - all three smugglers stand up and tiptoe off the cat in a line, with high knees and a waddle;
+  - the Queen flaps up and away, and Sir Crumbs does one smug ear twitch;
+  - the screen fades to plum, and a small paper card asks for your smuggler name. To join, it also asks for the secret code.
+  - "back to the cat" brings the sleeping cat back.
+- **Click settings:** Kiwi hops off the tail onto the floor and the settings card slides up from the bottom. Closing it makes her hop back.
+- **Code:**
+  - client/src/startScreen/moments.ts: the three scripted moments;
+  - client/src/ui/screens/StartScreen.ts: connects the scene to the game;
+  - client/src/ui/screens/NameCard.ts: the paper card;
+  - the numbers are in `SHH`, `EXIT` and `KIWI_HOP` in startScreenConfig.ts.
+
 ## Start screen: an LED sign on the wall and a properly royal Queen (2026-12-02)
 
 - **The banner is gone.** The name now hangs on the back wall as a glowing LED sign: "Midnight" in lilac next to a little crescent moon, and "Sneaky Snacks" in strawberry pink.

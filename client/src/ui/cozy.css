@@ -143,7 +143,22 @@
 .cutscene .cut-skip { z-index: 2; }
 .the-end { animation: cozy-pop 0.6s var(--pop); }
 
+/* ---------- The sleeping-cat start screen ---------- */
+#ui > .start-layer { position: fixed; inset: 0; pointer-events: none; }
+.start-layer > * { pointer-events: auto; }
+.start-fade { position: fixed; inset: 0; background: var(--midnight); animation: start-fade 0.4s ease-out both; }
+@keyframes start-fade { from { opacity: 0; } to { opacity: 1; } }
+.smuggler-card-screen { z-index: 2; }
+.smuggler-card { width: min(420px, 100%); padding: 22px 26px 24px; text-align: center; animation: cozy-pop 0.45s var(--pop); }
+.smuggler-card h2 { margin: 0 0 14px; font-size: 28px; }
+.smuggler-card .code-label { display: block; margin: 16px 0 8px; font-weight: 700; }
+.start-error { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); margin: 0; padding: 10px 18px; cursor: pointer; z-index: 3; }
+.settings-screen.slide-up { align-items: flex-end; background: transparent; }
+.settings-screen.slide-up .settings-card { animation: start-slide-up 0.4s var(--pop) both; max-height: 78vh; }
+@keyframes start-slide-up { from { transform: translateY(110%); } to { transform: translateY(0); } }
+
 @media (prefers-reduced-motion: reduce) {
   .logo-letter, .sky-star, .moon, .character-card, .paper-button,
-  .start-card, .ticket, .lobby-controls, .settings-card, .menu-card, .flow-panel { animation: none !important; }
+  .start-card, .ticket, .lobby-controls, .settings-card, .menu-card, .flow-panel,
+  .start-fade, .smuggler-card, .settings-screen.slide-up .settings-card { animation: none !important; }
 }

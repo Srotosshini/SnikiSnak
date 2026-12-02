@@ -152,3 +152,51 @@ export const CLICK = {
   /** 2 or 3 hearts float up from his back, a little apart in time. */
   hearts: { count: [2, 3] as const, stagger: 0.12, life: 1.6, rise: 0.9, drift: 0.4, driftBias: 0.5, size: [0.3, 0.42] as const, spread: 0.7, forward: 1.0 },
 };
+
+/** Moving the mouse too fast: the "Shhh!" moment (Brief, Section 4). Times in seconds. */
+export const SHH = {
+  /** Cursor speed (px/s) that counts as too fast, how long it has to last, and the cooldown after. */
+  speed: 2500,
+  hold: 0.1,
+  cooldown: 6,
+  /** Speed is measured over the mouse samples from this long ago. */
+  window: 0.06,
+  eyeOpen: 0.15,
+  stare: 1.2,
+  eyeClose: 0.6,
+  relax: 0.55,
+  /** The soft glint on the opened eye. */
+  glint: { size: 0.45, duration: 0.4, toward: 0.25 },
+  /** The Queen leans forward this much (radians), taking this long. */
+  crowLean: 0.32,
+  leanTime: 0.2,
+  /** Her bubble: height in world units, where it sits from her head, how fast it pops. */
+  bubble: { height: 0.62, offset: [0.55, 0.42, 0.3] as const, pop: 0.18 },
+  /** How grey Kiwi goes (0..1) and how fast. */
+  grey: { amount: 0.9, fade: 0.15 },
+  /** The little exhale squash when everyone relaxes. */
+  exhale: 0.07,
+};
+
+/** Clicking Host or Join: the tiptoe exit (Brief, Section 4). */
+export const EXIT = {
+  /** The other two stand up. */
+  standUp: 0.15,
+  /** All three tiptoe off the cat in a line toward the front, one after another. */
+  walk: 0.8,
+  stagger: 0.09,
+  steps: 4,
+  stepHeight: 0.16,
+  rock: 0.2,
+  /** Where each one tiptoes to (world), in order host, join, settings: off the bottom of the screen. */
+  to: { host: [0.15, 0, 3.7] as const, join: [-0.35, 0, 3.4] as const, settings: [0.6, 0, 3.55] as const },
+  /** The Queen flaps up and away. */
+  crow: { delay: 0.15, duration: 0.6, height: 2.8, drift: 0.4, flapHz: 8, flapAngle: 0.9 },
+  /** When Sir Crumbs does his smug ear twitch (from the start). */
+  earTwitchAt: 0.85,
+  /** Then the screen fades to plum. */
+  fade: 0.4,
+};
+
+/** Clicking Settings: Kiwi hops off the tail onto the floor (and back when the card closes). */
+export const KIWI_HOP = { to: [1.95, 0, 2.95] as const, duration: 0.45, height: 0.6 };
