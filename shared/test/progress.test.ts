@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { freshProgress, isUnlocked, readProgress, recordWin, unlockAll } from "../src/progress.js";
+import { type Progress, freshProgress, isUnlocked, readProgress, recordWin, unlockAll } from "../src/progress.js";
 
 describe("saved progress: stars and unlocked levels", () => {
   it("starts with only Level 1 open and no stars", () => {
@@ -23,7 +23,7 @@ describe("saved progress: stars and unlocked levels", () => {
   });
 
   it("replaying an early level never locks later ones", () => {
-    let p = { unlocked: 5, best: { 1: 1 } };
+    let p: Progress = { unlocked: 5, best: { 1: 1 } };
     p = recordWin(p, 1, 3, 7);
     expect(p.unlocked).toBe(5);
   });

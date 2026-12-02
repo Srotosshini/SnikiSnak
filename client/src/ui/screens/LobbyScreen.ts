@@ -110,7 +110,7 @@ export class LobbyScreen implements Screen {
       ? (v.isMuted ? "Muted (M)" : v.settings.pushToTalk ? "Mic on. Hold V to talk." : "Open mic.")
       : v.micError === "denied" ? "Mic blocked: allow it in the address bar."
       : v.micError === "missing" ? "No mic found."
-      : "Click Test mic.";
+      : "Allow the mic when the browser asks.";
   }
 
   // bounce the card of whoever is talking

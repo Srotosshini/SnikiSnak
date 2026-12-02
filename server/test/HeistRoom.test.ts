@@ -129,6 +129,25 @@ describe("heist room", () => {
       assert.strictEqual(got.c.length, 0);
     });
 
+    it("passes voice packets only to the players named", async () => {
+      const a = await colyseus.sdk.create("heist", {});
+      const b = await colyseus.sdk.joinById(a.roomId, {});
+      const c = await colyseus.sdk.joinById(a.roomId, {});
+      const got = { b: [] as Array<{ from: string; data: Uint8Array }>, c: 0 };
+      b.onMessage("voice", (m: { from: string; data: Uint8Array }) => got.b.push(m));
+      c.onMessage("voice", () => { got.c++; });
+      const data = new Uint8Array(640).fill(200);
+      a.send("voice", { to: [b.sessionId], data });
+      a.send("voice", { to: [b.sessionId], data: new Uint8Array(TUNING.voice.maxBytes + 1) }); // too big
+      a.send("voice", { to: [b.sessionId], data: "nope" as unknown as Uint8Array });
+      await waitFor(() => got.b.length >= 1);
+      await pause(80);
+      assert.strictEqual(got.b.length, 1);
+      assert.strictEqual(got.b[0].from, a.sessionId);
+      assert.deepStrictEqual(Array.from(got.b[0].data), Array.from(data));
+      assert.strictEqual(got.c, 0);
+    });
+
     it("shows a muted or missing mic to everyone", async () => {
       const a = await colyseus.sdk.create("heist", {});
       const room = colyseus.getRoomById(a.roomId) as unknown as HeistRoom;

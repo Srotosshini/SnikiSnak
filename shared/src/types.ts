@@ -95,6 +95,8 @@ export interface ClientMessages {
   hold: { key: HoldKey; down: boolean; who?: string };
   ping: { kind: PingKind; x: number; z: number };
   rtc: { to: string; data: unknown };
+  // voice packet for players we couldn't connect to directly
+  voice: { to: string[]; data: Uint8Array };
   mic: { muted: boolean };
   next: { level?: number };
   retry: { level?: number };
@@ -110,6 +112,7 @@ export interface ServerMessages {
   sfx: { name: string; x?: number; z?: number };
   ping: { from: string; kind: PingKind; x: number; z: number };
   rtc: { from: string; data: unknown };
+  voice: { from: string; data: Uint8Array };
   correct: { x: number; z: number; who?: string };
   card: { cardId: string };
   complete: { stars: number; leftBehind: string[]; home: string[]; time: number };

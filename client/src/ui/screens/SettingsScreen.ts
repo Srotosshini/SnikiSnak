@@ -85,7 +85,7 @@ export class SettingsScreen {
       }
       mic.value = settings().micDevice;
     }).catch(() => undefined);
-    mic.onchange = () => updateSettings({ micDevice: mic.value });
+    mic.onchange = () => { updateSettings({ micDevice: mic.value }); void voice?.switchMic(); };
 
     const buttons = el("div", "tabs", card);
     button("Reset tutorial cards", buttons, () => resetCards(), "paper-button small");

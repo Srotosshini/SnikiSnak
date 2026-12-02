@@ -1,16 +1,31 @@
-// voice chat between the 3 browsers (WebRTC, the room passes the setup messages along). for each pair
+// voice chat. talks straight to the other browsers when it can, and goes through the game server when it
+// can't (lots of school and dorm Wi-Fi blocks direct connections).
+//
+// the direct part (WebRTC, the room passes the setup messages along). for each pair
 // the lower session id makes the offer
 
 import type { Room } from "@colyseus/sdk";
+import { TUNING } from "@snikisnak/shared";
 import type { AudioBus } from "../audio/AudioBus";
+import { settings } from "../settings";
+import { Packer, decode, encode, loudness } from "./voiceCodec";
 
-const ICE_SERVERS: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
+const RTC_CONFIG: RTCConfiguration = {
+  iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+  // ?relay=1 breaks the direct route on purpose, to test the server one
+  iceTransportPolicy: new URLSearchParams(location.search).get("relay") === "1" ? "relay" : "all",
+};
 const SPEAK_RMS = 0.02;
 const SPEAK_ON_MS = 100;
 const SPEAK_OFF_MS = 300;
 const JAR_LOWPASS_HZ = 700;
 // the id the local player's own speaking indicator uses
 export const LOCAL_PEER = "local";
+
+// grabs raw mic samples for the server route
+const GRABBER = `registerProcessor("mic-grabber", class extends AudioWorkletProcessor {
+  process(inputs) { const c = inputs[0][0]; if (c) this.port.postMessage(c.slice()); return true; }
+});`;
 
 type Signal =
   | { type: "offer"; sdp: string }
@@ -22,11 +37,16 @@ interface Peer {
   pc: RTCPeerConnection;
   audio: HTMLAudioElement | null;
   source: MediaStreamAudioSourceNode | null;
+  // both routes end up here
+  input: GainNode;
   gain: GainNode;
+  // when the next packet from the server should start playing
+  playAt: number;
+  retries: number;
   // jar muffle (low-pass) or walkie-talkie (band-pass), or passes straight through
   filter: BiquadFilterNode;
   walkie: WaveShaperNode;
-  meter: Meter | null;
+  meter: Meter;
   pendingIce: RTCIceCandidateInit[];
   jarred: boolean;
 }
@@ -83,6 +103,10 @@ export class Voice {
   private muted = false;
   private timer = 0;
   private offRtc: (() => void) | null = null;
+  private offVoice: (() => void) | null = null;
+  private asking: Promise<boolean> | null = null;
+  private micNodes: AudioNode[] = [];
+  private loudAt = -Infinity;
   // why there is no mic: "" (fine), "denied", "missing" or "skipped"
   micError = "";
   settings: VoiceSettings = { pushToTalk: true, walkie: false };
@@ -90,14 +114,14 @@ export class Voice {
   constructor(private readonly bus: AudioBus) {}
 
   // start listening for signalling
-  async init(room: Room, deviceId?: string): Promise<void> {
+  init(room: Room): void {
     this.room = room;
     this.myId = room.sessionId;
     this.offRtc = room.onMessage("rtc", (m: { from: string; data: Signal }) => void this.onSignal(m.from, m.data));
+    this.offVoice = room.onMessage("voice", (m: { from: string; data: Uint8Array }) => this.playPacket(m.from, m.data));
     this.timer = window.setInterval(() => this.sampleMeters(), 50);
     // until a mic is on, others see a crossed-out mic
     this.sendMicState();
-    if (deviceId) await this.askMic(deviceId);
   }
 
   get hasMic(): boolean { return !!this.local; }
@@ -107,11 +131,26 @@ export class Voice {
   get micLevel(): number { return this.localMeter?.level ?? 0; }
 
   // ask for the microphone (from a click: browsers need a user gesture)
-  async askMic(deviceId?: string): Promise<boolean> {
-    if (this.local) return true;
-    await this.bus.unlock();
+  askMic(): Promise<boolean> {
+    if (this.local) return Promise.resolve(true);
+    this.asking ??= this.openMic().finally(() => { this.asking = null; });
+    return this.asking;
+  }
+
+  // picked another mic in Settings
+  async switchMic(): Promise<void> {
+    await this.asking;
+    if (!this.local) return;
+    for (const t of this.local.getTracks()) t.stop();
+    this.local = null;
+    await this.askMic();
+  }
+
+  private async openMic(): Promise<boolean> {
+    const deviceId = settings().micDevice;
+    let stream: MediaStream;
     try {
-      this.local = await navigator.mediaDevices.getUserMedia({
+      stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...(deviceId ? { deviceId } : {}) },
       });
     } catch (err) {
@@ -121,17 +160,9 @@ export class Voice {
       this.changed();
       return false;
     }
-    this.micError = "";
-    this.localMeter = new Meter(this.bus.ctx, this.bus.ctx.createMediaStreamSource(this.local));
-    this.applyTrackState();
-    // start sending on connections that already exist
-    const track = this.local.getAudioTracks()[0];
-    for (const p of this.peers.values()) {
-      const t = p.pc.getTransceivers().find((x) => x.receiver.track.kind === "audio");
-      if (t) { void t.sender.replaceTrack(track); t.direction = "sendrecv"; }
-    }
-    this.sendMicState();
-    this.changed();
+    // left the room while the browser was still asking
+    if (!this.room) { for (const t of stream.getTracks()) t.stop(); return false; }
+    this.useStream(stream);
     return true;
   }
 
@@ -145,10 +176,27 @@ export class Voice {
   // use a stream you made yourself instead of the microphone
   useStream(stream: MediaStream): void {
     this.local = stream;
-    this.localMeter = new Meter(this.bus.ctx, this.bus.ctx.createMediaStreamSource(stream));
+    this.micError = "";
+    void this.bus.unlock();
+    for (const n of this.micNodes) n.disconnect();
+    const source = this.bus.ctx.createMediaStreamSource(stream);
+    this.micNodes = [source];
+    this.localMeter = new Meter(this.bus.ctx, source);
+    void this.grabMic(source).catch((err) => console.warn("voice through the server won't work", err));
     this.applyTrackState();
+    // start sending on connections that already exist
+    const track = stream.getAudioTracks()[0];
+    for (const p of this.peers.values()) {
+      const t = p.pc.getTransceivers().find((x) => x.receiver.track.kind === "audio");
+      if (t) void t.sender.replaceTrack(track).catch(() => undefined);
+    }
     this.sendMicState();
     this.changed();
+  }
+
+  // how each friend hears us, for debugging: "direct" or "server"
+  get routes(): Record<string, string> {
+    return Object.fromEntries([...this.peers.values()].map((p) => [p.id, p.pc.connectionState === "connected" ? "direct" : "server"]));
   }
 
   // make sure there is a connection to each of these players, and none to anyone else
@@ -209,6 +257,10 @@ export class Voice {
   dispose(): void {
     window.clearInterval(this.timer);
     this.offRtc?.();
+    this.offVoice?.();
+    this.room = null;
+    for (const n of this.micNodes) n.disconnect();
+    this.micNodes = [];
     for (const id of [...this.peers.keys()]) this.closePeer(id);
     for (const t of this.local?.getTracks() ?? []) t.stop();
     this.local = null;
@@ -216,6 +268,47 @@ export class Voice {
     this.stateCbs = [];
   }
 
+
+  private async grabMic(source: AudioNode): Promise<void> {
+    const ctx = this.bus.ctx;
+    await loadGrabber(ctx);
+    if (!this.micNodes.includes(source)) return; // the mic changed meanwhile
+    const grabber = new AudioWorkletNode(ctx, "mic-grabber", { numberOfOutputs: 1 });
+    const packer = new Packer(ctx.sampleRate);
+    grabber.port.onmessage = (e: MessageEvent<Float32Array>) => { for (const p of packer.push(e.data)) this.sendPacket(p); };
+    // it only runs if it leads to the speakers (it outputs silence)
+    source.connect(grabber).connect(ctx.destination);
+    this.micNodes.push(grabber);
+  }
+
+  private sendPacket(samples: Float32Array): void {
+    if (!this.room || !this.trackEnabled()) return;
+    const to = [...this.peers.values()].filter((p) => p.pc.connectionState !== "connected").map((p) => p.id);
+    if (!to.length) return;
+    // don't send silence
+    const now = performance.now() / 1000;
+    if (loudness(samples) > TUNING.voice.gate) this.loudAt = now;
+    if (now - this.loudAt > TUNING.voice.hang) return;
+    this.room.send("voice", { to, data: encode(samples) });
+  }
+
+  private playPacket(from: string, data: Uint8Array): void {
+    const p = this.peers.get(from);
+    const ctx = this.bus.ctx;
+    if (!p || ctx.state !== "running") return;
+    const V = TUNING.voice;
+    // too far behind: skip a bit instead of lagging forever
+    if (p.playAt > ctx.currentTime + V.maxBehind) return;
+    if (p.playAt < ctx.currentTime) p.playAt = ctx.currentTime + V.buffer;
+    const samples = decode(data);
+    const buffer = ctx.createBuffer(1, samples.length, V.rate);
+    buffer.copyToChannel(samples, 0);
+    const node = ctx.createBufferSource();
+    node.buffer = buffer;
+    node.connect(p.input);
+    node.start(p.playAt);
+    p.playAt += buffer.duration;
+  }
 
   private trackEnabled(): boolean {
     return !!this.local && !this.muted && (this.settings.pushToTalk ? this.ptt : true);
@@ -236,24 +329,46 @@ export class Voice {
 
   private makePeer(id: string): Peer {
     const ctx = this.bus.ctx;
-    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+    const input = ctx.createGain();
     const gain = ctx.createGain();
     const filter = ctx.createBiquadFilter();
     const walkie = ctx.createWaveShaper();
     walkie.curve = distortionCurve(8);
+    input.connect(gain);
     gain.connect(filter);
     filter.connect(walkie);
     walkie.connect(this.bus.bus("voice"));
-    const peer: Peer = { id, pc, audio: null, source: null, gain, filter, walkie, meter: null, pendingIce: [], jarred: false };
+    const peer: Peer = {
+      id, pc: new RTCPeerConnection(RTC_CONFIG), audio: null, source: null, input, gain, filter, walkie,
+      meter: new Meter(ctx, input), pendingIce: [], jarred: false, playAt: 0, retries: 0,
+    };
     this.applyFilter(peer);
+    this.listen(peer);
+    this.peers.set(id, peer);
+    return peer;
+  }
 
+  // throw away the old connection and start a new one (the sound nodes stay)
+  private resetPc(peer: Peer): void {
+    peer.pc.close();
+    peer.source?.disconnect();
+    peer.source = null;
+    if (peer.audio) peer.audio.srcObject = null;
+    peer.audio = null;
+    peer.pendingIce = [];
+    peer.pc = new RTCPeerConnection(RTC_CONFIG);
+    this.listen(peer);
+  }
+
+  private listen(peer: Peer): void {
+    const ctx = this.bus.ctx;
+    const pc = peer.pc;
     pc.onicecandidate = (e) => {
-      if (e.candidate) this.signal(id, { type: "ice", candidate: e.candidate.toJSON() });
+      if (e.candidate) this.signal(peer.id, { type: "ice", candidate: e.candidate.toJSON() });
     };
     pc.ontrack = (e) => {
       const stream = e.streams[0] ?? new MediaStream([e.track]);
-      // Chrome quirk: a remote WebRTC stream can stay silent in Web Audio unless it's also attached to
-      // a muted <audio> element
+      // Chrome plays nothing unless the stream is also on a muted <audio>
       const audio = new Audio();
       audio.srcObject = stream;
       audio.muted = true;
@@ -261,18 +376,16 @@ export class Voice {
       peer.audio = audio;
       peer.source?.disconnect();
       peer.source = ctx.createMediaStreamSource(stream);
-      peer.source.connect(gain);
-      peer.meter = new Meter(ctx, peer.source);
+      peer.source.connect(peer.input);
     };
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === "failed") {
-        // try again from scratch (the lower id offers again)
-        this.closePeer(id);
-        this.connectTo(id);
+      console.log(`voice with ${peer.id}: ${pc.connectionState}`);
+      // the lower id tries again a few times, the server route covers it meanwhile
+      if (pc.connectionState === "failed" && this.myId < peer.id && peer.retries++ < TUNING.voice.retries) {
+        this.resetPc(peer);
+        void this.makeOffer(peer);
       }
     };
-    this.peers.set(id, peer);
-    return peer;
   }
 
   private async makeOffer(peer: Peer): Promise<void> {
@@ -289,6 +402,8 @@ export class Voice {
       let peer = this.peers.get(from);
       if (data.type === "offer") {
         if (!peer) peer = this.makePeer(from);
+        // a second offer means they started over
+        else if (peer.pc.remoteDescription) this.resetPc(peer);
         await peer.pc.setRemoteDescription({ type: "offer", sdp: data.sdp });
         // send our mic on the transceiver the offer created
         const track = this.local?.getAudioTracks()[0];
@@ -339,7 +454,7 @@ export class Voice {
     const now = performance.now();
     if (this.localMeter && this.localMeter.sample(now)) this.emitSpeaking(LOCAL_PEER, this.localMeter.speaking && this.trackEnabled());
     for (const p of this.peers.values()) {
-      if (p.meter?.sample(now)) this.emitSpeaking(p.id, p.meter.speaking);
+      if (p.meter.sample(now)) this.emitSpeaking(p.id, p.meter.speaking);
     }
   }
 
@@ -352,7 +467,8 @@ export class Voice {
     if (!p) return;
     p.pc.close();
     p.source?.disconnect();
-    p.gain.disconnect();
+    p.input.disconnect();
+    p.walkie.disconnect();
     if (p.audio) p.audio.srcObject = null;
     this.peers.delete(id);
     this.emitSpeaking(id, false);
@@ -382,4 +498,15 @@ export function loadVoiceSettings(): VoiceSettings {
 
 export function saveVoiceSettings(s: VoiceSettings): void {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch { /* fine */ }
+}
+
+const loaded = new WeakMap<AudioContext, Promise<void>>();
+function loadGrabber(ctx: AudioContext): Promise<void> {
+  let p = loaded.get(ctx);
+  if (!p) {
+    const url = URL.createObjectURL(new Blob([GRABBER], { type: "text/javascript" }));
+    p = ctx.audioWorklet.addModule(url);
+    loaded.set(ctx, p);
+  }
+  return p;
 }

@@ -5,6 +5,7 @@
 // ?debug=1  debug stuff on window
 // ?fakemic=1  beeps instead of your mic
 // ?nomic=1  don't ask for the mic
+// ?relay=1  voice only goes through the server
 // ?low=1  low graphics
 
 import { TUNING } from "@snikisnak/shared";
@@ -189,17 +190,18 @@ function enter(room: HeistRoom): void {
 function startVoice(room: HeistRoom): Voice {
   const voice = new Voice(audioBus());
   voice.settings = loadVoiceSettings();
-  void voice.init(room);
+  voice.init(room);
   if (params.get("fakemic") === "1") voice.useStream(fakeMic());
   else if (params.get("nomic") === "1") voice.skipMic();
+  else void voice.askMic();
 
   const typing = (e: KeyboardEvent): boolean =>
     e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
   const onKey = (e: KeyboardEvent, down: boolean): void => {
     if (typing(e) || e.repeat) return;
     if (e.code === "KeyV") {
-      // the first V asks for the mic if the lobby's Test mic wasn't used
-      if (down && !voice.hasMic && !voice.micError) void voice.askMic(settings().micDevice || undefined);
+      // no mic yet? V asks again
+      if (down && !voice.hasMic && voice.micError !== "skipped") void voice.askMic();
       voice.setPushToTalk(down);
     }
     if (down && e.code === "KeyM") voice.setMuted(!voice.isMuted);

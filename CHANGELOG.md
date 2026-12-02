@@ -1,6 +1,7 @@
 # Changelog
 
 **Dec 3**
+- fixed voice chat: it asks for the mic when you join, and goes through the server if two laptops can't connect directly
 - opening cutscene is slower, playtesters couldn't finish reading the lines
 - my name under the title
 - comment and docs cleanup

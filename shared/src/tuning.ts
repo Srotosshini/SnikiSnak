@@ -43,6 +43,9 @@ export const TUNING = {
   bark: { perCharacter: 4, global: 1.5, show: 2.2 },
   // intro, briefing and cutscene times
   read: { min: 1.6, base: 1.0, perChar: 0.055, typeShare: 0.7, gap: 0.3 },
+  // voice through the server: sample rate, seconds per packet, the quietest thing worth sending, how long
+  // to keep sending after you go quiet, and the playback buffer (seconds)
+  voice: { rate: 16000, packet: 0.04, maxBytes: 1024, gate: 0.004, hang: 0.5, buffer: 0.12, maxBehind: 0.5, retries: 3 },
   flow: { introTitle: 2.5, introPerLine: 2.8, briefing: 20, cutscene: 116, ending: 64, skipHold: 1, idleBark: 20, catBubbleEvery: 3, pingEvery: 0.5 },
 } as const;
 

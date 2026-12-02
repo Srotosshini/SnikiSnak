@@ -82,6 +82,12 @@ export class HeistRoom extends Room<{ state: HeistState }> {
       const out: ServerMessages["rtc"] = { from: client.sessionId, data: msg.data };
       target?.send("rtc", out);
     },
+    // voice for players who can't connect to each other directly (school Wi-Fi...)
+    voice: (client: Client, msg: ClientMessages["voice"]) => {
+      if (!msg || !Array.isArray(msg.to) || !(msg.data instanceof Uint8Array) || msg.data.length > TUNING.voice.maxBytes) return;
+      const out: ServerMessages["voice"] = { from: client.sessionId, data: msg.data };
+      for (const c of this.clients) if (c.sessionId !== client.sessionId && msg.to.includes(c.sessionId)) c.send("voice", out);
+    },
     mic: (client: Client, msg: ClientMessages["mic"]) => {
       this.forOwned(client, (p) => { p.micOff = msg?.muted === true; });
     },
