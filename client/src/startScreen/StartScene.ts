@@ -1,8 +1,8 @@
 // The sleeping-cat start screen as one live Three.js diorama (Start Screen
 // Brief, Section 2): a round pink cushion on a warm wooden floor, Sir Crumbs
-// curled asleep on it, Queen Corvina on his head with the banner, and the three
-// smugglers holding their menu signs. A floor lamp, a moon window and a plant
-// sit dimly in the background. It attaches to the game's Renderer the same way
+// curled asleep on it, Queen Corvina on his head, and the three smugglers
+// holding their menu signs. A glowing "Midnight Sneaky Snacks" LED sign hangs
+// on the back wall; a floor lamp, a moon window and a plant sit dimly around it. It attaches to the game's Renderer the same way
 // the rooftop does, and takes over the camera while it's shown.
 
 import * as THREE from "three";
@@ -13,7 +13,7 @@ import { Idle } from "./idle";
 import { Interactions } from "./interactions";
 import { buildCat, type CatModel } from "../game/models/cat";
 import { buildCrow, type CrowModel } from "../game/models/crow";
-import { buildBanner, type BannerModel } from "../game/models/banner";
+import { buildLedSign, type LedSignModel } from "../game/models/ledSign";
 import { buildPip, type SmugglerModel } from "../game/models/pip";
 import { buildMochi } from "../game/models/mochi";
 import { buildKiwi } from "../game/models/kiwi";
@@ -33,7 +33,7 @@ export class StartScene {
   readonly root = new THREE.Group();
   readonly cat: CatModel;
   readonly crow: CrowModel;
-  readonly banner: BannerModel;
+  readonly wallSign: LedSignModel;
   readonly riders: Record<ButtonId, Rider>;
   private attachedTo: Renderer | null = null;
   private savedBackground: THREE.Color | THREE.Texture | null = null;
@@ -52,7 +52,7 @@ export class StartScene {
     this.cat.root.position.y = LAYOUT.cushionTop;
     this.root.add(this.cat.root);
 
-    // Queen Corvina on his head, with the banner pole in her beak.
+    // Queen Corvina on his head.
     this.crow = buildCrow();
     const cp = LAYOUT.crow.position;
     this.crow.root.position.set(cp[0], LAYOUT.cushionTop + cp[1], cp[2]);
@@ -60,13 +60,10 @@ export class StartScene {
     this.crow.root.scale.setScalar(LAYOUT.riderScale);
     noShadows(this.crow.root);
     this.root.add(this.crow.root);
-    this.banner = buildBanner();
-    const beak = new THREE.Vector3();
-    this.crow.root.updateMatrixWorld(true);
-    this.crow.beak.getWorldPosition(beak);
-    this.banner.root.position.set(beak.x + 0.04, beak.y - 0.06, beak.z + 0.1);
-    this.banner.root.rotation.z = -0.06;
-    this.root.add(this.banner.root);
+    // The LED sign on the back wall.
+    this.wallSign = buildLedSign();
+    this.wallSign.root.position.set(...LAYOUT.wallSign.centre);
+    this.root.add(this.wallSign.root);
 
     // The three smugglers and their signs.
     const seat = (id: ButtonId, model: SmugglerModel, at: readonly [number, number, number], turn: number, word: string, tilt: number): Rider => {
@@ -101,7 +98,7 @@ export class StartScene {
     renderer.scene.background = new THREE.Color(COLORS.background);
     renderer.scene.fog = null;
     renderer.scene.add(this.root);
-    renderer.setManualCamera((camera, dt) => this.update(camera, dt));
+    renderer.setManualCamera((camera, dt) => this.update(camera, dt), { tilt: CAMERA.tilt });
     this.interactions.bind(renderer.renderer.domElement);
   }
 

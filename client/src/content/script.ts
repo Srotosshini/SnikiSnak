@@ -143,8 +143,8 @@ export const LINES: readonly Line[] = [
   { id: "cat_roomba_1", who: "crumbs", text: "THE ENEMY" },
   { id: "cat_croissant_1", who: "crumbs", text: "...do i smell BUTTER" },
   // The sleeping-cat start screen (Start Screen Brief, Section 5).
-  { id: "start_banner", who: "crow", text: "SnikiSnak" },
-  { id: "start_banner_sub", who: "crow", text: "midnight sneaky snack" },
+  { id: "start_wall_top", who: "crow", text: "Midnight" },
+  { id: "start_wall_bottom", who: "crow", text: "Sneaky Snacks" },
   { id: "start_sign_host", who: "pip", text: "host" },
   { id: "start_sign_join", who: "mochi", text: "join" },
   { id: "start_sign_settings", who: "kiwi", text: "settings" },

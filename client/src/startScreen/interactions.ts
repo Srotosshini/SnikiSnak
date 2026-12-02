@@ -118,8 +118,8 @@ export class Interactions {
       { obj: s.crow.root, angle: 0, vel: 0, dir: -1 },
     ];
     this.catRest = { bodyX: s.cat.body.position.x, headX: s.cat.head.position.x, scaleX: s.cat.body.scale.x };
-    // The Crow and the banner sit in front of the cat; a click on them isn't a pat.
-    this.blockers = [s.cat.root, s.crow.root, s.banner.root];
+    // The Crow sits on the cat; a click on her isn't a pat.
+    this.blockers = [s.cat.root, s.crow.root];
   }
 
   bind(canvas: HTMLCanvasElement): void {

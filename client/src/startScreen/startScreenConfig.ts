@@ -13,12 +13,19 @@ export const COLORS = {
   eye: 0x241a22,
   highlight: 0xffffff,
   cat: { orange: 0xf0a35b, belly: 0xfbe3c4, stripes: 0xd9803a, pink: 0xf4a3a8, collar: 0xc94f5a, bell: 0xf2c14e },
-  crow: { black: 0x2e2a3d, sheen: 0x6b5b95, beak: 0xf2c14e, cape: 0xc94f5a, crown: 0xf2c14e },
+  crow: {
+    black: 0x2e2a3d, sheen: 0x6b5b95, beak: 0xf2c14e, cape: 0xa8324f, crown: 0xf2c14e,
+    gem: 0xe0507a, gemBlue: 0x7fb4e8, pearl: 0xfff6e0, ermine: 0xfff7ec, ermineSpot: 0x2e2a3d,
+  },
   kiwi: { green: 0x8fd17a, belly: 0xf4f1c9 },
   mochi: { cream: 0xf6d8a8, white: 0xfff7ec, pink: 0xf4a3a8 },
   pip: { grey: 0xa3a8b4, mask: 0x3b3846, rings: 0x5d5a68, scarf: 0xc94f5a, scarfStripe: 0xfff6e0 },
   sign: { wood: 0xc98f5a, paper: 0xfff6e0, ink: 0x4a3226 },
-  banner: { cloth: 0xfff6e0, ink: 0xc94f5a, pole: 0xc98f5a },
+  /** The LED wall sign: each tube has a bright core and a coloured glow. */
+  led: {
+    lilacTube: 0xb08ae6, lilacCore: 0xf3eaff, pinkTube: 0xf06e9a, pinkCore: 0xffe8ef, skyTube: 0x79aee8, skyCore: 0xeaf4ff,
+    halo: 0xe58ab8, plate: 0x8a7fb0, plateEdge: 0xc9bde8, string: 0x8a6a5a, hardware: 0x3a2f3f,
+  },
   props: { lampPole: 0x5a4036, lampShade: 0xffd9a8, moon: 0xfff1d6, windowFrame: 0x4a3640, plant: 0x7cc26b, pot: 0xc9805a },
 } as const;
 
@@ -31,7 +38,7 @@ export const SEGMENTS = { sphere: [10, 8] as const, cylinder: 9 };
 export const CAMERA = {
   fov: 30,
   position: [0, 4.5, 9] as const,
-  /** Raised from the brief's 0.8 so the cat fills the lower two-thirds and the banner fits above. */
+  /** Raised from the brief's 0.8 so the cat fills the lower two-thirds and the wall sign shows above. */
   lookAt: [0, 1.15, 0] as const,
   /** Below this aspect ratio (narrow windows) the camera backs off so everything stays in view. */
   minAspect: 1.55,
@@ -39,6 +46,8 @@ export const CAMERA = {
   maxBackOff: 2.4,
   /** The camera leans this fraction of its distance toward the mouse (gentle parallax), easing at this rate. */
   parallax: 0.01,
+  /** Tilt-shift blur strength (pixels at the screen edges): subtle, so the wall sign stays readable. */
+  tilt: 1.2,
   parallaxEase: 3,
 };
 
@@ -75,8 +84,8 @@ export const LAYOUT = {
   pip: { position: [1.32, 1.12, -0.15] as const, turn: -0.35 },
   mochi: { position: [-0.62, 0.02, 1.85] as const, turn: 0.1 },
   kiwi: { position: [0.72, 0.38, 1.58] as const, turn: -0.45 },
-  /** The banner flies from a little pole held in the Crow's beak. */
-  banner: { width: 1.75, height: 0.62, poleHeight: 0.62, centre: [0.05, 2.7, 0.55] as const, segments: [12, 2] as const },
+  /** The "Midnight Sneaky Snacks" LED sign hanging on the back wall, above the cat. */
+  wallSign: { centre: [-0.1, 2.5, -3.85] as const, width: 3.1, height: 1.42, hangHeight: 0.38, haloOpacity: 0.32 },
   props: {
     lamp: [4.2, 0, -2.8] as const,
     window: [-3.6, 2.3, -3.9] as const,
@@ -99,7 +108,8 @@ export const IDLE = {
   earTwitch: { every: [4, 8] as const, duration: 0.35, angle: 0.35 },
   tailFlick: { every: [6, 10] as const, duration: 0.7, angle: 0.45 },
   zees: { every: 2, life: 3.2, rise: 0.9, drift: 0.45, driftBias: 0.3, size: [0.3, 0.46] as const, offset: [0.3, 0.35, 0.45] as const },
-  banner: { amplitude: 0.045, waves: 2.2, speed: 2.4 },
+  /** The LED sign hums: a slow gentle glow, and now and then a quick double flicker. */
+  led: { period: 4.5, amount: 0.06, flickerEvery: [9, 16] as const, flickerDuration: 0.35 },
   crow: { every: [5, 9] as const, duration: 1.1 },
   bob: { period: 2, amount: 0.012 },
   blink: { every: [3, 6] as const, duration: 0.14 },

@@ -1,7 +1,7 @@
 // A smuggler's little sign (Start Screen Brief, Section 3): a rounded wooden
 // board on a stick with a paper label, the word hand-lettered on a canvas in
 // soft round handwriting. Origin at the bottom of the stick; the board faces +Z.
-// Also the canvas-text helper the banner uses.
+// Also a small canvas-text helper.
 
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";

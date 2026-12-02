@@ -1,5 +1,18 @@
 # Changelog
 
+## Start screen: an LED sign on the wall and a properly royal Queen (2026-12-02)
+
+- **The banner is gone.** The name now hangs on the back wall as a glowing LED sign: "Midnight" in lilac next to a little crescent moon, and "Sneaky Snacks" in strawberry pink.
+  - It sits on a clear acrylic plate, hung from a nail by two strings, with its power cord dangling down.
+  - It hums with a slow, soft glow, and every so often it flickers twice.
+- **Queen Corvina dressed up:**
+  - a tall gold crown with a velvet cap, pearl-tipped points and gems, worn at a sassy tilt;
+  - a fluffy ermine collar;
+  - a long velvet cape with an ermine hem that frames her from the front (the old cape was accidentally hanging in front of her);
+  - a jewelled sceptre in her wing;
+  - chin up, of course.
+- **Less tilt-shift blur** on the start screen, so the sign stays sharp.
+
 ## Sleeping-cat start screen, step 3: hover and click (2026-12-02)
 
 - **Hover a smuggler** and they stand up:

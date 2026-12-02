@@ -1,6 +1,6 @@
 // The start screen's idle life (Start Screen Brief, Section 4, "Idle"): Sir
 // Crumbs breathes (everyone on him rides along), twitches an ear, flicks his
-// tail (Kiwi wobbles), and puffs out "z"s; the banner ripples; the Queen fixes
+// tail (Kiwi wobbles), and puffs out "z"s; the LED sign hums; the Queen fixes
 // her crown or ruffles her feathers; the smugglers bob and blink; Pip flips his
 // bottle cap, Mochi's cheeks puff and Kiwi's eyes look around.
 // Everything eases (sines and springs); nothing moves linearly.
@@ -24,7 +24,6 @@ export class Idle {
   readonly zees = new Floaters(zTexture(), IDLE.zees);
   private readonly rest = new Map<THREE.Object3D, { pos: THREE.Vector3; rot: THREE.Euler; scale: THREE.Vector3 }>();
   private readonly timers = new Map<string, Timer>();
-  private readonly bannerBase: Float32Array;
   private readonly tipRest = new THREE.Vector3();
   private nextZ = 0.5;
   private wobble = 0;
@@ -41,7 +40,7 @@ export class Idle {
       this.rest.set(o, { pos: o.position.clone(), rot: o.rotation.clone(), scale: o.scale.clone() });
     };
     const c = s.cat;
-    [c.body, c.head, c.ears[0], c.ears[1], c.tailEnd, s.crow.root, s.crow.crown, s.crow.wings[0], s.crow.wings[1], s.banner.root].forEach(remember);
+    [c.body, c.head, c.ears[0], c.ears[1], c.tailEnd, s.crow.root, s.crow.crown, s.crow.wings[0], s.crow.wings[1]].forEach(remember);
     for (const r of Object.values(s.riders)) {
       remember(r.anchor);
       remember(r.model.root);
@@ -49,13 +48,13 @@ export class Idle {
     }
     const mochi = s.riders.join.model as { cheeks?: [THREE.Object3D, THREE.Object3D] };
     mochi.cheeks?.forEach(remember);
-    this.bannerBase = Float32Array.from(s.banner.cloth.geometry.attributes.position.array as Float32Array);
     s.root.updateMatrixWorld(true);
     c.tailTip.getWorldPosition(this.tipRest);
     const now = 0;
     this.timers.set("ear", { next: now + rand(IDLE.earTwitch.every), start: -9 });
     this.timers.set("tail", { next: now + rand(IDLE.tailFlick.every), start: -9 });
     this.timers.set("crow", { next: now + rand(IDLE.crow.every), start: -9 });
+    this.timers.set("flicker", { next: now + rand(IDLE.led.flickerEvery), start: -9 });
     this.timers.set("cap", { next: now + rand(IDLE.pipCap.every), start: -9 });
     this.timers.set("kiwiEyes", { next: now + rand(IDLE.kiwiEyes.every), start: -9 });
     for (const id of ["host", "join", "settings", "crow"]) this.timers.set(`blink-${id}`, { next: now + rand(IDLE.blink.every), start: -9 });
@@ -87,7 +86,6 @@ export class Idle {
     const headRise = rise * B.headShare;
     c.head.position.y = this.restOf(c.head).pos.y + headRise;
     s.crow.root.position.y = this.restOf(s.crow.root).pos.y + headRise;
-    s.banner.root.position.y = this.restOf(s.banner.root).pos.y + headRise;
     s.riders.host.anchor.position.y = this.restOf(s.riders.host.anchor).pos.y + rise;
 
     // An ear twitch every 4–8 s.
@@ -121,14 +119,13 @@ export class Idle {
       this.zees.spawn(at.add(new THREE.Vector3(...IDLE.zees.offset)));
     }
 
-    // The banner ripples: a sine wave along its length, still at the pole.
-    const pos = s.banner.cloth.geometry.attributes.position as THREE.BufferAttribute;
-    const base = this.bannerBase, BN = IDLE.banner, w = LAYOUT.banner.width;
-    for (let i = 0; i < pos.count; i++) {
-      const x = base[i * 3], along = x / w;
-      pos.setZ(i, base[i * 3 + 2] + Math.sin(along * BN.waves * Math.PI * 2 - this.t * BN.speed) * BN.amplitude * along);
-    }
-    pos.needsUpdate = true;
+    // The LED sign hums with a slow glow, and flickers twice now and then.
+    const LED = IDLE.led;
+    const fl = this.run("flicker", LED.flickerEvery, LED.flickerDuration);
+    const flicker = fl.k >= 0 && (fl.k < 0.2 || (fl.k > 0.45 && fl.k < 0.6)) ? 0.45 : 1;
+    const hum = (1 - LED.amount / 2 + (LED.amount / 2) * Math.sin((this.t / LED.period) * Math.PI * 2)) * flicker;
+    s.wallSign.tubes.color.setScalar(hum);
+    s.wallSign.halo.opacity = LAYOUT.wallSign.haloOpacity * hum;
 
     // The Queen fixes her crown or ruffles her feathers every 5–9 s.
     const crow = this.run("crow", IDLE.crow.every, IDLE.crow.duration, () => (Math.random() < 0.5 ? "crown" : "ruffle"));
