@@ -24,6 +24,14 @@ export function cuteMat(color: number): THREE.MeshToonMaterial {
   return m;
 }
 
+// same toon look with a painted canvas instead of one colour
+export function cuteTexture(canvas: HTMLCanvasElement): THREE.MeshToonMaterial {
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  return new THREE.MeshToonMaterial({ map, gradientMap: steps() });
+}
+
 const outlineMat = new THREE.MeshBasicMaterial({ color: COLORS.outline, side: THREE.BackSide });
 
 // a toon mesh, placed and optionally scaled. Outlines are added later with `outline()`
@@ -75,11 +83,11 @@ const basic = (color: number, opacity = 1): THREE.MeshBasicMaterial =>
 // a glossy black eye with one big and one small white highlight (faces +Z)
 export function glossyEye(r: number): THREE.Group {
   const g = new THREE.Group();
-  const eye = new THREE.Mesh(ball(1), basic(COLORS.eye));
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), basic(COLORS.eye));
   eye.scale.set(r, r * 1.25, r * 0.45);
-  const big = new THREE.Mesh(new THREE.CircleGeometry(r * 0.36, 8), basic(COLORS.highlight));
+  const big = new THREE.Mesh(new THREE.CircleGeometry(r * 0.36, 16), basic(COLORS.highlight));
   big.position.set(r * 0.32, r * 0.42, r * 0.46);
-  const small = new THREE.Mesh(new THREE.CircleGeometry(r * 0.17, 6), basic(COLORS.highlight));
+  const small = new THREE.Mesh(new THREE.CircleGeometry(r * 0.17, 12), basic(COLORS.highlight));
   small.position.set(-r * 0.3, -r * 0.35, r * 0.46);
   g.add(eye, big, small);
   return g;
@@ -104,6 +112,8 @@ export interface FaceOpts {
   // half-lidded: a lid of this colour covers the top of each eye
   lid?: number;
   blush?: boolean;
+  // a light rim round each eye, for dark faces
+  rim?: number;
 }
 
 // the cute face, built facing +Z on a sphere at the origin
@@ -127,10 +137,16 @@ export function cuteFace(o: FaceOpts): THREE.Group {
         eye.add(lid);
       }
     }
+    if (o.rim !== undefined) {
+      const rim = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), cuteMat(o.rim));
+      rim.userData.noOutline = true;
+      rim.scale.set(o.eyeSize * 1.22, o.eyeSize * 1.47, o.eyeSize * 0.3);
+      eye.add(rim);
+    }
     eye.name = side < 0 ? "eyeL" : "eyeR";
     g.add(onSphere(eye, r, side * ex, ey));
     if (o.blush !== false) {
-      const b = new THREE.Mesh(new THREE.CircleGeometry(o.eyeSize * 0.75, 10), basic(COLORS.blush, 0.6));
+      const b = new THREE.Mesh(new THREE.CircleGeometry(o.eyeSize * 0.75, 20), basic(COLORS.blush, 0.6));
       b.name = "blush";
       b.scale.set(1.25, 0.8, 1);
       g.add(onSphere(b, r, side * (ex + o.eyeSize * 0.45), ey - o.eyeSize * 1.75, 0.006));

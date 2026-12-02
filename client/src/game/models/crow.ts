@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { COLORS } from "../../startScreen/startScreenConfig";
 import { ball, cuteFace, cuteMat, outline, part, pair } from "./cuteFace";
+import { bare, css, painted, round, soft } from "./soft";
 
 const C = COLORS.crow;
 
@@ -57,7 +58,7 @@ function buildCrown(): THREE.Group {
   return crown;
 }
 
-export function buildCrow(): CrowModel {
+export function buildCrow(outlineThickness?: number): CrowModel {
   const root = new THREE.Group();
   root.name = "queenCorvina";
   // stick legs gripping the cat's head
@@ -66,33 +67,48 @@ export function buildCrow(): CrowModel {
     root.add(part(ball(), C.beak, side * 0.055, 0.005, 0.03, 0.035, 0.012, 0.05));
   }
   // body with a violet sheen on the chest, puffed out proudly
-  root.add(part(ball(), C.black, 0, 0.21, 0, 0.16, 0.15, 0.15));
-  const chest = part(ball(), C.sheen, 0, 0.2, 0.075, 0.115, 0.105, 0.095);
-  chest.userData.noOutline = true;
-  root.add(chest);
+  const feathers = painted(512, 256, C.black, (g) => {
+    // a bib of little scalloped feathers
+    for (let row = 4; row >= 0; row--) {
+      const wide = 5 - Math.abs(row - 1);
+      g.fillStyle = css(row % 2 ? C.sheen : C.sheenLight);
+      for (let k = 0; k < wide; k++) {
+        g.beginPath();
+        g.arc(128 + (k - (wide - 1) / 2) * 20, 88 + row * 17, 13, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+  });
+  root.add(soft(new THREE.SphereGeometry(1, 32, 22), feathers, 0, 0.21, 0, 0.16, 0.155, 0.15));
+  // gold chain and a big ruby
+  const chain = bare(soft(new THREE.TorusGeometry(0.075, 0.007, 8, 24, Math.PI), cuteMat(C.crown), 0, 0.315, 0.1));
+  chain.rotation.set(0.35, 0, Math.PI);
+  root.add(chain);
+  root.add(bare(soft(new THREE.OctahedronGeometry(1), cuteMat(C.gem), 0, 0.243, 0.153, 0.021, 0.026, 0.012)));
 
   // the long velvet cape, falling from her shoulders to her feet
   const capeMat = cuteMat(C.cape).clone();
   capeMat.side = THREE.DoubleSide;
-  const arc = Math.PI * 1.3, arcStart = Math.PI - arc / 2; // centred on her back
-  const cape = part(new THREE.CylinderGeometry(0.13, 0.3, 0.32, 14, 1, true, arcStart, arc), C.cape, 0, 0.18, -0.01);
+  const arc = Math.PI * 1.45, arcStart = Math.PI - arc / 2; // centred on her back
+  const cape = part(new THREE.CylinderGeometry(0.12, 0.27, 0.32, 32, 1, true, arcStart, arc), C.cape, 0, 0.18, -0.01);
   cape.material = capeMat;
   root.add(cape);
   // the ermine hem along the bottom of the cape
   const hemTurn = new THREE.Group();
   hemTurn.position.set(0, 0.03, -0.01);
   hemTurn.rotation.y = arc / 2 + Math.PI / 2;
-  const hem = part(new THREE.TorusGeometry(0.295, 0.03, 5, 18, arc), C.ermine, 0, 0, 0);
+  const hem = part(new THREE.TorusGeometry(0.265, 0.03, 10, 36, arc), C.ermine, 0, 0, 0);
   hem.rotation.x = Math.PI / 2;
   hemTurn.add(hem);
+  for (const end of [0, arc]) hemTurn.add(soft(round(), cuteMat(C.ermine), Math.cos(end) * 0.265, 0, Math.sin(end) * 0.265, 0.031));
   root.add(hemTurn);
   ermineSpots(root, 8, (i) => {
     const th = arcStart + 0.2 + (i / 7) * (arc - 0.4);
-    return [Math.sin(th) * 0.3, 0.045, Math.cos(th) * 0.3 - 0.01];
+    return [Math.sin(th) * 0.283, 0.048, Math.cos(th) * 0.283 - 0.01];
   });
 
   // the fluffy ermine collar
-  const collar = part(new THREE.TorusGeometry(0.1, 0.038, 6, 14), C.ermine, 0, 0.335, 0.005);
+  const collar = part(new THREE.TorusGeometry(0.1, 0.038, 12, 28), C.ermine, 0, 0.335, 0.005);
   collar.rotation.x = Math.PI / 2;
   root.add(collar);
   ermineSpots(root, 7, (i) => {
@@ -104,7 +120,7 @@ export function buildCrow(): CrowModel {
   const wings = pair((side) => {
     const pivot = new THREE.Group();
     pivot.position.set(side * 0.14, 0.27, 0);
-    pivot.add(part(ball(), C.black, side * 0.02, -0.07, 0, 0.045, 0.1, 0.09));
+    pivot.add(soft(round(), cuteMat(C.black), side * 0.02, -0.07, 0, 0.045, 0.1, 0.085));
     pivot.rotation.z = side * 0.12;
     pivot.name = side < 0 ? "wingL" : "wingR";
     root.add(pivot);
@@ -127,11 +143,11 @@ export function buildCrow(): CrowModel {
   head.position.set(0, 0.43, 0.01);
   head.rotation.x = -0.12;
   const R = 0.11;
-  head.add(part(ball(R), C.black));
-  head.add(cuteFace({ radius: R, eyeSize: 0.026, eyeX: 0.42, eyeY: 0.12, mouth: "dot", lid: C.black }));
+  head.add(soft(new THREE.SphereGeometry(R, 32, 22), cuteMat(C.black)));
+  head.add(cuteFace({ radius: R, eyeSize: 0.027, eyeX: 0.43, eyeY: 0.14, mouth: "dot", lid: C.sheenLight, rim: C.pearl }));
   const face = head.children[head.children.length - 1];
   face.getObjectByName("mouth")?.removeFromParent(); // the beak is her mouth
-  const beak = part(new THREE.ConeGeometry(0.035, 0.11, 7), C.beak, 0, -0.012, R + 0.035);
+  const beak = part(new THREE.ConeGeometry(0.034, 0.1, 20), C.beak, 0, -0.012, R + 0.035);
   beak.rotation.x = Math.PI / 2;
   beak.name = "beak";
   head.add(beak);
@@ -141,6 +157,6 @@ export function buildCrow(): CrowModel {
   crown.name = "crown";
   head.add(crown);
   root.add(head);
-  outline(root);
+  outline(root, outlineThickness);
   return { root, head, crown, wings, beak, sceptre };
 }

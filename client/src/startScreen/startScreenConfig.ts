@@ -12,12 +12,12 @@ export const COLORS = {
   highlight: 0xffffff,
   cat: { orange: 0xf0a35b, belly: 0xfbe3c4, stripes: 0xd9803a, pink: 0xf4a3a8, collar: 0xc94f5a, bell: 0xf2c14e },
   crow: {
-    black: 0x2e2a3d, sheen: 0x6b5b95, beak: 0xf2c14e, cape: 0xa8324f, crown: 0xf2c14e,
+    black: 0x37324a, sheen: 0x6b5b95, sheenLight: 0x8a79b8, beak: 0xf2c14e, cape: 0xa8324f, crown: 0xf2c14e,
     gem: 0xe0507a, gemBlue: 0x7fb4e8, pearl: 0xfff6e0, ermine: 0xfff7ec, ermineSpot: 0x2e2a3d,
   },
   kiwi: { green: 0x8fd17a, belly: 0xf4f1c9 },
   mochi: { cream: 0xf6d8a8, white: 0xfff7ec, pink: 0xf4a3a8 },
-  pip: { grey: 0xa3a8b4, mask: 0x3b3846, rings: 0x5d5a68, scarf: 0xc94f5a, scarfStripe: 0xfff6e0 },
+  pip: { grey: 0xb3aeb0, mask: 0x564c55, rings: 0x5f565e, cream: 0xfff3e2, scarf: 0xd2525f },
   sign: { wood: 0xc98f5a, paper: 0xfff6e0, ink: 0x4a3226 },
   // the LED wall sign: each tube has a bright core and a coloured glow
   led: {
@@ -67,27 +67,33 @@ export const LAYOUT = {
   // cushion top: everything on the cat sits relative to this height
   cushionTop: 0.5,
   cat: {
-    // body: a sphere of radius 1 scaled into a loaf (3.2 long, 1.4 tall, 2 deep)
-    bodyScale: [1.6, 0.7, 1.0] as const,
-    bodyCentre: [0.15, 0.68, -0.1] as const,
-    headRadius: 0.75,
-    // ears: cone size, the pink inside, how far apart, how far they lean out
-    ears: { radius: 0.36, height: 0.6, inner: [0.21, 0.4] as const, spread: 0.7, tilt: 0.55 },
-    headCentre: [-1.3, 0.82, 0.55] as const,
+    // half sizes of the body loaf, and how far both ends curl toward us
+    bodyScale: [1.55, 0.78, 0.98] as const,
+    bodyCentre: [0.25, 0.7, -0.2] as const,
+    curl: 0.28,
+    // where the stripes go along his back
+    stripes: [0.24, 0.36, 0.48, 0.6, 0.72] as const,
+    haunch: { at: [0.82, 0.46, 0.72] as const, size: [0.62, 0.5, 0.44] as const, foot: [0.2, 0.14, 1.0] as const },
+    headRadius: 0.82,
+    // ears: cone size, the pink inside, how far apart, how high, how far they lean out
+    ears: { radius: 0.34, height: 0.66, inner: [0.21, 0.46] as const, spread: 0.64, up: 0.88, tilt: 0.42 },
+    headCentre: [-1.25, 0.88, 0.5] as const,
     // the head turns a little toward the camera
-    headTurn: 0.45,
-    paws: [[-1.6, 0.13, 1.15], [-0.42, 0.13, 1.3]] as const,
+    headTurn: 0.32,
+    headTip: 0.16,
+    paws: [[-1.42, 0.17, 1.25], [-0.86, 0.17, 1.12]] as const,
+    collar: { radius: 0.56, at: [-0.82, 0.6, 0.26] as const, facing: [-1, 0.1, 0.45] as const, bell: [-0.42, 0.2, 0.95] as const },
     // the tail curls round the front, ending where Kiwi sits
-    tail: [[1.6, 0.25, -0.2], [1.95, 0.22, 0.45], [1.75, 0.2, 1.05], [1.25, 0.2, 1.42], [0.75, 0.22, 1.55]] as const,
-    tailRadius: [0.2, 0.13] as const,
+    tail: [[1.55, 0.3, -0.1], [2.0, 0.26, 0.4], [1.85, 0.24, 1.05], [1.3, 0.24, 1.45], [0.72, 0.24, 1.55]] as const,
+    tailRadius: [0.22, 0.18] as const,
   },
   // the riders are drawn bigger than heights so the signs read from the camera
   riderScale: 1.7,
   // where each rider sits (world space, on top of the cushion)
-  crow: { position: [-1.38, 1.55, 0.6] as const, turn: 0.35 },
-  pip: { position: [1.32, 1.12, -0.15] as const, turn: -0.35 },
-  mochi: { position: [-0.62, 0.02, 1.85] as const, turn: 0.1 },
-  kiwi: { position: [0.72, 0.38, 1.58] as const, turn: -0.45 },
+  crow: { position: [-1.3, 1.64, 0.48] as const, turn: 0.35 },
+  pip: { position: [1.32, 1.2, -0.1] as const, turn: -0.35 },
+  mochi: { position: [-0.22, 0.02, 1.95] as const, turn: 0.1 },
+  kiwi: { position: [0.82, 0.42, 1.56] as const, turn: -0.45 },
   // the "Midnight Sneaky Snacks" LED sign hanging on the back wall, above the cat
   wallSign: { centre: [-0.1, 2.5, -3.85] as const, width: 3.1, height: 1.42, hangHeight: 0.38, haloOpacity: 0.32, bylineWidth: 0.78, bylineGap: 0.16 },
   props: {

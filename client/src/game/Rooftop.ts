@@ -5,6 +5,7 @@ import type { Role } from "@snikisnak/shared";
 import { PALETTE } from "../render/palette";
 import { toonMesh } from "../render/Toon";
 import { Character } from "./Characters";
+import { buildCrow } from "./models/crow";
 import {
   bigHouse, brickWall, buildingBody, catFlap, chimney, deck, goldenCroissant, receipt, rooftopProps, sittingCat,
   stringLights, yard,
@@ -15,61 +16,14 @@ import type { Act, Shot } from "../content/cutscenes";
 // how far the Queen's wings hang out from her body at rest (radians)
 const REST_WING = 0.12;
 
-function ellipsoid(rx: number, ry: number, rz: number, seg = 10): THREE.BufferGeometry {
-  return new THREE.SphereGeometry(1, seg, Math.round(seg * 0.75)).scale(rx, ry, rz);
-}
-
-// Queen Corvina: a black crow with a bottle-cap crown, a tiny red cape and wings she flaps and points
-// with
-export function buildCrow(): { root: THREE.Group; head: THREE.Group; crown: THREE.Object3D; wings: [THREE.Group, THREE.Group] } {
-  const root = new THREE.Group();
-  const body = toonMesh(ellipsoid(0.22, 0.26, 0.3), PALETTE.crow);
-  body.position.y = 0.35;
-  const sheen = toonMesh(ellipsoid(0.2, 0.18, 0.26), PALETTE.crowSheen, { outline: false });
-  sheen.position.set(0, 0.42, -0.04);
-  const cape = toonMesh(new THREE.ConeGeometry(0.3, 0.45, 8, 1, true, Math.PI * 0.6, Math.PI * 0.8), PALETTE.jam);
-  cape.position.set(0, 0.33, -0.05);
-  const tail = toonMesh(new THREE.ConeGeometry(0.12, 0.35, 6), PALETTE.crow);
-  tail.position.set(0, 0.25, -0.35);
-  tail.rotation.x = -1.9;
-  root.add(body, sheen, cape, tail);
-  for (const sx of [-1, 1]) {
-    const leg = toonMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.18, 6), PALETTE.ink);
-    leg.position.set(sx * 0.08, 0.09, 0);
-    root.add(leg);
-  }
-  const head = new THREE.Group();
-  head.position.set(0, 0.68, 0.12);
-  head.add(toonMesh(ellipsoid(0.15, 0.14, 0.15), PALETTE.crow));
-  const beak = toonMesh(new THREE.ConeGeometry(0.05, 0.2, 8), PALETTE.pip);
-  beak.rotation.x = Math.PI / 2;
-  beak.position.set(0, -0.02, 0.2);
-  head.add(beak);
-  for (const sx of [-1, 1]) {
-    const eye = toonMesh(ellipsoid(0.03, 0.03, 0.02, 10), PALETTE.paper, { outline: false });
-    eye.position.set(sx * 0.07, 0.04, 0.12);
-    const pupil = toonMesh(ellipsoid(0.014, 0.016, 0.01, 8), PALETTE.ink, { outline: false });
-    pupil.position.set(sx * 0.07, 0.04, 0.14);
-    head.add(eye, pupil);
-  }
-  const crown = toonMesh(new THREE.CylinderGeometry(0.1, 0.11, 0.06, 8), PALETTE.gold);
-  crown.position.set(0, 0.16, 0);
-  head.add(crown);
-  root.add(head);
-  // wings hang at her sides from the shoulders
-  const wings = [1, -1].map((sx) => {
-    const pivot = new THREE.Group();
-    pivot.position.set(sx * 0.21, 0.52, -0.02);
-    const wing = toonMesh(ellipsoid(0.06, 0.21, 0.17), PALETTE.crow);
-    wing.position.y = -0.17;
-    const tip = toonMesh(ellipsoid(0.045, 0.1, 0.11, 8), PALETTE.crowSheen, { outline: false });
-    tip.position.set(0, -0.31, -0.03);
-    pivot.add(wing, tip);
-    pivot.rotation.z = sx * REST_WING;
-    root.add(pivot);
-    return pivot;
-  }) as [THREE.Group, THREE.Group];
-  return { root, head, crown, wings };
+// the same Queen as on the start screen, just bigger
+const QUEEN_SCALE = 1.45;
+// top of the can she stands on
+const THRONE_TOP = 1.24;
+function queen(): { root: THREE.Group; head: THREE.Group; crown: THREE.Object3D; wings: [THREE.Object3D, THREE.Object3D] } {
+  const m = buildCrow(0.012);
+  m.root.scale.setScalar(QUEEN_SCALE);
+  return { root: m.root, head: m.head, crown: m.crown, wings: [m.wings[1], m.wings[0]] };
 }
 
 type Track = { start: number; dur: number; tag?: string; run(k: number, t: number): void };
@@ -79,10 +33,15 @@ const LINEUP: Record<Role, [number, number]> = { kiwi: [-0.95, 1.05], mochi: [0,
 const IDLE: Record<Role, [number, number]> = { kiwi: [-1.4, 1.8], mochi: [0, 1.8], pip: [1.4, 1.8] };
 const ROLES_ON_ROOF: Role[] = ["kiwi", "mochi", "pip"];
 // speech bubble heights over each head
-const BUBBLE_HEIGHT: Record<Role | "crow", number> = { kiwi: 0.7, mochi: 0.7, pip: 1.05, crow: 0.3 };
+const BUBBLE_HEIGHT: Record<Role | "crow", number> = { kiwi: 0.7, mochi: 0.7, pip: 1.05, crow: 0.45 };
 // the drainpipe at the back corner of the roof, the yard below, and the Big House's cat flap
 const PIPE = new THREE.Vector3(4.75, 0, -3.14);
 const GROUND = -5;
+// they climb on the outside of the pipe: how far from its middle each one hangs on
+const CLING: Record<Role, number> = { pip: 0.27, mochi: 0.36, kiwi: 0.11 };
+// the spot on the roof next to it, and the way round it over the edge
+const PIPE_TOP = new THREE.Vector3(3.85, 0, -2.5);
+const ROUND_PIPE = new THREE.Vector3(3.7, 0.75, -3.7);
 const FLAP = new THREE.Vector3(-1.5, GROUND, -11.62);
 // where the receipt runs
 const RECEIPT_PATH = [
@@ -103,7 +62,10 @@ const hold = (k: number, rise = 0.2): number => Math.min(smooth(k / rise), smoot
 
 export class Rooftop {
   readonly root = new THREE.Group();
-  private readonly crow = buildCrow();
+  private readonly crow = queen();
+  // how her crown and head sit when nothing's happening
+  private readonly crownRest = { at: this.crow.crown.position.clone(), tilt: this.crow.crown.rotation.z };
+  private readonly chinUp = this.crow.head.rotation.x;
   private readonly cast = new Map<Role, Character>();
   private readonly pos = new Map<Role, THREE.Vector3>();
   private readonly face = new Map<Role, number>();
@@ -146,6 +108,11 @@ export class Rooftop {
     moonLight.position.set(-6, 10, -8);
     this.sun = moonLight;
     this.root.add(moonLight);
+    // warm glow from the string lights, or everyone looks blue
+    const stringGlow = new THREE.PointLight(PALETTE.lamp, 4.5, 8, 1.5);
+    stringGlow.position.set(0.9, 2.7, 0.6);
+    this.nightBits.push(stringGlow);
+    this.root.add(stringGlow);
     // dawn: a sky dome and a sun disk, hidden until the ending
     this.dawnSky = new THREE.Mesh(new THREE.SphereGeometry(95, 24, 12), new THREE.MeshBasicMaterial({ color: DAWN_SKY, side: THREE.BackSide, fog: false }));
     const sunDisk = new THREE.Mesh(new THREE.CircleGeometry(5, 32), new THREE.MeshBasicMaterial({ color: DAWN_SUN, fog: false }));
@@ -185,7 +152,7 @@ export class Rooftop {
       can.position.set(x, y + 0.2, z - 0.5);
       this.root.add(can);
     }
-    this.crow.root.position.set(0, 1.05, -0.5);
+    this.crow.root.position.set(0, THRONE_TOP, -0.5);
     this.root.add(this.crow.root);
 
     // the three smugglers
@@ -315,9 +282,9 @@ export class Rooftop {
     this.beam.visible = false;
     this.list.reveal(0);
     this.croissant.visible = false;
-    this.crow.crown.position.set(0, 0.16, 0);
+    this.crow.crown.position.copy(this.crownRest.at);
     this.crow.root.rotation.set(0, 0, 0);
-    this.crow.root.position.y = 1.05;
+    this.crow.root.position.y = THRONE_TOP;
     this.crow.wings[0].rotation.set(0, 0, REST_WING);
     this.crow.wings[1].rotation.set(0, 0, -REST_WING);
     this.flap.rotation.x = 0;
@@ -326,7 +293,7 @@ export class Rooftop {
     this.croissant.rotation.set(0, 0, 0);
     for (const b of this.crumbBits) b.visible = false;
     this.cap.visible = false;
-    this.crow.head.rotation.x = 0;
+    this.crow.head.rotation.x = this.chinUp;
   }
 
   // night or dawn: the sky, the sun, the stars and the window glow
@@ -403,7 +370,7 @@ export class Rooftop {
           const f = (0.3 + 0.9 * Math.abs(Math.sin(t * 18))) * hold(k, 0.1);
           this.crow.wings[0].rotation.z = REST_WING + f;
           this.crow.wings[1].rotation.z = -REST_WING - f;
-          this.crow.root.position.y = 1.05 + 0.06 * Math.abs(Math.sin(t * 18)) * hold(k, 0.1);
+          this.crow.root.position.y = THRONE_TOP + 0.06 * Math.abs(Math.sin(t * 18)) * hold(k, 0.1);
         });
         sfx("whoosh", 0.4);
         break;
@@ -432,8 +399,8 @@ export class Rooftop {
       case "crownSlip":
         this.track(2.4, (_k, t) => {
           const slip = smooth(span(t, 0, 0.25)) * (1 - smooth(span(t, 1.4, 1.9)));
-          this.crow.crown.position.set(0.09 * slip, 0.16 - 0.04 * slip, 0);
-          this.crow.crown.rotation.z = 0.6 * slip;
+          this.crow.crown.position.copy(this.crownRest.at).add(new THREE.Vector3(0.05 * slip, -0.02 * slip, 0));
+          this.crow.crown.rotation.z = this.crownRest.tilt * (1 - slip) - 0.6 * slip;
           this.crow.wings[0].rotation.z = REST_WING + 1.6 * hold(span(t, 1.2, 2.1), 0.3);
           this.crow.head.rotation.z = -0.25 * slip;
         });
@@ -542,7 +509,7 @@ export class Rooftop {
         this.setDawn(true);
         for (const pane of this.panes) pane.material.color.setHex(DAWN_GLASS);
         // everyone starts down the drainpipe, out of sight
-        for (const r of ROLES_ON_ROOF) { this.pos.get(r)!.set(PIPE.x, -1.6, PIPE.z); this.cast.get(r)!.root.visible = false; }
+        for (const r of ROLES_ON_ROOF) { this.pos.get(r)!.copy(this.onPipe(r, -1.6)); this.cast.get(r)!.root.visible = false; }
         break;
       case "haul": {
         // up the drainpipe one by one, then drag the croissant to the throne together
@@ -557,19 +524,25 @@ export class Rooftop {
             if (t < a) return;
             this.cast.get(r)!.root.visible = true;
             if (t < a + 0.9) {
-              p.set(PIPE.x, -1.6 + 1.6 * smooth(span(t, a, a + 0.9)), PIPE.z);
+              p.copy(this.onPipe(r, -1.6 + 1.6 * smooth(span(t, a, a + 0.9))));
               this.face.set(r, 0);
+              this.cling(r, 1);
+            } else if (t < a + 1.2) {
+              const k = span(t, a + 0.9, a + 1.2);
+              this.overEdge(r, k, this.onPipe(r, 0), PIPE_TOP);
+              this.cling(r, 1 - smooth(k));
             } else {
-              const from = new THREE.Vector3(PIPE.x, 0, PIPE.z);
-              this.walkTo(r, spot[r][0], spot[r][1], t, a + 0.9, a + 1.5, from);
+              this.cling(r, 0);
+              this.walkTo(r, spot[r][0], spot[r][1], t, a + 1.2, a + 1.6, PIPE_TOP);
               this.walkTo(r, LINEUP[r][0], LINEUP[r][1] - 0.2, t, 2.6, 5.6, new THREE.Vector3(spot[r][0], 0, spot[r][1]));
               if (t >= 2.6 && t < 5.6) this.speed.set(r, 1.2); // a slow, heavy drag
             }
           });
           // the croissant comes up last and rides between them
-          const up = smooth(span(t, 1.6, 2.4));
+          const up = smooth(span(t, 1.5, 2.1)), over = smooth(span(t, 2.1, 2.6));
           const c = this.carried();
-          this.croissant.position.set(t < 2.4 ? PIPE.x : c.x, t < 2.4 ? -1 + up * 1.6 : 0.55 + Math.abs(Math.sin(t * 6)) * 0.05, t < 2.4 ? PIPE.z : c.z);
+          c.y = 0.55 + Math.abs(Math.sin(t * 6)) * 0.05;
+          this.croissant.position.set(PIPE.x, -1.2 + up * 2.2, PIPE.z - 0.75).lerp(c, over);
           this.croissant.rotation.set(-Math.PI / 2 + Math.sin(t * 3) * 0.08, 0, t * 0.4);
           if (t > 2.4 && !heaved) { heaved = true; sfx("pap", 0.8); }
           if (t >= 5.6) for (const r of ROLES_ON_ROOF) this.face.set(r, Math.PI);
@@ -581,7 +554,7 @@ export class Rooftop {
         this.track(1.6, (k) => {
           const from = this.carried();
           const e = smooth(k);
-          this.croissant.position.set(from.x + (0.32 - from.x) * e, 0.55 + e * 0.42, from.z + (0.25 - from.z) * e);
+          this.croissant.position.set(from.x + (0.32 - from.x) * e, 0.55 + e * 0.8, from.z + (0.25 - from.z) * e);
           this.croissant.rotation.set(-Math.PI / 2 + 0.5 * e, 0, 0.4 * e);
           this.croissant.scale.setScalar(0.75 - 0.15 * e);
           this.crow.root.rotation.x = 0.2 * e;
@@ -592,13 +565,13 @@ export class Rooftop {
         // one tiny royal bite. Crumbs everywhere
         this.track(2.6, (_k, t) => {
           const dip = hold(span(t, 0, 0.6), 0.4);
-          this.crow.head.rotation.x = 0.5 * dip;
+          this.crow.head.rotation.x = this.chinUp + 0.5 * dip;
           if (t > 0.3) this.croissant.scale.set(0.52, 0.6, 0.6);
           this.crumbBits.forEach((b, i) => {
             const a = (i / this.crumbBits.length) * Math.PI * 2, tt = t - 0.3;
             b.visible = tt > 0 && tt < 2.2;
             if (!b.visible) return;
-            b.position.set(0.25 + Math.cos(a) * (0.1 + tt * 0.35), Math.max(0.02, 1.05 + tt * 0.8 - 4.5 * tt * tt), 0.25 + Math.sin(a) * (0.1 + tt * 0.35));
+            b.position.set(0.25 + Math.cos(a) * (0.1 + tt * 0.35), Math.max(0.02, 1.45 + tt * 0.8 - 4.5 * tt * tt), 0.25 + Math.sin(a) * (0.1 + tt * 0.35));
             b.rotation.set(tt * 9 + i, tt * 7, 0);
           });
         });
@@ -652,17 +625,37 @@ export class Rooftop {
     }
   }
 
+  private onPipe(role: Role, y: number): THREE.Vector3 {
+    return new THREE.Vector3(PIPE.x, y, PIPE.z - CLING[role]);
+  }
+
+  // how they hold on (1 = on the pipe, 0 = standing). Kiwi goes belly to the pipe like a lizard, Pip leans
+  // back with his feet on it, Mochi just rolls
+  private cling(role: Role, k: number, roll = 0): void {
+    const h = this.holder(role);
+    h.rotation.x = role === "kiwi" ? (-Math.PI / 2) * k : role === "pip" ? -0.32 * k : roll;
+    // roll around his middle, not his feet
+    const middle = role === "mochi" ? 0.19 : 0;
+    h.position.set(0, middle * (1 - Math.cos(roll)), -middle * Math.sin(roll));
+  }
+
+  // hop over the roof edge, round the pipe instead of through it
+  private overEdge(role: Role, k: number, from: THREE.Vector3, to: THREE.Vector3): void {
+    const e = smooth(k);
+    this.pos.get(role)!.copy(from).multiplyScalar((1 - e) * (1 - e)).addScaledVector(ROUND_PIPE, 2 * e * (1 - e)).addScaledVector(to, e * e);
+  }
+
   // everyone slides down the drainpipe and runs in through the cat flap
   private slide(sfx: (n: string, v?: number) => void): void {
     const from = this.snapshot();
     const queue: Record<Role, [number, number, number, number]> = {
       // x, z, start, end of the run to the pipe
-      pip: [4.35, -2.62, 0, 0.7], mochi: [4.0, -2.2, 0.1, 0.9], kiwi: [3.65, -1.8, 0.2, 1.1],
+      pip: [3.85, -2.55, 0, 0.65], mochi: [3.75, -2.15, 0.1, 0.9], kiwi: [3.4, -1.8, 0.2, 1.1],
     };
     const down: Record<Role, [number, number]> = { pip: [0.9, 1.6], mochi: [1.45, 2.35], kiwi: [2.35, 3.6] };
     const off: Record<Role, [number, number]> = { pip: [4.3, -3.7], mochi: [5.1, -3.75], kiwi: [4.7, -4.0] };
     const dash: Record<Role, [number, number]> = { pip: [3.7, 5.3], mochi: [3.85, 5.55], kiwi: [4.0, 5.9] };
-    const bottom = new THREE.Vector3(PIPE.x, GROUND, PIPE.z + 0.12);
+    const HOP = 0.25;
     const entered: number[] = [];
     const cues = new Set<string>();
     const cue = (id: string, t: number, at: number, n: string, v = 0.8): void => {
@@ -675,26 +668,31 @@ export class Rooftop {
         const [qx, qz, q0, q1] = queue[role];
         const [d0, d1] = down[role];
         // 1. Run to the queue by the pipe
-        if (t < d0 - 0.15) this.walkTo(role, qx, qz, t, q0, q1, from[role]);
+        if (t < d0 - HOP) this.walkTo(role, qx, qz, t, q0, q1, from[role]);
         // 2. Hop onto the pipe, then down it
-        if (t >= d0 - 0.15 && t < d1) {
+        if (t >= d0 - HOP && t < d0) {
+          const k = span(t, d0 - HOP, d0);
+          this.overEdge(role, k, new THREE.Vector3(qx, 0, qz), this.onPipe(role, 0));
+          this.face.set(role, 0);
+          this.cling(role, smooth(k));
+        }
+        if (t >= d0 && t < d1) {
           const k = span(t, d0, d1);
           const y = role === "kiwi" ? -5 * ((Math.floor(k * 6) + smooth((k * 6) % 1)) / 6) : -5 * k * k;
-          p.set(PIPE.x, Math.min(0, y), PIPE.z + 0.12);
+          // Kiwi's middle is on the pipe, not her feet, so she stops a bit higher
+          p.copy(this.onPipe(role, role === "kiwi" ? Math.max(GROUND + 0.3, y) : y));
           this.face.set(role, 0);
-          this.holder(role).rotation.x = role === "mochi" ? k * Math.PI * 6 : 0;
-          this.holder(role).position.y = role === "mochi" ? 0.15 * Math.sin(k * Math.PI) : 0;
+          this.cling(role, 1, role === "mochi" ? k * Math.PI * 6 : 0);
           c.root.rotation.z = role === "kiwi" ? Math.sin(t * 25) * 0.1 : 0;
           cue(`${role}-down`, t, d0, role === "kiwi" ? "hup" : "whoosh", 0.6);
         }
         // 3. Land and step off
         const [a, b] = dash[role];
         if (t >= d1 && t < a) {
-          this.holder(role).rotation.x = 0;
-          this.holder(role).position.y = 0;
+          this.cling(role, 1 - smooth(span(t, d1, d1 + 0.2)));
           c.root.rotation.z = 0;
           cue(`${role}-land`, t, d1, "putdown", 0.9);
-          if (t < d1 + 0.3) this.walkTo(role, off[role][0], off[role][1], t, d1, d1 + 0.3, bottom, GROUND);
+          if (t < d1 + 0.3) this.walkTo(role, off[role][0], off[role][1], t, d1, d1 + 0.3, this.onPipe(role, GROUND), GROUND);
           else p.set(off[role][0], GROUND, off[role][1]);
           this.face.set(role, Math.atan2(FLAP.x - p.x, FLAP.z - p.z));
         }
@@ -716,7 +714,7 @@ export class Rooftop {
     // the Queen tilts her head and her crown wobbles (acts can take over after this)
     this.crow.head.rotation.z = Math.sin(this.t * 0.9) * 0.15;
     this.crow.head.rotation.y = Math.sin(this.t * 0.4) * 0.3;
-    this.crow.crown.rotation.z = Math.sin(this.t * 5) * 0.08;
+    this.crow.crown.rotation.z = this.crownRest.tilt + Math.sin(this.t * 5) * 0.06;
     this.lights.forEach((b, i) => b.scale.setScalar(0.8 + 0.25 * Math.sin(this.t * 2 + i)));
 
     // run the acts, then pose everyone
@@ -768,8 +766,8 @@ export class Rooftop {
         break;
       }
       case "throne":
-        pos.set(0.7 - st * 0.03, 1.75, 2.3 - st * 0.05);
-        look.set(0, 1.45, -0.5);
+        pos.set(0.7 - st * 0.03, 1.95, 2.3 - st * 0.05);
+        look.set(0, 1.72, -0.5);
         fov = 34;
         break;
       case "line":
@@ -788,15 +786,16 @@ export class Rooftop {
       case "card-mochi":
       case "card-pip": {
         const p = at(this.shot.slice(5) as Role);
-        pos.set(p.x + 0.35, 0.6, p.z + 1.45);
-        look.set(p.x, 0.35, p.z);
+        const tall = this.shot === "card-pip" ? 1 : 0;
+        pos.set(p.x + 0.35, 0.6 + tall * 0.1, p.z + 1.45 + tall * 0.35);
+        look.set(p.x, 0.35 + tall * 0.13, p.z);
         fov = 32;
         break;
       }
       case "house":
         pos.set(-0.5 + st * 0.05, 2.0, 3.5);
-        look.set(0, -0.5, -12);
-        fov = 30;
+        look.set(0, 0.6, -12);
+        fov = 34;
         break;
       case "list":
         pos.set(2.9, 3.0, 4.8);
@@ -817,7 +816,8 @@ export class Rooftop {
       case "rules": {
         const a = 0.55 + st * 0.06;
         pos.set(Math.sin(a) * 4.2, 2.1, Math.cos(a) * 4.2 - 0.2);
-        look.set(0, 0.9, 0);
+        look.set(0, 1.25, 0);
+        fov = 50;
         break;
       }
       case "croissant":
@@ -844,9 +844,9 @@ export class Rooftop {
         break;
       case "bite":
         // the throne close-up, a little lower so the croissant is in it too
-        pos.set(0.7, 1.6, 2.3);
-        look.set(0.1, 1.2, -0.3);
-        fov = 36;
+        pos.set(0.7, 1.85, 2.3);
+        look.set(0.1, 1.6, -0.3);
+        fov = 38;
         break;
       case "credits": {
         const a = -0.5 + st * 0.03;

@@ -5,6 +5,7 @@ import { type Role, TUNING } from "@snikisnak/shared";
 import { PALETTE } from "../render/palette";
 import { toonMesh } from "../render/Toon";
 import { blobShadowTexture } from "../render/textures";
+import { buildPip as buildCutePip } from "./models/pip";
 
 // Mochi's pink nose and ears: a tint between jam red and paper
 const MOCHI_PINK = new THREE.Color(PALETTE.jam).lerp(new THREE.Color(PALETTE.paper), 0.45).getHex();
@@ -86,43 +87,22 @@ function buildMochi(): Model {
   return { body, eyes, cheeks };
 }
 
+// the start screen Pip, scaled up to his size in the levels
+const PIP_SCALE = 1.28;
 function buildPip(): Model {
+  const m = buildCutePip(false, 0.012);
+  m.root.scale.setScalar(PIP_SCALE);
+  // same kind of material as the other two, the start screen one goes blue under the moon here.
+  // a bit darker too, or his brows glow at dawn
+  m.root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || !(o.material instanceof THREE.MeshToonMaterial)) return;
+    o.material = new THREE.MeshLambertMaterial({ color: o.material.color.clone().multiplyScalar(0.8), map: o.material.map });
+    o.receiveShadow = true;
+  });
   const body = new THREE.Group();
-  body.add(part(new THREE.CapsuleGeometry(0.13, 0.16, 3, 10), PALETTE.pip, 0, 0.26, 0));
-  body.add(part(ellipsoid(0.08, 0.1, 0.04), PALETTE.paper, 0, 0.24, 0.1, false)); // pale chest
-  body.add(part(ellipsoid(0.14, 0.125, 0.13), PALETTE.pip, 0, 0.53, 0.01));         // head
-  body.add(part(ellipsoid(0.05, 0.04, 0.06, 7), PALETTE.paper, 0, 0.5, 0.13));     // muzzle
-  body.add(part(ellipsoid(0.02, 0.016, 0.016, 6), PALETTE.ink, 0, 0.515, 0.19, false)); // nose
-  // the black mask: a band across the eyes
-  const mask = part(ellipsoid(0.145, 0.04, 0.13, 10), PALETTE.ink, 0, 0.56, 0.015, false);
-  body.add(mask);
-  const eyes: THREE.Object3D[] = [];
-  for (const sx of [-1, 1]) {
-    const eye = new THREE.Group();
-    eye.position.set(sx * 0.055, 0.565, 0.13);
-    eye.add(part(ellipsoid(0.025, 0.025, 0.012, 6), PALETTE.paper, 0, 0, 0, false));
-    eye.add(part(ellipsoid(0.012, 0.014, 0.008, 6), PALETTE.ink, 0, 0, 0.008, false));
-    body.add(eye);
-    eyes.push(eye);
-    const ear = part(new THREE.ConeGeometry(0.045, 0.08, 5), PALETTE.pip, sx * 0.09, 0.66, -0.01);
-    ear.rotation.z = -sx * 0.35;
-    body.add(ear);
-  }
-  // striped scarf
-  const scarf = part(new THREE.TorusGeometry(0.11, 0.038, 5, 10), PALETTE.jam, 0, 0.41, 0);
-  scarf.rotation.x = Math.PI / 2;
-  body.add(scarf);
-  for (const sx of [-1, 1]) body.add(part(ellipsoid(0.045, 0.06, 0.045, 6), PALETTE.pip, sx * 0.07, 0.04, 0.02));
-  // ringed tail
-  const tail = new THREE.Group();
-  tail.position.set(0, 0.18, -0.12);
-  tail.rotation.x = -0.9;
-  for (let i = 0; i < 5; i++) {
-    const ring = part(new THREE.CylinderGeometry(0.05 - i * 0.004, 0.052 - i * 0.004, 0.06, 7), i % 2 ? PALETTE.ink : PALETTE.pip, 0, -i * 0.058, 0);
-    tail.add(ring);
-  }
-  body.add(tail);
-  return { body, eyes, tail };
+  body.add(m.root);
+  const eyes = ["eyeL", "eyeR"].map((n) => m.head.getObjectByName(n)).filter((o) => o !== undefined);
+  return { body, eyes, tail: m.body.getObjectByName("tail") };
 }
 
 const BUILDERS: Record<Role, () => Model> = { kiwi: buildKiwi, mochi: buildMochi, pip: buildPip };

@@ -1,6 +1,10 @@
 # Changelog
 
 **Dec 3**
+- new Sir Crumbs on the start screen, he was a sausage. kept his eyes
+- Pip got a glow-up everywhere
+- the Queen wears her royal outfit in the cutscenes too
+- they climb on the drainpipe now, not inside it
 - fixed voice chat: it asks for the mic when you join, and goes through the server if two laptops can't connect directly
 - opening cutscene is slower, playtesters couldn't finish reading the lines
 - my name under the title

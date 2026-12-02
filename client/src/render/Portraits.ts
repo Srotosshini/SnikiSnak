@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import type { Role } from "@snikisnak/shared";
 import { CHARACTER_SCALE, Character } from "../game/Characters";
-import { buildCrow } from "../game/Rooftop";
+import { buildCrow } from "../game/models/crow";
 import { buildCat } from "../game/CatView";
 import { PALETTE } from "./palette";
 
@@ -20,8 +20,8 @@ const PITCH = 0.14;
 const FACE: Record<PortraitId, { at: [number, number, number]; size: number }> = {
   kiwi: { at: [0, 0.22, 0.17], size: 0.36 },
   mochi: { at: [0, 0.18, 0.04], size: 0.4 },
-  pip: { at: [0, 0.56, 0.06], size: 0.36 },
-  crow: { at: [0, 0.68, 0.1], size: 0.48 },
+  pip: { at: [0, 0.53, 0.04], size: 0.5 },
+  crow: { at: [0, 0.45, 0.03], size: 0.42 },
   crumbs: { at: [0, 1.02, 0.98], size: 1.05 },
 };
 
