@@ -10,6 +10,7 @@ import type { Renderer } from "../render/Renderer";
 import { line } from "../content/script";
 import { CAMERA, COLORS, IDLE, LAYOUT, LIGHTS } from "./startScreenConfig";
 import { Idle } from "./idle";
+import { Interactions } from "./interactions";
 import { buildCat, type CatModel } from "../game/models/cat";
 import { buildCrow, type CrowModel } from "../game/models/crow";
 import { buildBanner, type BannerModel } from "../game/models/banner";
@@ -39,6 +40,7 @@ export class StartScene {
   private savedFog: THREE.Fog | THREE.FogExp2 | null = null;
   private readonly look = new THREE.Vector3(...CAMERA.lookAt);
   readonly idle: Idle;
+  readonly interactions: Interactions;
   private t = 0;
 
   constructor() {
@@ -87,6 +89,7 @@ export class StartScene {
       settings: seat("settings", buildKiwi(), LAYOUT.kiwi.position, LAYOUT.kiwi.turn, line("start_sign_settings").text, 0.07),
     };
     this.idle = new Idle(this);
+    this.interactions = new Interactions(this);
   }
 
   /** Show the diorama and take over the camera. */
@@ -99,12 +102,14 @@ export class StartScene {
     renderer.scene.fog = null;
     renderer.scene.add(this.root);
     renderer.setManualCamera((camera, dt) => this.update(camera, dt));
+    this.interactions.bind(renderer.renderer.domElement);
   }
 
   detach(): void {
     const r = this.attachedTo;
     if (!r) return;
     r.setManualCamera(null);
+    this.interactions.unbind();
     r.scene.background = this.savedBackground;
     r.scene.fog = this.savedFog;
     this.root.removeFromParent();
@@ -121,9 +126,14 @@ export class StartScene {
     // A very slow sway, side to side.
     const sway = THREE.MathUtils.degToRad(IDLE.camera.swayDegrees) * Math.sin((this.t / IDLE.camera.swayPeriod) * Math.PI * 2);
     const dz = (pz - this.look.z) * back;
-    camera.position.set(px + Math.sin(sway) * dz, this.look.y + (py - this.look.y) * back, this.look.z + Math.cos(sway) * dz);
+    // And a gentle lean toward the mouse (parallax).
+    const lean = this.interactions.lean, p = CAMERA.parallax * dz;
+    camera.position.set(px + Math.sin(sway) * dz + lean.x * p, this.look.y + (py - this.look.y) * back + lean.y * p, this.look.z + Math.cos(sway) * dz);
     camera.lookAt(this.look);
     if (camera.fov !== CAMERA.fov) { camera.fov = CAMERA.fov; camera.updateProjectionMatrix(); }
+    camera.updateMatrixWorld();
+    // Hover and click reactions go on top of the idle motions.
+    this.interactions.update(dt, camera);
   }
 
   // ---------------------------------------------------------------------------

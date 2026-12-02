@@ -109,7 +109,7 @@ export interface FaceOpts {
   blush?: boolean;
 }
 
-/** The cute face, built facing +Z on a sphere at the origin. Named parts: "eyeL", "eyeR", "mouth". */
+/** The cute face, built facing +Z on a sphere at the origin. Named parts: "eyeL", "eyeR", "mouth", "blush". */
 export function cuteFace(o: FaceOpts): THREE.Group {
   const g = new THREE.Group();
   const r = o.radius;
@@ -134,6 +134,7 @@ export function cuteFace(o: FaceOpts): THREE.Group {
     g.add(onSphere(eye, r, side * ex, ey));
     if (o.blush !== false) {
       const b = new THREE.Mesh(new THREE.CircleGeometry(o.eyeSize * 0.75, 10), basic(COLORS.blush, 0.6));
+      b.name = "blush";
       b.scale.set(1.25, 0.8, 1);
       g.add(onSphere(b, r, side * (ex + o.eyeSize * 0.45), ey - o.eyeSize * 1.75, 0.006));
     }

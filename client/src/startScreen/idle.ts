@@ -8,7 +8,7 @@
 import * as THREE from "three";
 import { IDLE, LAYOUT } from "./startScreenConfig";
 import type { ButtonId, StartScene } from "./StartScene";
-import { Zees } from "./sprites";
+import { Floaters, zTexture } from "./sprites";
 
 const rand = ([a, b]: readonly [number, number]): number => a + Math.random() * (b - a);
 /** Up and back down over k = 0..1, with a little overshoot. */
@@ -21,7 +21,7 @@ export class Idle {
   private t = 0;
   /** While frozen (the "Shhh!" moment) the idle motions pause. */
   frozen = false;
-  readonly zees = new Zees();
+  readonly zees = new Floaters(zTexture(), IDLE.zees);
   private readonly rest = new Map<THREE.Object3D, { pos: THREE.Vector3; rot: THREE.Euler; scale: THREE.Vector3 }>();
   private readonly timers = new Map<string, Timer>();
   private readonly bannerBase: Float32Array;

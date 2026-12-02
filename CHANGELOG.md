@@ -1,5 +1,17 @@
 # Changelog
 
+## Sleeping-cat start screen, step 3: hover and click (2026-12-02)
+
+- **Hover a smuggler** and they stand up:
+  - a quick pop to 1.15x size, then they wave their sign side to side;
+  - their sign's label brightens and a soft warm ring glows under their feet;
+  - after a moment, a tiny paper hint fades in: "start a room", "enter a code" or "sound and controls".
+- **Each one has a touch of their own:** Pip puffs out his chest and grins wider, Mochi bounces on the spot, and Kiwi blushes extra pink.
+- **The hit areas are generous,** with invisible boxes bigger than each smuggler and their sign. The cursor turns into a pointer only over the smugglers and the cat.
+- **Click Sir Crumbs** and he does a little purr-wiggle. Everyone on him wobbles, and 2 or 3 hearts float up. Once a second at most, so spam-clicking doesn't pile up.
+- **The camera** leans a tiny bit toward the mouse.
+- **Code:** client/src/startScreen/interactions.ts. The hearts and hints are in sprites.ts, and all the numbers are in `HOVER` and `CLICK` in startScreenConfig.ts. Clicking a smuggler doesn't start anything yet; that's step 4.
+
 ## Sleeping-cat start screen, step 2: idle life (2026-12-02)
 
 - **Sir Crumbs is alive (and asleep).**

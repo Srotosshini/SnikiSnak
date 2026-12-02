@@ -37,6 +37,9 @@ export const CAMERA = {
   minAspect: 1.55,
   /** How far it may back off on very narrow (phone) windows, as a multiple of the normal distance. */
   maxBackOff: 2.4,
+  /** The camera leans this fraction of its distance toward the mouse (gentle parallax), easing at this rate. */
+  parallax: 0.01,
+  parallaxEase: 3,
 };
 
 export const LIGHTS = {
@@ -95,7 +98,7 @@ export const IDLE = {
   breath: { period: 3.5, amount: 0.04, headShare: 0.5, tailShare: 0.2 },
   earTwitch: { every: [4, 8] as const, duration: 0.35, angle: 0.35 },
   tailFlick: { every: [6, 10] as const, duration: 0.7, angle: 0.45 },
-  zees: { every: 2, life: 3.2, rise: 0.9, drift: 0.45, size: [0.3, 0.46] as const, offset: [0.3, 0.35, 0.45] as const },
+  zees: { every: 2, life: 3.2, rise: 0.9, drift: 0.45, driftBias: 0.3, size: [0.3, 0.46] as const, offset: [0.3, 0.35, 0.45] as const },
   banner: { amplitude: 0.045, waves: 2.2, speed: 2.4 },
   crow: { every: [5, 9] as const, duration: 1.1 },
   bob: { period: 2, amount: 0.012 },
@@ -105,4 +108,37 @@ export const IDLE = {
   kiwiEyes: { every: [1.5, 3.5] as const, range: 0.7 },
   kiwiWobble: { angle: 0.12, spring: 9, damping: 4 },
   camera: { swayDegrees: 0.4, swayPeriod: 8 },
+};
+
+/** Hovering a smuggler (Brief, Section 4, "Hover a button"). */
+export const HOVER = {
+  /** Invisible hit areas: the smuggler-and-sign box grown by this much on every side (rider units). */
+  hitPad: 0.08,
+  /** A 0.25 s ease-out-back pop up to 1.15x, standing up a little. */
+  pop: { duration: 0.25, scale: 1.15, rise: 0.04 },
+  /** Settling back down when the mouse leaves. */
+  settle: 0.3,
+  /** Waving the sign side to side: plus or minus 15 degrees at 2 waves a second. */
+  wave: { degrees: 15, hz: 2 },
+  /** How much the sign's paper label brightens. */
+  labelGlow: 0.22,
+  /** The warm glow ring under the hovered smuggler (rider units). */
+  ring: { inner: 0.14, outer: 0.22, color: 0xffcf99, opacity: 0.38 },
+  /** Character touches. */
+  pip: { chest: 0.12, grin: 0.7 },
+  mochi: { bounceHeight: 0.05, bounceHz: 2.6 },
+  kiwi: { blushScale: 0.6, blushOpacity: 0.95 },
+  /** The tiny hint under the sign: fades in after 0.6 s. Offset is in world units from the smuggler's feet. */
+  hint: { delay: 0.6, fade: 0.2, height: 0.3, offset: [0, -0.1, 0.4] as const },
+};
+
+/** Clicking Sir Crumbs (Brief, Section 4, "Click the cat"). */
+export const CLICK = {
+  cooldown: 1,
+  /** A 0.6 s body squash with a small side-to-side shimmy. */
+  squash: { duration: 0.6, x: 1.05, y: 0.95, shimmy: 0.035, shimmyWaves: 3 },
+  /** Everyone on him tilts about 8 degrees and settles on a spring. */
+  wobble: { degrees: 8, spring: 140, damping: 7 },
+  /** 2 or 3 hearts float up from his back, a little apart in time. */
+  hearts: { count: [2, 3] as const, stagger: 0.12, life: 1.6, rise: 0.9, drift: 0.4, driftBias: 0.5, size: [0.3, 0.42] as const, spread: 0.7, forward: 1.0 },
 };
