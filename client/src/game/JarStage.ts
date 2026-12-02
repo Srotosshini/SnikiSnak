@@ -12,9 +12,9 @@ import { GLASS_FLOOR, JAR_HEIGHT, JAR_RADIUS, LID_HEIGHT, LID_SEAT, buildMasonJa
 // where the stage sits: far below the room, out of reach of the room's lamps
 const STAGE_AT = new THREE.Vector3(0, -120, 0);
 // rough standing heights of the smugglers
-const HEIGHT: Record<Role, number> = { kiwi: 0.36 * CHARACTER_SCALE, mochi: 0.34 * CHARACTER_SCALE, pip: 0.72 * CHARACTER_SCALE };
+const HEIGHT: Record<Role, number> = { kiwi: 0.36 * CHARACTER_SCALE, mochi: 0.47 * CHARACTER_SCALE, pip: 0.72 * CHARACTER_SCALE };
 // half their length front to back (how far a helper stands from the lid's edge)
-const HALF_LENGTH: Record<Role, number> = { kiwi: 0.24 * CHARACTER_SCALE, mochi: 0.15 * CHARACTER_SCALE, pip: 0.15 * CHARACTER_SCALE };
+const HALF_LENGTH: Record<Role, number> = { kiwi: 0.24 * CHARACTER_SCALE, mochi: 0.25 * CHARACTER_SCALE, pip: 0.15 * CHARACTER_SCALE };
 const PAW_HIGH = 3.4;
 // the caught cutscene and the freed outro, in seconds
 const CAUGHT_TIME = 3.8;

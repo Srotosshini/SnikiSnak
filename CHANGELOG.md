@@ -5,6 +5,7 @@
 - cute Sir Crumbs in all the levels too. he walks on real legs, curls up to sleep and his eyes change with his mood
 - Pip got a glow-up everywhere
 - so did Kiwi (curly tail!) and Mochi
+- then made Mochi super fat. Pip got a bigger head and softer eyes, he was staring at everyone
 - Kiwi is actually useful now: stand still anywhere and she's invisible, hold Q to hide everyone in her green circle. you go see-through when he can't see you
 - the Queen wears her royal outfit in the cutscenes too
 - they climb on the drainpipe now, not inside it

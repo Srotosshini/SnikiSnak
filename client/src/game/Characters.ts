@@ -23,7 +23,7 @@ interface Model {
 // how much bigger than on the start screen, and how bright (Pip's a bit darker, or his brows glow at dawn)
 const LOOK: Record<Role, { build: (sign: boolean, outline: number) => SmugglerModel & { cheeks?: THREE.Object3D[] }; scale: number; light: number }> = {
   kiwi: { build: buildKiwi, scale: 1.2, light: 0.9 },
-  mochi: { build: buildMochi, scale: 1.02, light: 0.9 },
+  mochi: { build: buildMochi, scale: 0.95, light: 0.9 },
   pip: { build: buildPip, scale: 1.28, light: 0.8 },
 };
 
@@ -41,7 +41,7 @@ function buildModel(role: Role): Model {
 // how see-through you get when he can't see you
 const GHOST_OPACITY = 0.38;
 
-const SHADOW_SIZE: Record<Role, number> = { kiwi: 0.55, mochi: 0.45, pip: 0.55 };
+const SHADOW_SIZE: Record<Role, number> = { kiwi: 0.55, mochi: 0.72, pip: 0.55 };
 export const ROLE_COLOR: Record<Role, number> = { kiwi: PALETTE.leaf, mochi: PALETTE.mochi, pip: PALETTE.pip };
 
 // how much bigger the smugglers are drawn than their real sizes
@@ -57,6 +57,8 @@ export interface AnimInput {
 // walk-cycle frequency per tile/s of speed
 const STRIDE = Math.PI / (TUNING.noise.stepEvery * TUNING.player.walk);
 const SQUASH_TIME = 0.06;
+// how far they rock from side to side, in degrees. Mochi waddles
+const WADDLE: Record<Role, number> = { kiwi: 6, mochi: 11, pip: 6 };
 // where the "you" arrow floats
 const ARROW_HEIGHT: Record<Role, number> = { kiwi: 0.85, mochi: 0.85, pip: 1.3 };
 // how fast a character turns to face where it moves (1/seconds)
@@ -253,7 +255,7 @@ export class Character {
       this.phase += dt * a.speed * STRIDE;
       const s = Math.sin(this.phase);
       bounce = Math.abs(s) * 0.06 * low;
-      roll = THREE.MathUtils.degToRad(6) * s;
+      roll = THREE.MathUtils.degToRad(WADDLE[this.role]) * s;
       // a footfall lands each time the bounce touches the ground
       if (Math.sign(s) !== Math.sign(this.lastSin)) { this.squash = SQUASH_TIME; this.stepped = true; }
       this.lastSin = s;

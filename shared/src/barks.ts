@@ -33,7 +33,7 @@ export const WRONG_ROLE_BARKS: Readonly<Record<Role, Partial<Record<Action, stri
 // ability barks: one of these is picked at random
 export const ABILITY_BARKS = {
   lockStart: { pip: ["ability_pip_lock"] },
-  ventEnter: { mochi: ["ability_mochi_vent_1", "ability_mochi_vent_2"] },
+  ventEnter: { mochi: ["ability_mochi_vent_1", "ability_mochi_vent_2", "ability_mochi_vent_3"] },
   blended: { kiwi: ["ability_kiwi_blend_1", "ability_kiwi_blend_2"] },
   vanished: { kiwi: ["ability_kiwi_vanish_1", "ability_kiwi_vanish_2", "ability_kiwi_vanish_3"] },
   rideRoomba: { mochi: ["ability_mochi_roomba"] },

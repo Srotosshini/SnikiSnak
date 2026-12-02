@@ -66,6 +66,7 @@ export const LINES: readonly Line[] = [
   { id: "ability_pip_lock", who: "pip", text: "Click... click... come on, sweetheart." },
   { id: "ability_mochi_vent_1", who: "mochi", text: "Into the tube!" },
   { id: "ability_mochi_vent_2", who: "mochi", text: "Smells like dust and adventure." },
+  { id: "ability_mochi_vent_3", who: "mochi", text: "Breathe in... breathe in... POP." },
   { id: "ability_mochi_bell_1", who: "mochi", text: "Ding ding! Shop's open, big guy!" },
   { id: "ability_mochi_bell_2", who: "mochi", text: "Yoo-hoo! Free samples over here!" },
 
