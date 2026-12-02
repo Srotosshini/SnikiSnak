@@ -12,6 +12,8 @@ import { CAMERA, COLORS, IDLE, LAYOUT, LIGHTS } from "./startScreenConfig";
 import { Idle } from "./idle";
 import { Interactions } from "./interactions";
 import { Moments } from "./moments";
+import { StartSounds } from "./sounds";
+import { reducedMotion } from "./motion";
 import { buildCat, type CatModel } from "../game/models/cat";
 import { buildCrow, type CrowModel } from "../game/models/crow";
 import { buildLedSign, type LedSignModel } from "../game/models/ledSign";
@@ -43,6 +45,7 @@ export class StartScene {
   readonly idle: Idle;
   readonly interactions: Interactions;
   readonly moments: Moments;
+  readonly sounds = new StartSounds();
   private t = 0;
 
   constructor() {
@@ -102,8 +105,9 @@ export class StartScene {
     renderer.scene.background = new THREE.Color(COLORS.background);
     renderer.scene.fog = null;
     renderer.scene.add(this.root);
-    renderer.setManualCamera((camera, dt) => this.update(camera, dt), { tilt: CAMERA.tilt });
+    renderer.setManualCamera((camera, dt) => this.update(camera, dt), { tilt: CAMERA.tilt, band: CAMERA.tiltBand });
     this.interactions.bind(renderer.renderer.domElement);
+    this.sounds.start();
   }
 
   detach(): void {
@@ -111,6 +115,7 @@ export class StartScene {
     if (!r) return;
     r.setManualCamera(null);
     this.interactions.unbind();
+    this.sounds.stop();
     r.scene.background = this.savedBackground;
     r.scene.fog = this.savedFog;
     this.root.removeFromParent();
@@ -140,11 +145,12 @@ export class StartScene {
     const aspect = camera.aspect || 1;
     const back = Math.min(CAMERA.maxBackOff, Math.max(1, CAMERA.minAspect / aspect));
     const [px, py, pz] = CAMERA.position;
-    // A very slow sway, side to side.
-    const sway = THREE.MathUtils.degToRad(IDLE.camera.swayDegrees) * Math.sin((this.t / IDLE.camera.swayPeriod) * Math.PI * 2);
+    // A very slow sway, side to side (none when the player asks for reduced motion).
+    const still = reducedMotion();
+    const sway = still ? 0 : THREE.MathUtils.degToRad(IDLE.camera.swayDegrees) * Math.sin((this.t / IDLE.camera.swayPeriod) * Math.PI * 2);
     const dz = (pz - this.look.z) * back;
     // And a gentle lean toward the mouse (parallax).
-    const lean = this.interactions.lean, p = CAMERA.parallax * dz;
+    const lean = this.interactions.lean, p = still ? 0 : CAMERA.parallax * dz;
     camera.position.set(px + Math.sin(sway) * dz + lean.x * p, this.look.y + (py - this.look.y) * back + lean.y * p, this.look.z + Math.cos(sway) * dz);
     camera.lookAt(this.look);
     if (camera.fov !== CAMERA.fov) { camera.fov = CAMERA.fov; camera.updateProjectionMatrix(); }

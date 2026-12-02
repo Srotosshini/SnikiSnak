@@ -11,6 +11,7 @@ import { line } from "../content/script";
 import { CAMERA, CLICK, HOVER, LAYOUT, SHH } from "./startScreenConfig";
 import type { ButtonId, StartScene } from "./StartScene";
 import { Floaters, heartTexture, hintSprite } from "./sprites";
+import { reducedMotion } from "./motion";
 
 type Target = ButtonId | "cat" | null;
 
@@ -49,6 +50,10 @@ export class Interactions {
   enabled = true;
   /** Everyone holds still mid-pose (the "Shhh!" moment): no hovers, no clicks, nothing moves. */
   frozen = false;
+  /** The smuggler whose invisible button has keyboard focus (Tab): they react as if hovered. */
+  keyboardHover: ButtonId | null = null;
+  /** The last smuggler hovered, so each new one gets one boop. */
+  private lastRider: ButtonId | null = null;
   /** Called when a smuggler is clicked. */
   onPick: ((id: ButtonId) => void) | null = null;
   /** Called when the mouse moves too fast for long enough. */
@@ -211,6 +216,7 @@ export class Interactions {
     if (this.cooldown > 0) return;
     this.cooldown = CLICK.cooldown;
     this.squashT = 0;
+    this.s.sounds.happyPurr();
     const W = CLICK.wobble;
     for (const w of this.wobblers) w.vel += w.dir * deg(W.degrees) * Math.sqrt(W.spring);
     const H = CLICK.hearts;
@@ -233,7 +239,12 @@ export class Interactions {
       return;
     }
 
-    this.hovered = this.enabled ? this.pick(camera) : null;
+    // The mouse wins over the keyboard, except that the cat under the mouse doesn't steal a Tab focus.
+    const picked = this.pick(camera);
+    this.hovered = !this.enabled ? null : picked && picked !== "cat" ? picked : this.keyboardHover ?? picked;
+    const rider = this.hovered && this.hovered !== "cat" ? this.hovered : null;
+    if (rider && rider !== this.lastRider) this.s.sounds.boop(rider);
+    this.lastRider = rider;
     if (this.canvas) this.canvas.style.cursor = this.hovered ? "pointer" : "";
 
     for (const id of Object.keys(this.states) as ButtonId[]) this.hover(id, dt);
@@ -261,8 +272,10 @@ export class Interactions {
     }
     const a = Math.max(0, st.amt), a1 = Math.min(1, a);
     // Stand up: pop to 1.15x and rise a touch (the idle bob already set the height this frame).
-    r.model.root.scale.setScalar(1 + (HOVER.pop.scale - 1) * a);
-    r.model.root.position.y += HOVER.pop.rise * a;
+    // With reduced motion there's no pop: the glow, the ring, the wave and the hint still say "this one".
+    const pop = reducedMotion() ? 0 : a;
+    r.model.root.scale.setScalar(1 + (HOVER.pop.scale - 1) * pop);
+    r.model.root.position.y += HOVER.pop.rise * pop;
     // Wave the sign side to side.
     r.sign.root.rotation.z = st.signRestZ + Math.sin(st.wave * Math.PI * 2 * HOVER.wave.hz) * deg(HOVER.wave.degrees) * a1;
     r.sign.label.material.emissive.setScalar(HOVER.labelGlow * a1);
@@ -273,7 +286,7 @@ export class Interactions {
       r.model.body.scale.set(st.bodyRest.x * (1 + HOVER.pip.chest * a1), st.bodyRest.y, st.bodyRest.z * (1 + HOVER.pip.chest * a1));
       st.mouth?.scale.copy(st.mouthRest).multiplyScalar(1 + HOVER.pip.grin * a1);
     } else if (id === "join") {
-      r.model.root.position.y += Math.abs(Math.sin(st.wave * Math.PI * HOVER.mochi.bounceHz)) * HOVER.mochi.bounceHeight * a1;
+      if (!reducedMotion()) r.model.root.position.y += Math.abs(Math.sin(st.wave * Math.PI * HOVER.mochi.bounceHz)) * HOVER.mochi.bounceHeight * a1;
     } else {
       for (const b of st.blush) {
         b.mesh.scale.copy(b.scale).multiplyScalar(1 + HOVER.kiwi.blushScale * a1);

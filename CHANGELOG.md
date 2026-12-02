@@ -1,5 +1,24 @@
 # Changelog
 
+## Sleeping-cat start screen, step 5: sound and polish (2026-12-02)
+
+- **Sound, all made in code:**
+  - a soft music-box lullaby (an original little waltz) and Sir Crumbs purring in his sleep, breathing in time with his tummy;
+  - a boop when you hover a smuggler: Pip is the lowest note, Mochi the highest;
+  - a big happy purr when you pat the cat;
+  - for the "Shhh!": a tiny bell, the music dips to 20%, the Queen whispers "shh", Sir Crumbs mumbles, and the music comes back over a second;
+  - when you start: three tiptoe taps and a flap of wings.
+- **"click anywhere to wake up the sound (not the cat)"**: browsers keep sound off until you click, so a small paper note in the corner says so. It fades away after your first click or key press.
+- **The game music** stops on the start screen so the lullaby can play. It starts again when you reach the lobby.
+- **Softer edges:** the top and bottom quarter of the picture are gently blurred, like a photo of a tiny model. Low graphics turns this off, along with the glow, vignette and grain.
+- **Reduced motion** (a setting on your computer, not in the game): no camera sway or mouse lean, smugglers don't pop up on hover, and the "Shhh!" is only his eye opening, with the speech bubble.
+- **Keyboard:** Tab moves between host, join and settings (the smuggler reacts as if you hovered), and Enter clicks.
+- **Speed:** 144 fps at 1280x720 in the test browser (that's the screen's limit), with or without Low graphics.
+- **Code:**
+  - client/src/startScreen/sounds.ts: every start screen sound and the lullaby;
+  - client/src/startScreen/motion.ts: the reduced-motion check;
+  - the sound numbers are in `SOUND` in startScreenConfig.ts.
+
 ## Start screen fixes: no more stretchy cat, and bigger ears (2026-12-02)
 
 - **Fixed: Sir Crumbs stretching sideways** for about half a second after the "Shhh!" moment. The little exhale squash multiplied his width again every frame while the code that normally resets it was still paused. Now it's always set from his resting size.

@@ -48,6 +48,8 @@ export const CAMERA = {
   parallax: 0.01,
   /** Tilt-shift blur strength (pixels at the screen edges): subtle, so the wall sign stays readable. */
   tilt: 1.2,
+  /** Half-height of the sharp middle band: 0.25 blurs only the top and bottom 25% (Brief, Section 2). */
+  tiltBand: 0.25,
   parallaxEase: 3,
 };
 
@@ -203,3 +205,23 @@ export const EXIT = {
 
 /** Clicking Settings: Kiwi hops off the tail onto the floor (and back when the card closes). */
 export const KIWI_HOP = { to: [1.95, 0, 2.95] as const, duration: 0.45, height: 0.6 };
+
+/** Sound (Brief, Section 5): all made in code. Volumes are 0..1 before the Settings sliders. */
+export const SOUND = {
+  /** The music-box lullaby (3/4 time). */
+  lullaby: { bpm: 66, volume: 0.2, fadeIn: 2.5 },
+  /** The slow sleeping purr: a low rumble that swells with each breath (IDLE.breath.period). */
+  purr: { volume: 0.07, rate: 23, lowpass: 170 },
+  /** Petting him: a louder, happier purr. */
+  happyPurr: { volume: 0.3, rate: 27, lowpass: 230, duration: 1 },
+  /** Hover boops, pitched per smuggler (Hz): Pip lowest, Mochi highest. */
+  boop: { host: 330, settings: 440, join: 587, volume: 0.13 },
+  /** The music and purr drop to this during the "Shhh!", and take this long to come back. */
+  duck: { to: 0.2, back: 1 },
+  bell: { volume: 0.07 },
+  whisper: { volume: 0.05 },
+  mumble: { volume: 0.13 },
+  /** The exit: three tiptoe taps (seconds from the click), then a wing flap. */
+  taps: { volume: 0.16, at: [0.25, 0.45, 0.65] as const },
+  flap: { volume: 0.14, at: 0.15, count: 5, every: 0.1 },
+};

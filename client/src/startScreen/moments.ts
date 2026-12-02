@@ -17,6 +17,7 @@ import { line } from "../content/script";
 import { COLORS, EXIT, KIWI_HOP, LAYOUT, SHH } from "./startScreenConfig";
 import type { ButtonId, StartScene } from "./StartScene";
 import { glintSprite, paperSprite } from "./sprites";
+import { reducedMotion } from "./motion";
 
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 const easeOutBack = (x: number): number => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * (x - 1) ** 3 + c1 * (x - 1) ** 2; };
@@ -29,6 +30,10 @@ type KiwiState = "home" | "out" | "away" | "back";
 
 export class Moments {
   private shhT = -1;
+  /** The full "Shhh!" (freeze, lean, grey, exhale), or just the eye with reduced motion. */
+  private shhFull = true;
+  /** Which of the "Shhh!" sounds have played. */
+  private shhSounds = 0;
   private cooldown = 0;
   private grey = 0;
   private bubbleOpacity = 0;
@@ -87,7 +92,11 @@ export class Moments {
   shh(): void {
     if (this.busy || this.cooldown > 0) return;
     this.shhT = 0;
+    this.shhFull = !reducedMotion();
+    this.shhSounds = 0;
     this.s.interactions.frozen = true;
+    this.s.sounds.bell();
+    this.s.sounds.duck(true);
   }
 
   /** The tiptoe exit; resolves when the smugglers are off screen (then the screen fades). */
@@ -101,6 +110,7 @@ export class Moments {
       this.crowFrom = { pos: s.crow.root.position.clone(), wings: [s.crow.wings[0].rotation.z, s.crow.wings[1].rotation.z] };
       this.exitT = 0;
       this.twitched = false;
+      s.sounds.exit();
       this.exitDone = resolve;
     });
   }
@@ -127,8 +137,17 @@ export class Moments {
   private updateShh(dt: number): void {
     if (this.shhT < 0) return;
     this.shhT += dt;
-    const t = this.shhT, S = SHH, s = this.s, c = s.cat, crow = s.crow;
+    const t = this.shhT, S = SHH, s = this.s, c = s.cat, crow = s.crow, full = this.shhFull;
     const tOpen = S.eyeOpen, tClose = tOpen + S.stare, tShut = tClose + S.eyeClose, tEnd = tShut + S.relax;
+
+    // The sounds: the bell (already rung), her whisper as the bubble appears, his mumble as
+    // the eye closes, and the music back up as everyone relaxes.
+    const cue = (n: number, at: number, play: () => void): void => {
+      if (this.shhSounds < n && t >= at) { this.shhSounds = n; play(); }
+    };
+    cue(1, tOpen, () => s.sounds.shh(line("start_shh").text));
+    cue(2, tClose, () => s.sounds.mumble());
+    cue(3, tShut, () => s.sounds.duck(false));
 
     // His eye pops open, stares, then slowly closes.
     let eye = 0;
@@ -139,7 +158,7 @@ export class Moments {
     if (this.catEyeR) this.catEyeR.visible = eye < 0.3;
 
     // A soft glint as it opens.
-    const gk = t / S.glint.duration;
+    const gk = full ? t / S.glint.duration : 1;
     this.glint.visible = gk < 1;
     if (gk < 1) {
       c.openEye.getWorldPosition(this.glint.position);
@@ -149,23 +168,24 @@ export class Moments {
     }
 
     // Everyone freezes until the eye has shut; the hovers and clicks wait until they've relaxed.
-    s.idle.frozen = t < tShut;
+    // (With reduced motion only the hovers and clicks pause; nothing else changes.)
+    s.idle.frozen = full && t < tShut;
     s.interactions.frozen = t < tEnd;
 
     // Kiwi goes grey (quickly), then green again as everyone relaxes.
-    this.grey = t < tShut ? Math.min(1, this.grey + dt / S.grey.fade) : Math.max(0, this.grey - dt / S.relax);
+    this.grey = full && t < tShut ? Math.min(1, this.grey + dt / S.grey.fade) : Math.max(0, this.grey - dt / S.relax);
     this.tintKiwi();
 
     // The Queen leans in, then back as the eye closes.
     const lean = t < tClose ? easeOut(clamp01(t / S.leanTime)) : 1 - easeInOut(clamp01((t - tClose) / S.eyeClose));
-    crow.root.rotation.x = lean * S.crowLean;
+    crow.root.rotation.x = full ? lean * S.crowLean : 0;
 
     // Her "Shhh!" bubble pops up while the eye is open.
     const showing = t > tOpen && t < tClose;
     this.bubbleOpacity = showing ? 1 : Math.max(0, this.bubbleOpacity - dt * 8);
     this.bubble.visible = this.bubbleOpacity > 0.01;
     if (this.bubble.visible) {
-      const pop = showing ? easeOutBack(clamp01((t - tOpen) / S.bubble.pop)) : 1;
+      const pop = showing && full ? easeOutBack(clamp01((t - tOpen) / S.bubble.pop)) : 1;
       this.bubble.scale.set(this.bubbleSize.x * pop, this.bubbleSize.y * pop, 1);
       this.bubble.material.opacity = this.bubbleOpacity;
       crow.head.getWorldPosition(this.bubble.position);
@@ -177,7 +197,7 @@ export class Moments {
     // (Width and the Queen's size are set from their resting sizes: the hover code that
     // normally resets his width is still frozen here, so multiplying would pile up.
     // His height is safe to scale: the breathing has just set it fresh this frame.)
-    const relaxing = t >= tShut && t < tEnd;
+    const relaxing = full && t >= tShut && t < tEnd;
     const sq = relaxing ? Math.sin(((t - tShut) / S.relax) * Math.PI) * S.exhale : 0;
     if (relaxing) c.body.scale.y *= 1 - sq;
     c.body.scale.x = this.catScaleX * (1 + sq * 0.5);

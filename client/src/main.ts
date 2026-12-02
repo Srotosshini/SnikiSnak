@@ -93,12 +93,12 @@ function startScreen(error = ""): void {
   if (debug) Object.assign(window, { __start: start.scene });
 }
 
-/** Browsers won't play sound before a click or a key press: start the music on the first one. */
+/** Browsers won't play sound before a click or a key press: wake it on the first one (the lullaby starts then). */
 function wakeSoundOnFirstTouch(): void {
   const wake = (): void => {
     window.removeEventListener("pointerdown", wake, true);
     window.removeEventListener("keydown", wake, true);
-    void audioBus().unlock().then(() => audio().music.start());
+    void audioBus().unlock();
   };
   window.addEventListener("pointerdown", wake, true);
   window.addEventListener("keydown", wake, true);
@@ -117,6 +117,7 @@ async function connect(make: () => Promise<HeistRoom>): Promise<void> {
 function enter(room: HeistRoom): void {
   console.log(`joined room ${room.roomId} as ${room.sessionId}`);
   show(null);
+  audio().music.start();
   let lobby: LobbyScreen | null = null;
   let scene: GameScene | null = null;
   let cutscene: CutsceneOverlay | null = null;

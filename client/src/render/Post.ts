@@ -112,10 +112,15 @@ export class Post {
     this.composer.addPass(new OutputPass());
   }
 
-  /** Turn the tilt-shift blur up or down (the briefing looks straight down, so less blur). */
-  setTiltStrength(px: number): void {
+  /**
+   * Turn the tilt-shift blur up or down (the briefing looks straight down, so less blur).
+   * `band` is the half-height of the sharp middle band (0.2 = the middle 40% stays sharp).
+   */
+  setTiltStrength(px: number, band = 0.2): void {
     this.tiltX.uniforms.strength.value = px;
     this.tiltY.uniforms.strength.value = px;
+    this.tiltX.uniforms.band.value = band;
+    this.tiltY.uniforms.band.value = band;
     this.tiltX.enabled = this.tiltY.enabled = px > 0;
   }
 

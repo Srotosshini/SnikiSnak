@@ -6,13 +6,20 @@
 //   settings      Kiwi hops off the tail and the settings card slides up;
 //                 closing it makes her hop back
 //
-// An error (like "Disconnected") shows as a small paper note at the top that
-// goes away by itself.
+// Until the browser lets sound play (after the first click or key press), a
+// little paper note in the corner says so. An error (like "Disconnected") shows
+// as a small paper note at the top that goes away by itself.
+//
+// Keyboard: three invisible real buttons sit over the scene. Tab moves between
+// them (the focused smuggler reacts just like a hover) and Enter clicks.
 
 import type { Renderer } from "../../render/Renderer";
+import { audio } from "../../audio";
+import { audioBus } from "../../audio/AudioBus";
+import { line } from "../../content/script";
 import { EXIT } from "../../startScreen/startScreenConfig";
 import { StartScene, type ButtonId } from "../../startScreen/StartScene";
-import { type Screen, el } from "../dom";
+import { type Screen, button, el } from "../dom";
 import { NameCard } from "./NameCard";
 
 export interface StartActions {
@@ -34,11 +41,28 @@ export class StartScreen implements Screen {
   private card: NameCard | null = null;
   private settingsCard: Screen | null = null;
   private gone = false;
+  private soundNote: HTMLElement | null = null;
 
   constructor(parent: HTMLElement, renderer: Renderer, private readonly actions: StartActions, error = "") {
     this.layer = el("div", "start-layer", parent);
+    // The game's own music hands over to the lullaby (it starts again in the lobby).
+    audio().music.stop();
     this.scene.attach(renderer);
     this.scene.interactions.onPick = (id) => void this.pick(id);
+    // Tab and Enter: invisible buttons, one per smuggler.
+    const keys = el("div", "start-keys", this.layer);
+    for (const id of ["host", "join", "settings"] as const) {
+      const b = button(line(`start_sign_${id}`).text, keys, () => void this.pick(id), "start-key");
+      b.setAttribute("aria-label", `${line(`start_sign_${id}`).text}: ${line(`start_hint_${id}`).text}`);
+      b.onfocus = () => { this.scene.interactions.keyboardHover = id; };
+      b.onblur = () => { if (this.scene.interactions.keyboardHover === id) this.scene.interactions.keyboardHover = null; };
+    }
+    // "click anywhere to wake up the sound (not the cat)", until it's awake.
+    const ctx = audioBus().ctx;
+    if (ctx.state !== "running") {
+      this.soundNote = el("p", "card start-sound-note", this.layer, line("start_sound_note").text);
+      ctx.addEventListener("statechange", this.onSound);
+    }
     if (error) {
       const note = el("p", "card start-error", this.layer, error);
       note.onclick = () => note.remove();
@@ -46,9 +70,16 @@ export class StartScreen implements Screen {
     }
   }
 
+  private readonly onSound = (): void => {
+    if (audioBus().ctx.state !== "running") return;
+    audioBus().ctx.removeEventListener("statechange", this.onSound);
+    this.soundNote?.classList.add("gone");
+    window.setTimeout(() => this.soundNote?.remove(), 400);
+  };
+
   private async pick(id: ButtonId): Promise<void> {
     const s = this.scene;
-    if (s.moments.busy) return;
+    if (s.moments.busy || s.interactions.frozen || !s.interactions.enabled) return;
     s.interactions.enabled = false;
 
     if (id === "settings") {
@@ -78,6 +109,7 @@ export class StartScreen implements Screen {
 
   unmount(): void {
     this.gone = true;
+    audioBus().ctx.removeEventListener("statechange", this.onSound);
     this.settingsCard?.unmount();
     this.card?.unmount();
     this.scene.dispose();

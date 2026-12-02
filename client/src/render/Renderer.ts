@@ -55,6 +55,7 @@ export class Renderer {
   private manual: ((camera: THREE.PerspectiveCamera, dt: number) => void) | null = null;
   /** Tilt-shift blur (pixels) while a manual camera runs. */
   private manualTilt = 3;
+  private manualBand = 0.2;
   /** Frames per second, measured over the last half second. */
   fps = 60;
   private fpsFrames = 0;
@@ -122,9 +123,10 @@ export class Renderer {
   }
 
   /** Let a screen (the rooftop, the cutscene) move the camera itself; null gives it back. */
-  setManualCamera(fn: ((camera: THREE.PerspectiveCamera, dt: number) => void) | null, opts: { tilt?: number } = {}): void {
+  setManualCamera(fn: ((camera: THREE.PerspectiveCamera, dt: number) => void) | null, opts: { tilt?: number; band?: number } = {}): void {
     this.manual = fn;
     this.manualTilt = opts.tilt ?? 3;
+    this.manualBand = opts.band ?? 0.2;
     if (!fn) {
       this.camera.fov = FOV;
       this.camera.updateProjectionMatrix();
@@ -220,7 +222,7 @@ export class Renderer {
       this.placeCamera();
     }
     // Less tilt-shift blur when looking straight down in the briefing.
-    this.post.setTiltStrength(this.manual ? this.manualTilt : this.targetPitch === PITCH ? 1.6 : 0.6);
+    this.post.setTiltStrength(this.manual ? this.manualTilt : this.targetPitch === PITCH ? 1.6 : 0.6, this.manual ? this.manualBand : 0.2);
     if (this.post.enabled) this.post.render(dt);
     else this.renderer.render(this.scene, this.camera);
   }

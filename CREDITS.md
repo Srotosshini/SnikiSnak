@@ -18,10 +18,14 @@ Self-hosted from the `@fontsource` packages, so the game works offline.
 ## Sound and music
 
 Every sound effect, the blip voices and the layered music are synthesized in
-code with the Web Audio API (`client/src/audio/`). There are no audio files yet.
+code with the Web Audio API (`client/src/audio/`). The start screen's
+music-box lullaby (an original tune), purrs, boops, bell, mumble and tiptoe taps
+are synthesized the same way (`client/src/startScreen/sounds.ts`). There are no
+audio files yet.
 
 | File | Author | Licence | Link |
 | --- | --- | --- | --- |
 | (procedural) sound effects, blips, music | Self-made | — | — |
+| (procedural) start screen lullaby and sounds | Self-made | — | — |
 
 Add a row here for every recorded or downloaded sound (Phase 8).
