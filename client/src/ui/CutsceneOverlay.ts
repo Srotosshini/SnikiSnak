@@ -207,6 +207,7 @@ export class CutsceneOverlay {
     const t = el("div", "cut-title boil", this.stage);
     el("div", "title-big", t, "SnikiSnak");
     el("div", "title-small", t, "Midnight Sneaky Snack");
+    el("div", "title-by", t, line("start_wall_byline").text);
     this.sound.music.fanfare();
   }
 

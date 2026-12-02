@@ -92,6 +92,40 @@ function letteringTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+/** The maker's name under the sign: plain cream handwriting with a dark outline, no glow, so it reads clearly. */
+function bylineTexture(): THREE.CanvasTexture {
+  const W = 1024, H = 112;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const L = COLORS.led;
+  const draw = (): void => {
+    const g = canvas.getContext("2d");
+    if (!g) return;
+    g.clearRect(0, 0, W, H);
+    const text = line("start_wall_byline").text;
+    let size = 64;
+    g.font = `600 ${size}px ${FONT}`;
+    const w = g.measureText(text).width;
+    if (w > W * 0.92) { size *= (W * 0.92) / w; g.font = `600 ${size}px ${FONT}`; }
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.lineJoin = "round";
+    g.strokeStyle = hex(COLORS.outline);
+    g.lineWidth = size * 0.22;
+    g.strokeText(text, W / 2, H / 2);
+    g.fillStyle = hex(L.byline);
+    g.fillText(text, W / 2, H / 2);
+    tex.needsUpdate = true;
+  };
+  draw();
+  void document.fonts.load(`600 64px ${FONT}`).then(draw, () => undefined);
+  return tex;
+}
+
 /** A soft round glow for the wall behind the sign. */
 function haloTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
@@ -131,6 +165,17 @@ export function buildLedSign(): LedSignModel {
   const letters = new THREE.Mesh(new THREE.PlaneGeometry(S.width * 0.96, S.width * 0.96 * (460 / 1024)), tubes);
   letters.position.z = 0.01;
   root.add(letters);
+
+  // The maker's name, smaller, glowing on the wall just under the plate.
+  const bylineWidth = S.width * S.bylineWidth;
+  const byline = new THREE.Mesh(
+    new THREE.PlaneGeometry(bylineWidth, bylineWidth * (112 / 1024)),
+    // Toned down below white so the bloom pass leaves it crisp.
+    new THREE.MeshBasicMaterial({ map: bylineTexture(), color: 0xc8c8c8, transparent: true, depthWrite: false }),
+  );
+  byline.name = "byline";
+  byline.position.set(0, -S.height / 2 - S.bylineGap, 0.01);
+  root.add(byline);
 
   // The nail and the two strings it hangs from.
   const hang = new THREE.Group();

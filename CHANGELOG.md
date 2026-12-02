@@ -1,5 +1,11 @@
 # Changelog
 
+## Your name under the game name (2026-12-03)
+
+- **Start screen:** "by Maliha Nahiyan Srotosshini" sits on the wall just under the LED sign, in smaller cream handwriting with a dark outline. It has no glow, so it stays easy to read.
+- **The title card** at the end of the opening cutscene shows it too, in small letters under "Midnight Sneaky Snack".
+- The text is `start_wall_byline` in client/src/content/script.ts. Its size and gap are `bylineWidth` and `bylineGap` in `LAYOUT.wallSign`.
+
 ## The opening cutscene: slower, complete, and it makes sense now (2026-12-03)
 
 Play-testers said the opening was too fast, lines got cut off, and the story didn't hang together.

@@ -25,6 +25,8 @@ export const COLORS = {
   led: {
     lilacTube: 0xb08ae6, lilacCore: 0xf3eaff, pinkTube: 0xf06e9a, pinkCore: 0xffe8ef, skyTube: 0x79aee8, skyCore: 0xeaf4ff,
     halo: 0xe58ab8, plate: 0x8a7fb0, plateEdge: 0xc9bde8, string: 0x8a6a5a, hardware: 0x3a2f3f,
+    /** The maker's name under the sign (cream, no glow). */
+    byline: 0xfbf3ea,
   },
   props: { lampPole: 0x5a4036, lampShade: 0xffd9a8, moon: 0xfff1d6, windowFrame: 0x4a3640, plant: 0x7cc26b, pot: 0xc9805a },
 } as const;
@@ -90,7 +92,7 @@ export const LAYOUT = {
   mochi: { position: [-0.62, 0.02, 1.85] as const, turn: 0.1 },
   kiwi: { position: [0.72, 0.38, 1.58] as const, turn: -0.45 },
   /** The "Midnight Sneaky Snacks" LED sign hanging on the back wall, above the cat. */
-  wallSign: { centre: [-0.1, 2.5, -3.85] as const, width: 3.1, height: 1.42, hangHeight: 0.38, haloOpacity: 0.32 },
+  wallSign: { centre: [-0.1, 2.5, -3.85] as const, width: 3.1, height: 1.42, hangHeight: 0.38, haloOpacity: 0.32, bylineWidth: 0.78, bylineGap: 0.16 },
   props: {
     lamp: [4.2, 0, -2.8] as const,
     window: [-3.6, 2.3, -3.9] as const,

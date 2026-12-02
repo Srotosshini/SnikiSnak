@@ -145,6 +145,7 @@ export const LINES: readonly Line[] = [
   // The sleeping-cat start screen (Start Screen Brief, Section 5).
   { id: "start_wall_top", who: "crow", text: "Midnight" },
   { id: "start_wall_bottom", who: "crow", text: "Sneaky Snacks" },
+  { id: "start_wall_byline", who: "crow", text: "by Maliha Nahiyan Srotosshini" },
   { id: "start_sign_host", who: "pip", text: "host" },
   { id: "start_sign_join", who: "mochi", text: "join" },
   { id: "start_sign_settings", who: "kiwi", text: "settings" },
