@@ -41,4 +41,5 @@ export const L8: LevelDef = {
   intro: ["l8_crow_1", "l8_pip_1", "l8_crow_2", "l8_kiwi_1", "l8_crow_3"],
   cards: ["tap_pads", "hunt", "plan_it"],
   music: "tense",
+  ambience: "fridge",
 };

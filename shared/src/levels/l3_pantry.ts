@@ -42,4 +42,5 @@ export const L3: LevelDef = {
   // The counter bell, on the west end of the display counter. Mochi rings it from (8, 6) or (8, 7).
   bells: [{ x: 9.2, z: 7 }],
   music: "calm",
+  ambience: "fridge",
 };

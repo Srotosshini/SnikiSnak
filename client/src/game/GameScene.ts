@@ -12,7 +12,7 @@
 import * as THREE from "three";
 import {
   type Carry, type FoodKind, type Grid, type InteractExtra, type InteractFood, type InteractFriend, type LevelDef, type OpenSet,
-  type Role, type ServerMessages, FOOD_COLOR, ROLES, TUNING, colorFlashing, exitZone, findPath, getLevel, inZone, interactTarget,
+  type Role, type ServerMessages, FOOD_COLOR, ROLES, TUNING, catNearButBlocked, colorFlashing, exitZone, findPath, getLevel, inZone, interactTarget,
   isWalkableForCat, moveSpeed, levelGrid, onMatchingSurface, parseMap, pouchList, tileCenter, hopDownSpot, ledgeBeside,
 } from "@snikisnak/shared";
 import type { HeistRoom, HeistView, PlayerView } from "../net/Net";
@@ -41,6 +41,7 @@ import { hasLine, line } from "../content/script";
 import { audio, type GameAudio } from "../audio";
 import { Cards } from "../ui/Cards";
 import { saveWin } from "../progress";
+import { BellPointer } from "../ui/BellPointer";
 import { Pings } from "./Pings";
 
 interface Entity {
@@ -146,6 +147,8 @@ export class GameScene {
   private zoneKey = "";
   private readonly controller: LocalController;
   private readonly hud: Hud;
+  private readonly bellPointer: BellPointer;
+  private readonly bellAt = new THREE.Vector3();
   private readonly bubbles: Bubbles;
   private readonly flow: FlowOverlay;
   private readonly dev: DevPanel | null;
@@ -219,6 +222,7 @@ export class GameScene {
       this.camera3p.yaw = Math.atan2(ex - start.x, ez - start.z);
     }
 
+    this.bellPointer = new BellPointer(opts.uiRoot);
     this.hud = new Hud(opts.uiRoot, (a) => room.send(a.type, a.type === "select" ? { level: a.level } : {}), this.sound);
     this.hud.setLevel(`Level ${this.level.id} — ${this.level.name}`, this.level.listItem?.name ?? null);
     this.plan = new PlanPanel(opts.uiRoot, this.level.id, `Level ${this.level.id} — ${this.level.name}`);
@@ -612,6 +616,8 @@ export class GameScene {
 
     const me = this.controller.current;
     this.sound.sfx.setListener(me ? { x: me.x, z: me.z } : null);
+    this.updateLoops(state, me ?? null);
+    this.updateBellPointer(state.phase, me ?? null);
     this.updateJarStage(state, dt);
     this.updateCamera(state.phase, me);
     this.juice(state, open);
@@ -1075,17 +1081,56 @@ export class GameScene {
     return { code: s.code, players, extra };
   }
 
+  /** The bell pointer: Sir Crumbs is close but off-screen or behind furniture (Section 12, Accessibility). */
+  private updateBellPointer(phase: string, me: { x: number; z: number } | null): void {
+    if (!me || phase !== "playing" || this.cameraMode !== "third") { this.bellPointer.hide(); return; }
+    const c = this.cat.position;
+    const { near, blocked } = catNearButBlocked(this.grid, me, { x: c.x, z: c.z }, this.openDoors());
+    if (!near) { this.bellPointer.hide(); return; }
+    // On screen if his feet or his head are in view.
+    const cam = this.renderer.camera;
+    const head = this.bellAt.set(c.x, 1.0, c.z).project(cam).clone();
+    const v = this.bellAt.set(c.x, 0.2, c.z).project(cam);
+    const inView = (p: THREE.Vector3): boolean => p.z < 1 && Math.abs(p.x) < 0.95 && Math.abs(p.y) < 0.95;
+    if ((inView(v) || inView(head)) && !blocked) { this.bellPointer.hide(); return; }
+    // Behind the camera: point along the bottom edge, toward his side.
+    if (v.z > 1) this.bellPointer.show(Math.max(-1, Math.min(1, -v.x)), -1);
+    else this.bellPointer.show(v.x, v.y);
+  }
+
+  /** The room's ambience, the Roomba's motor and the hum of the nearest lamp (Section 12). */
+  private updateLoops(state: HeistView, me: { x: number; z: number } | null): void {
+    const sfx = this.sound.sfx;
+    const live = state.phase === "playing" || state.phase === "briefing" || state.phase === "intro";
+    const amb = this.level.ambience;
+    for (const name of ["crickets", "clock", "fridge", "dryer"] as const) sfx.updateLoop(name, live && amb === name);
+    const ridden = this.allPlayers(state).some((p) => p.mode === "roomba");
+    sfx.updateLoop("roomba", live && !!state.roombaOn, { x: state.roombaX ?? 0, z: state.roombaZ ?? 0 }, ridden ? 0.7 : 1);
+    // The lamp you're standing under hums (not during lights out).
+    let lamp: { x: number; z: number } | null = null;
+    if (me && live && !((state.lightsOut ?? 0) > 0)) {
+      let best = Infinity;
+      for (const l of this.level.lights) {
+        const d = Math.hypot(l.x - me.x, l.z - me.z);
+        if (l.kind === "lamp" && d < l.radius && d < best) { best = d; lamp = { x: l.x, z: l.z }; }
+      }
+    }
+    sfx.updateLoop("lampHum", !!lamp, lamp ?? undefined);
+  }
+
   dispose(): void {
     window.removeEventListener("mousemove", this.onMouse);
     window.removeEventListener("keydown", this.onPingKey);
     this.cards.dispose();
     this.sound.sfx.stopPurr();
+    this.sound.sfx.stopLoops();
     this.sound.music.setIntensity(false, false);
     this.removeFrame();
     for (const off of this.unsubscribe) off();
     this.controller.dispose();
     this.dev?.dispose();
     this.hud.dispose();
+    this.bellPointer.dispose();
     this.plan.dispose();
     this.tags.dispose();
     this.bubbles.dispose();

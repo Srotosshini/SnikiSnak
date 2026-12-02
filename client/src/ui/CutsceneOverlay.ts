@@ -101,6 +101,9 @@ export class CutsceneOverlay {
       const k = Math.min(1, (elapsed - this.roll.at) / CREDITS_SCROLL);
       this.roll.el.style.transform = `translateY(calc(${-k * 100}% - ${k * 112}vh)) rotate(1deg)`;
     }
+    // Night on the rooftop: wind and crickets under everything.
+    this.sound.sfx.updateLoop("wind", true);
+    this.sound.sfx.updateLoop("crickets", true, undefined, 0.7);
     this.skip.textContent = `Hold Space to skip (${skipping}/${players})`;
     this.skip.classList.toggle("holding", this.holding);
   }
@@ -212,6 +215,7 @@ export class CutsceneOverlay {
     window.removeEventListener("keydown", this.keyDown);
     window.removeEventListener("keyup", this.keyUp);
     this.rooftop.sfx = null;
+    this.sound.sfx.stopLoops();
     this.rooftop.resetScene();
     this.rooftop.setShot("orbit");
     this.bubbles.dispose();

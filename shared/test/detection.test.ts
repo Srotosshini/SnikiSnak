@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  TUNING, canSee, detectionRate, getLevel, hearingGain, hiddenInHideSpot, inCone, lightAt,
+  TUNING, canSee, catNearButBlocked, detectionRate, getLevel, hearingGain, hiddenInHideSpot, inCone, lightAt,
   parseMap, tileCenter, updateMeter,
 } from "../src/index.js";
 
@@ -133,5 +133,21 @@ describe("hide spots", () => {
     expect(hiddenInHideSpot(g, bench, true, true)).toBe(true);
     expect(hiddenInHideSpot(g, bench, false, true)).toBe(false);
     expect(hiddenInHideSpot(g, tileCenter({ x: 12, y: 1 }), false, false)).toBe(false);
+  });
+});
+
+describe("the bell pointer (Section 12, Accessibility)", () => {
+  const g = parseMap(getLevel(2).map);
+
+  it("points when the cat is close but behind furniture", () => {
+    // Behind the right sideboard (rows 4-6), 5 tiles apart.
+    expect(catNearButBlocked(g, tileCenter({ x: 15, y: 2 }), tileCenter({ x: 15, y: 7 }))).toEqual({ near: true, blocked: true });
+  });
+
+  it("stays away when you can see him, or when he's far off", () => {
+    expect(catNearButBlocked(g, tileCenter({ x: 11, y: 2 }), tileCenter({ x: 11, y: 7 }))).toEqual({ near: true, blocked: false });
+    const far = catNearButBlocked(g, tileCenter({ x: 2, y: 2 }), tileCenter({ x: 2 + TUNING.bellPointer.range + 1, y: 2 }));
+    expect(far.near).toBe(false);
+    expect(far.blocked).toBe(false);
   });
 });

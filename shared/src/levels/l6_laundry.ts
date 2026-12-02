@@ -41,4 +41,5 @@ export const L6: LevelDef = {
   intro: ["l6_crow_1", "l6_pip_1", "l6_mochi_1"],
   cards: ["chew_wire", "boost", "ledge_take"],
   music: "calm",
+  ambience: "dryer",
 };

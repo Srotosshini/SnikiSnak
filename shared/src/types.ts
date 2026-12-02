@@ -76,6 +76,8 @@ export interface LevelDef {
   /** Tutorial card ids. */
   cards: string[];
   music: "calm" | "tense";
+  /** The room's background sound (Section 12, "Ambience"). */
+  ambience?: "crickets" | "clock" | "fridge" | "dryer";
   /** Bells Mochi can ring to call the cat over (Level 3). */
   bells?: BellDef[];
   /** The list item starts hidden in furniture here, and Mochi nudges it out (Level 2). */

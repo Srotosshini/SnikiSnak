@@ -27,6 +27,8 @@ export const TUNING = {
   rescue: { range: 1.3, time: 2.5, drain: 0.5, invuln: 2 },
   // The counter bell (Level 3): Mochi rings it, the cat always comes to look. Then it needs a rest.
   bell: { cooldown: 12, reach: 1.3 },
+  // The off-screen bell pointer (Section 12, Accessibility): shows when the cat is this close (tiles) but out of sight.
+  bellPointer: { range: 6 },
   // Level 2's sewing basket: Mochi reaches in from this close and nudges the thimble out (noise.nudge).
   stash: { reach: 1.3 },
   kiwi: { colorTime: 20, flashLast: 3, stillToBlend: 0.3, coverRange: 1.2 },

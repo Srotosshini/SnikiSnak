@@ -478,9 +478,9 @@ export class Rooftop {
         this.track(3.0, (_k, t) => {
           this.crow.root.rotation.x = -0.25 * hold(span(t, 0, 0.45), 0.4);
           this.list.reveal(smooth(span(t, 0.2, 2.6)));
-          if (t > 2.6 && !plipped) { plipped = true; sfx("pap", 0.5); }
+          if (t > 2.6 && !plipped) { plipped = true; sfx("plip", 0.6); }
         });
-        sfx("cardFlip", 1);
+        sfx("unroll", 1);
         break;
       }
       case "crayon": {

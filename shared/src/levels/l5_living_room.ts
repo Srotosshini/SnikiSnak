@@ -40,4 +40,5 @@ export const L5: LevelDef = {
   intro: ["l5_crow_1", "l5_kiwi_1", "l5_crow_2"],
   cards: ["blend", "closet_vent", "give_food", "pet_door"],
   music: "calm",
+  ambience: "clock",
 };

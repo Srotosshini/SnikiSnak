@@ -43,4 +43,5 @@ export const L2: LevelDef = {
   intro: ["l2_crow_1", "l2_mochi_1", "l2_crow_2"],
   cards: ["cone", "basket", "tags", "pick_up", "rescue"],
   music: "calm",
+  ambience: "clock",
 };

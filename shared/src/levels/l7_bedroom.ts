@@ -42,4 +42,5 @@ export const L7: LevelDef = {
   intro: ["l7_crow_1", "l7_kiwi_1", "l7_crow_2", "l7_mochi_1"],
   cards: ["roomba", "ride_roomba", "checks_hides", "hunt"],
   music: "tense",
+  ambience: "crickets",
 };

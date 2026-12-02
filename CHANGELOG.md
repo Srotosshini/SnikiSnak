@@ -1,5 +1,26 @@
 # Changelog
 
+## The missing sounds, and a bell that points to the cat (2026-12-02)
+
+- **Fixed: the Roomba's bump was silent.** The game asked for a sound called "bump" that didn't exist. Now it thuds, so you can hear what makes Sir Crumbs stomp over.
+- **Every room has its own background sound:**
+  - crickets outside in the mudroom and the bedroom;
+  - a ticking clock in the hallway, the study and the living room;
+  - a humming fridge in the bakery shop;
+  - the dryer rumbling and thumping in the laundry room;
+  - wind and crickets on the rooftop during the opening and the ending.
+- **The Roomba's motor whirs** as it drives around. It gets louder as it comes closer, and it's quieter while someone rides it.
+- **Lamps hum** faintly when you stand under one. They go quiet during lights out.
+- **Lights out goes "thunk"** after the wire's zap.
+- **The opening cutscene:** the receipt makes a papery unrolling sound, and a tiny "plip" far below when it lands.
+- **The bell pointer:** when Sir Crumbs is within 6 tiles but you can't see him (he's off-screen or behind furniture), a little ringing bell sits at the edge of the screen. Its arrow points toward him. If he's behind you, it sits at the bottom edge.
+- **Code:**
+  - client/src/audio/Sfx.ts: the new sounds, and `updateLoop` for sounds that keep going;
+  - client/src/ui/BellPointer.ts: the bell pointer;
+  - `catNearButBlocked` in shared/src/rules/detection.ts decides when the cat is close but hidden (with tests);
+  - `TUNING.bellPointer.range` sets the 6 tiles;
+  - each level file says which background sound it uses (`ambience`).
+
 ## Saved stars and unlocked levels (2026-12-02)
 
 - **Your stars are saved in your browser** and survive a page refresh. Only your best run counts: a worse replay never lowers it.

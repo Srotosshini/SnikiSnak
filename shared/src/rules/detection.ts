@@ -43,6 +43,16 @@ export function canSee(g: Grid, viewer: Viewer, fovDeg: number, range: number, t
   return inCone(viewer, fovDeg, range, target) && hasLineOfSight(g, viewer, target, open);
 }
 
+/**
+ * The bell pointer (Section 12, Accessibility): the cat is within range of you
+ * but a wall or furniture blocks your view of him. (Off-screen is checked by
+ * the client, which knows the camera.)
+ */
+export function catNearButBlocked(g: Grid, me: Vec2, cat: Vec2, open: OpenSet = ALL_CLOSED): { near: boolean; blocked: boolean } {
+  const near = Math.hypot(cat.x - me.x, cat.z - me.z) <= TUNING.bellPointer.range;
+  return { near, blocked: near && !hasLineOfSight(g, me, cat, open) };
+}
+
 export interface DetectionInput {
   distance: number;
   range: number;

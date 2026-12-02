@@ -40,4 +40,5 @@ export const L4: LevelDef = {
   intro: ["l4_crow_1", "l4_mochi_1", "l4_crow_2"],
   cards: ["pick_lock", "vent_latch", "cover_clicks"],
   music: "calm",
+  ambience: "clock",
 };

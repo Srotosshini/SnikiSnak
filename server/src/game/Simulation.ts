@@ -931,6 +931,7 @@ export class Simulation {
     this.brain.lightsOut = true;
     const [x, y] = id.split(",").map(Number);
     this.events.sfx("zap", tileCenter({ x, y }));
+    this.events.sfx("thunk");
     const free = players.filter((o) => !o.jarred && o.connected);
     if (free.length) this.eventBark(pick(free).role as Role, "lightsOut");
     this.state.cat.bubble = CAT_MOMENT_BUBBLES.lightsOut;

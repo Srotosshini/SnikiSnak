@@ -166,3 +166,18 @@
   .start-card, .ticket, .lobby-controls, .settings-card, .menu-card, .flow-panel,
   .start-fade, .smuggler-card, .settings-screen.slide-up .settings-card { animation: none !important; }
 }
+
+/* The bell pointer (PLAN.md Section 12, Accessibility). */
+.bell-pointer {
+  position: fixed; left: 0; top: 0; width: 72px; height: 72px; z-index: 6;
+  pointer-events: none; opacity: 0; transition: opacity 0.25s;
+}
+.bell-pointer.on { opacity: 1; }
+.bell-pointer svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.bell-pointer .bp-face { fill: var(--paper); stroke: var(--ink); stroke-width: 3; }
+.bell-pointer .bp-bell { fill: var(--rose); stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; }
+.bell-pointer .bp-clapper { fill: var(--ink); }
+.bell-pointer .bp-arrow { fill: var(--rose); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; transform-origin: 24px 24px; transform: rotate(var(--bp-turn, 0rad)); }
+.bell-pointer.on .bp-ring { transform-origin: 24px 13px; animation: bp-ring 0.9s ease-in-out infinite; }
+@keyframes bp-ring { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-10deg); } 75% { transform: rotate(10deg); } }
+@media (prefers-reduced-motion: reduce) { .bell-pointer.on .bp-ring { animation: none; } }

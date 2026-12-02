@@ -108,6 +108,148 @@ export class Sfx {
     this.purr.gain.disconnect();
     this.purr = null;
   }
+
+  /**
+   * A looping sound (room ambience, the Roomba's motor, a lamp's hum). Call it
+   * every frame: on = false fades it out. With `at` it's positional, like the
+   * other sounds; without, it's everywhere at the same volume.
+   */
+  updateLoop(name: LoopName, on: boolean, at?: Pos, volume = 1): void {
+    let live = this.loops.get(name);
+    if (!on || this.ctx.state !== "running") {
+      if (live) this.endLoop(name, live);
+      return;
+    }
+    if (!live) {
+      const spec = LOOPS[name];
+      let buf = this.loopBufs.get(name);
+      if (!buf) { buf = renderLoop(this.ctx, spec); this.loopBufs.set(name, buf); }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const gain = this.ctx.createGain();
+      gain.gain.value = 0;
+      const pan = this.ctx.createStereoPanner();
+      let head: AudioNode = src;
+      if (spec.filter) {
+        const f = this.ctx.createBiquadFilter();
+        f.type = spec.filter.type;
+        f.frequency.value = spec.filter.freq;
+        head = head.connect(f);
+      }
+      head.connect(gain).connect(pan).connect(this.bus.bus("sfx"));
+      src.start(0, Math.random() * buf.duration);
+      live = { src, gain, pan };
+      this.loops.set(name, live);
+    }
+    let g = volume * LOOPS[name].gain;
+    if (at && this.listener) {
+      const dx = at.x - this.listener.x, d = Math.hypot(dx, at.z - this.listener.z);
+      g *= REF_DISTANCE / (REF_DISTANCE + ROLLOFF * Math.max(0, d - REF_DISTANCE));
+      live.pan.pan.value = Math.max(-1, Math.min(1, dx / 6));
+    }
+    live.gain.gain.setTargetAtTime(g, this.ctx.currentTime, 0.15);
+  }
+
+  /** Fade out every loop (leaving a level or a cutscene). */
+  stopLoops(): void {
+    for (const [name, live] of this.loops) this.endLoop(name, live);
+  }
+
+  private endLoop(name: LoopName, live: LiveLoop): void {
+    this.loops.delete(name);
+    live.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.1);
+    window.setTimeout(() => {
+      try { live.src.stop(); } catch { /* fine */ }
+      live.pan.disconnect();
+    }, 600);
+  }
+
+  private readonly loops = new Map<LoopName, LiveLoop>();
+  private readonly loopBufs = new Map<LoopName, AudioBuffer>();
+}
+
+// ---------------------------------------------------------------------------
+// Loops: each is drawn once into a short buffer that repeats seamlessly. Every
+// steady tone uses a whole number of cycles per buffer, so the seam is silent.
+// ---------------------------------------------------------------------------
+
+export type LoopName = "crickets" | "clock" | "fridge" | "dryer" | "wind" | "roomba" | "lampHum";
+interface LiveLoop { src: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode }
+interface LoopSpec {
+  seconds: number;
+  gain: number;
+  filter?: { type: BiquadFilterType; freq: number };
+  draw: (d: Float32Array, rate: number) => void;
+}
+
+/** Add a short decaying tone burst at time `at` (s). */
+function burst(d: Float32Array, rate: number, at: number, freq: number, dur: number, amp: number): void {
+  const i0 = Math.floor(at * rate), n = Math.floor(dur * rate);
+  for (let i = 0; i < n && i0 + i < d.length; i++) {
+    const t = i / rate;
+    const env = Math.min(1, i / (0.002 * rate)) * Math.exp(-t / (dur / 4));
+    d[i0 + i] += Math.sin(2 * Math.PI * freq * t) * amp * env;
+  }
+}
+
+/** A steady hum: the given whole-number frequencies and amplitudes. */
+function hum(d: Float32Array, rate: number, parts: Array<[number, number]>): void {
+  for (let i = 0; i < d.length; i++) {
+    let v = 0;
+    for (const [f, a] of parts) v += Math.sin(2 * Math.PI * f * i / rate) * a;
+    d[i] += v;
+  }
+}
+
+function hiss(d: Float32Array, amp: number, shape: (k: number) => number = () => 1): void {
+  for (let i = 0; i < d.length; i++) d[i] += (Math.random() * 2 - 1) * amp * shape(i / d.length);
+}
+
+const LOOPS: Record<LoopName, LoopSpec> = {
+  // Two crickets chirping out of step, outside the window.
+  crickets: { seconds: 4, gain: 0.09, draw: (d, r) => {
+    const chirp = (at: number, f: number, amp: number): void => { for (let p = 0; p < 3; p++) burst(d, r, at + p * 0.045, f, 0.03, amp); };
+    for (const at of [0.2, 0.75, 1.3, 2.5, 3.05]) chirp(at, 4600, 0.5);
+    for (const at of [0.5, 1.9, 2.8, 3.5]) chirp(at, 4100, 0.3);
+  } },
+  // A wall clock: tick... tock...
+  clock: { seconds: 2, gain: 0.12, draw: (d, r) => {
+    burst(d, r, 0, 3100, 0.03, 0.6); burst(d, r, 0, 1200, 0.02, 0.3);
+    burst(d, r, 1, 2300, 0.03, 0.5); burst(d, r, 1, 900, 0.02, 0.3);
+  } },
+  // A shop fridge's low electric hum.
+  fridge: { seconds: 1, gain: 0.05, draw: (d, r) => { hum(d, r, [[60, 0.5], [120, 0.35], [180, 0.12]]); hiss(d, 0.05); } },
+  // The dryer: a warm rumble, with the clothes thumping round every 1.2 s.
+  dryer: { seconds: 2.4, gain: 0.14, filter: { type: "lowpass", freq: 420 }, draw: (d, r) => {
+    hum(d, r, [[50, 0.25], [100, 0.1]]); hiss(d, 0.35);
+    burst(d, r, 0.1, 70, 0.25, 0.8); burst(d, r, 1.3, 65, 0.25, 0.6);
+  } },
+  // Night wind over the rooftop, swelling and settling every 8 s.
+  wind: { seconds: 8, gain: 0.12, filter: { type: "lowpass", freq: 520 }, draw: (d) => {
+    hiss(d, 0.8, (k) => 0.45 + 0.4 * Math.sin(2 * Math.PI * k) + 0.15 * Math.sin(6 * Math.PI * k));
+  } },
+  // The Roomba's whirring motor and brushes, wobbling 4 times a second.
+  roomba: { seconds: 1, gain: 0.22, filter: { type: "lowpass", freq: 1400 }, draw: (d, r) => {
+    const parts: Array<[number, number]> = [];
+    for (let h = 1; h <= 8; h++) parts.push([150 * h, 0.3 / h]);
+    hum(d, r, parts); hiss(d, 0.2);
+    for (let i = 0; i < d.length; i++) d[i] *= 0.8 + 0.2 * Math.sin(2 * Math.PI * 4 * i / r);
+  } },
+  // A lamp's faint electric buzz.
+  lampHum: { seconds: 1, gain: 0.035, draw: (d, r) => hum(d, r, [[120, 0.6], [240, 0.3], [360, 0.1]]) },
+};
+
+function renderLoop(ctx: AudioContext, spec: LoopSpec): AudioBuffer {
+  const rate = ctx.sampleRate;
+  const buf = ctx.createBuffer(1, Math.round(spec.seconds * rate), rate);
+  const d = buf.getChannelData(0);
+  spec.draw(d, rate);
+  // Keep it from clipping.
+  let peak = 0;
+  for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+  if (peak > 1) for (let i = 0; i < d.length; i++) d[i] /= peak;
+  return buf;
 }
 
 // ---------------------------------------------------------------------------
@@ -231,5 +373,9 @@ const SOUNDS: Record<string, Maker> = {
   scribble: (s, o, t) => { for (let i = 0; i < 5; i++) noise(s, o, t, { dur: 0.07, gain: 0.08, freq: 2500 + i * 200, q: 2, at: i * 0.07 }); },
   stamp: (s, o, t) => { tone(s, o, t, { from: 110, to: 55, dur: 0.2, gain: 0.35 }); noise(s, o, t, { dur: 0.1, gain: 0.25, type: "lowpass", freq: 900 }); },
   // Level 8 (Phase 7)
+  bump: (s, o, t) => { tone(s, o, t, { from: 120, to: 60, dur: 0.18, gain: 0.35 }); noise(s, o, t, { dur: 0.08, gain: 0.3, type: "lowpass", freq: 700 }); tone(s, o, t, { type: "square", from: 900, to: 500, dur: 0.06, gain: 0.04, at: 0.05 }); },
+  thunk: (s, o, t) => { tone(s, o, t, { from: 90, to: 45, dur: 0.25, gain: 0.3 }); noise(s, o, t, { dur: 0.05, gain: 0.2, type: "lowpass", freq: 500 }); },
+  unroll: (s, o, t) => { for (let i = 0; i < 14; i++) noise(s, o, t, { dur: 0.09, gain: 0.12 * (1 - i / 16), freq: 900 + i * 120, q: 0.8, at: i * 0.11 }); },
+  plip: (s, o, t) => { tone(s, o, t, { from: 1400, to: 700, dur: 0.09, gain: 0.07 }); tone(s, o, t, { from: 1000, to: 600, dur: 0.07, gain: 0.03, at: 0.12 }); },
   breadboxDing: (s, o, t) => { tone(s, o, t, { from: 1568, dur: 1.2, gain: 0.15 }); tone(s, o, t, { from: 3136, dur: 0.8, gain: 0.05 }); },
 };
