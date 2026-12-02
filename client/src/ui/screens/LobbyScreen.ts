@@ -3,10 +3,11 @@
 // Voice: a Test mic button with a level meter, push-to-talk or open mic, and
 // the walkie-talkie filter (Section 10). A speaking player's card bounces.
 
-import { LEVELS, ROLES, type Role } from "@snikisnak/shared";
+import { ROLES, type Role } from "@snikisnak/shared";
 import type { HeistRoom, HeistView, PlayerView } from "../../net/Net";
 import { CHARACTERS } from "../../content/characters";
 import { type Screen, button, el } from "../dom";
+import { fillLevelOptions } from "../../progress";
 import { portraitImg } from "../../render/Portraits";
 import { LOCAL_PEER, type Voice, saveVoiceSettings } from "../../net/Voice";
 
@@ -70,10 +71,7 @@ export class LobbyScreen implements Screen {
     const pick = el("label", "level-pick", this.hostArea);
     el("span", "", pick, "Start at ");
     this.levelSelect = el("select", "", pick);
-    for (const l of LEVELS) {
-      const o = el("option", "", this.levelSelect, `${l.id}. ${l.name}`);
-      o.value = String(l.id);
-    }
+    fillLevelOptions(this.levelSelect, null);
     this.levelSelect.onchange = () => room.send("select", { level: Number(this.levelSelect.value) });
     this.goButton = button("GO!", this.hostArea, () => room.send("start", {}), "paper-button go-stamp");
     this.status = el("p", "lobby-status", controls);

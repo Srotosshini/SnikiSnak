@@ -14,6 +14,7 @@ import { LEVELS, ROLES, type Role } from "@snikisnak/shared";
 import { line } from "../content/script";
 import { CHARACTERS } from "../content/characters";
 import { el } from "./dom";
+import { fillLevelOptions } from "../progress";
 import { portraitImg } from "../render/Portraits";
 import type { GameAudio } from "../audio";
 
@@ -394,7 +395,7 @@ export class Hud {
       if (info.kind === "complete" && info.level >= LEVELS.length) b("Watch the ending", { type: "next" }, "paper-button primary");
       const pick = el("select", "level-select", buttons);
       el("option", "", pick, "Level select...").value = "";
-      for (const l of LEVELS) el("option", "", pick, `${l.id}. ${l.name}`).value = String(l.id);
+      fillLevelOptions(pick, null);
       pick.onchange = () => { if (pick.value) this.onAction({ type: "select", level: Number(pick.value) }); };
     } else {
       el("p", "waiting", buttons, "Waiting for the host...");

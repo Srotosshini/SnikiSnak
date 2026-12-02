@@ -40,6 +40,7 @@ import { CHARACTERS } from "../content/characters";
 import { hasLine, line } from "../content/script";
 import { audio, type GameAudio } from "../audio";
 import { Cards } from "../ui/Cards";
+import { saveWin } from "../progress";
 import { Pings } from "./Pings";
 
 interface Entity {
@@ -255,6 +256,7 @@ export class GameScene {
       room.onMessage("toast", (m: ServerMessages["toast"]) => this.hud.toast(m.text)),
       room.onMessage("bark", (m: ServerMessages["bark"]) => this.showBark(m.who, m.lineId)),
       room.onMessage("complete", (m: ServerMessages["complete"]) => {
+        saveWin(this.room.state.level, m.stars);
         this.leftBehind = m.leftBehind;
         this.home = m.home ?? [];
         this.finishTime = m.time ?? 0;

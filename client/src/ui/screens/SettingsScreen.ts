@@ -3,6 +3,8 @@
 // reset tutorial cards, and the controls list.
 
 import { settings, updateSettings, type Settings } from "../../settings";
+import { LEVELS } from "@snikisnak/shared";
+import { progress, unlockAllLevels } from "../../progress";
 import { resetCards } from "../../content/cards";
 import { type Voice, loadVoiceSettings, saveVoiceSettings } from "../../net/Voice";
 import { button, el } from "../dom";
@@ -81,6 +83,8 @@ export class SettingsScreen {
 
     const buttons = el("div", "tabs", card);
     button("Reset tutorial cards", buttons, () => resetCards(), "paper-button small");
+    const unlock = button("Unlock all levels", buttons, () => { unlockAllLevels(); unlock.textContent = "All levels open"; unlock.disabled = true; }, "paper-button small");
+    if (progress().unlocked >= LEVELS.length) { unlock.textContent = "All levels open"; unlock.disabled = true; }
 
     el("h3", "", card, "Controls");
     const table = el("table", "controls", card);

@@ -1,5 +1,15 @@
 # Changelog
 
+## Saved stars and unlocked levels (2026-12-02)
+
+- **Your stars are saved in your browser** and survive a page refresh. Only your best run counts: a worse replay never lowers it.
+- **Winning a level unlocks the next one.** At first only Level 1 is open.
+- **The level pickers show your progress:** the host's "Start at" list in the lobby and the "Level select..." list on the results card show the stars on finished levels. Locked levels are greyed out and can't be picked.
+- **Settings has an "Unlock all levels" button,** for play-testing or the presentation on a fresh laptop. Your stars stay.
+- **Code:**
+  - shared/src/progress.ts: the rules (best stars, what unlocks, cleaning up old saves), with tests in shared/test/progress.test.ts;
+  - client/src/progress.ts: saves and loads them, and fills the level lists.
+
 ## Sleeping-cat start screen, step 5: sound and polish (2026-12-02)
 
 - **Sound, all made in code:**
