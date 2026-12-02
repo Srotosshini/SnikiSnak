@@ -17,10 +17,10 @@ export interface CharacterSheet {
 export const CHARACTERS: Record<Role, CharacterSheet> = {
   kiwi: {
     role: "kiwi", name: "Kiwi", tagline: "chameleon. Professional Worrier",
-    strengths: ["Blend: eat food to change colour", "Cover (hold Q): a teammate goes quiet"],
-    weakness: "Colour fades after 20 s",
+    strengths: ["Stand still: you turn invisible", "Hold Q: hide friends in your circle"],
+    weakness: "Sticks out on the wrong colour rug",
     color: css(PALETTE.leaf),
-    abilities: [{ key: "Q", name: "Cover" }, { key: "E", name: "Eat food" }],
+    abilities: [{ key: "Still", name: "Turn invisible" }, { key: "Q", name: "Hide friends" }],
   },
   mochi: {
     role: "mochi", name: "Mochi", tagline: "hamster. Will Eat That",

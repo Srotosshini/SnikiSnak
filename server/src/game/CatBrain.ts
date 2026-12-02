@@ -19,8 +19,6 @@ export interface CatTarget {
   ignored: boolean;
   invulnerable: boolean;
   carry: Carry;
-  // Kiwi sneaking across a rug of her own colour: much harder to notice
-  blendMoving?: boolean;
 }
 
 export interface CatEvents {
@@ -248,7 +246,6 @@ export class CatBrain {
         still: !p.moving,
         light: lightAt(this.lights, p.x, p.z, this.lightsOut),
         carry: p.carry,
-        blendMoving: p.blendMoving,
       }) : 0;
       meter = updateMeter(meter, visible, rate, dt);
 

@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  ALL_CLOSED, FOOD_COLOR, TUNING, colorFlashing, getLevel, interactTarget, isBlended, kiwiColor, onMatchingSurface,
+  ALL_CLOSED, FOOD_COLOR, TUNING, colorFlashing, getLevel, interactTarget, isBlended, kiwiColor, groundFor,
   parseMap, pouchList, tileCenter,
 } from "../src/index.js";
 
@@ -18,19 +18,39 @@ describe("Kiwi's colour", () => {
 
   it("matches the Level 5 rugs only when she's the rug's colour", () => {
     const blueRug = tileCenter({ x: 13, y: 6 });
-    expect(onMatchingSurface(g5, blueRug, "blue")).toBe(true);
-    expect(onMatchingSurface(g5, blueRug, "red")).toBe(false);
-    expect(onMatchingSurface(g5, blueRug, "")).toBe(false);
+    expect(groundFor(g5, blueRug, "blue")).toBe("match");
+    expect(groundFor(g5, blueRug, "red")).toBe("clash");
+    expect(groundFor(g5, blueRug, "")).toBe("clash");
     // the button's tile is part of the blue rug
-    expect(onMatchingSurface(g5, tileCenter({ x: 14, y: 7 }), "blue")).toBe(true);
-    expect(onMatchingSurface(g5, tileCenter({ x: 6, y: 6 }), "red")).toBe(true);
-    expect(onMatchingSurface(g5, tileCenter({ x: 10, y: 6 }), "blue")).toBe(false); // plain floor
+    expect(groundFor(g5, tileCenter({ x: 14, y: 7 }), "blue")).toBe("match");
+    expect(groundFor(g5, tileCenter({ x: 6, y: 6 }), "red")).toBe("match");
+    expect(groundFor(g5, tileCenter({ x: 10, y: 6 }), "blue")).toBe("plain"); // plain floor
   });
 
-  it("blends after standing still for a moment on a match, never off one", () => {
-    expect(isBlended(true, TUNING.kiwi.stillToBlend)).toBe(true);
-    expect(isBlended(true, TUNING.kiwi.stillToBlend / 2)).toBe(false);
-    expect(isBlended(false, 10)).toBe(false);
+  const k = TUNING.kiwi;
+  const still = (stillFor: number, chased = false) => ({ stillFor, sneaking: false, chased });
+
+  it("blends after standing still for a moment, a bit longer on plain floor", () => {
+    expect(isBlended("match", still(k.stillToBlend))).toBe(true);
+    expect(isBlended("match", still(k.stillToBlend / 2))).toBe(false);
+    expect(isBlended("plain", still(k.stillToBlend))).toBe(false);
+    expect(isBlended("plain", still(k.stillOnFloor))).toBe(true);
+  });
+
+  it("never blends on a rug of the wrong colour", () => {
+    expect(isBlended("clash", still(10))).toBe(false);
+    expect(isBlended("clash", { stillFor: 10, sneaking: true, chased: false })).toBe(false);
+  });
+
+  it("can sneak around unseen on a matching rug, not on plain floor", () => {
+    expect(isBlended("match", { stillFor: 0, sneaking: true, chased: false })).toBe(true);
+    expect(isBlended("plain", { stillFor: 0, sneaking: true, chased: false })).toBe(false);
+  });
+
+  it("only a matching rug helps once he's chasing her", () => {
+    expect(isBlended("plain", still(10, true))).toBe(false);
+    expect(isBlended("match", still(10, true))).toBe(true);
+    expect(isBlended("match", { stillFor: 0, sneaking: true, chased: true })).toBe(false);
   });
 
   it("flashes only in the last few seconds", () => {

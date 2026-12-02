@@ -9,7 +9,7 @@ export type Carry = "none" | "heavy" | "croissant";
 export interface MoveState {
   sneaking: boolean;
   carry: Carry;
-  // Kiwi holding Q moves at sneak speed
+  // Kiwi holding Q is a bit slower, but fast enough to keep up with Pip and his loot
   covering?: boolean;
 }
 
@@ -18,8 +18,8 @@ export function moveSpeed(s: MoveState): number {
   const p = TUNING.player;
   if (s.carry === "croissant") return s.sneaking ? p.croissantSneak : p.croissantWalk;
   if (s.carry === "heavy") return s.sneaking ? p.heavySneak : p.heavyWalk;
-  if (s.sneaking || s.covering) return p.sneak;
-  return p.walk;
+  if (s.sneaking) return p.sneak;
+  return s.covering ? p.coverWalk : p.walk;
 }
 
 // the fastest a player with this load could legally move (walking, not sneaking)

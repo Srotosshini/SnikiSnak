@@ -12,7 +12,10 @@ describe("movement speeds", () => {
     expect(moveSpeed({ sneaking: true, carry: "heavy" })).toBe(1.4);
     expect(moveSpeed({ sneaking: false, carry: "croissant" })).toBe(1.6);
     expect(moveSpeed({ sneaking: true, carry: "croissant" })).toBe(1.2);
-    expect(moveSpeed({ sneaking: false, carry: "none", covering: true })).toBe(1.8);
+    expect(moveSpeed({ sneaking: false, carry: "none", covering: true })).toBe(TUNING.player.coverWalk);
+    expect(moveSpeed({ sneaking: true, carry: "none", covering: true })).toBe(1.8);
+    // she has to keep up with Pip and the loot
+    expect(TUNING.player.coverWalk).toBeGreaterThan(moveSpeed({ sneaking: false, carry: "heavy" }));
     expect(maxSpeed("none")).toBe(TUNING.player.walk);
   });
 });
@@ -85,10 +88,10 @@ describe("noise", () => {
     expect(squeakNoise(true).radius).toBe(4.0);
   });
 
-  it("cover multiplies radius and loudness by 0.4", () => {
+  it("cover multiplies radius and loudness by 0.25", () => {
     const n = covered({ radius: 6, loudness: 0.35 }, true);
-    expect(n.radius).toBeCloseTo(2.4, 9);
-    expect(n.loudness).toBeCloseTo(0.14, 9);
+    expect(n.radius).toBeCloseTo(1.5, 9);
+    expect(n.loudness).toBeCloseTo(0.0875, 9);
     expect(covered({ radius: 6, loudness: 0.35 }, false)).toEqual({ radius: 6, loudness: 0.35 });
   });
 

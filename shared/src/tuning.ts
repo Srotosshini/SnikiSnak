@@ -2,7 +2,7 @@
 
 export const TUNING = {
   tickHz: 20,
-  player: { radius: 0.25, walk: 3.6, sneak: 1.8, heavyWalk: 2.4, heavySneak: 1.4,
+  player: { radius: 0.25, walk: 3.6, sneak: 1.8, coverWalk: 3, heavyWalk: 2.4, heavySneak: 1.4,
             croissantWalk: 1.6, croissantSneak: 1.2, interactRange: 1.0 },
   noise: {
     stepEvery: 0.38, sneakStepEvery: 0.5,
@@ -11,11 +11,11 @@ export const TUNING = {
     squeak: [7.0, 0.8], squeakSneak: [4.0, 0.5],
     lockClick: [5.0, 0.3], crash: [5.0, 0.8], jarBreak: [3.0, 0.4],
     wobble: [2.0, 0.2], chew: [3.0, 0.2], roomba: [7.0, 0.7], breadboxDing: [6.0, 0.5],
-    coverMult: 0.4, wallMult: 0.5,
+    coverMult: 0.25, wallMult: 0.5,
   },
   detect: { base: 1.6, distFalloff: 0.7, drain: 0.35, question: 0.35, alarm: 1.0,
             sneak: 0.5, still: 0.6, bright: 1.5, dark: 0.6, heavy: 1.3, croissant: 1.6,
-            blendMoving: 0.25, touchRange: 0.9 },
+            touchRange: 0.9 },
   cat: { radius: 0.45, catchRange: 0.6, pounceWindup: 0.35, pounceDist: 1.2,
          pounceHit: 0.9, catchCooldown: 4, admire: 2.5, stir: 2, investigateLook: 3,
          searchLook: 4, loseSight: 1.5, giveUpSit: 1.5, waypointPause: 1.5,
@@ -29,7 +29,9 @@ export const TUNING = {
   bellPointer: { range: 6 },
   // Level 2's sewing basket
   stash: { reach: 1.3 },
-  kiwi: { colorTime: 20, flashLast: 3, stillToBlend: 0.3, coverRange: 1.2 },
+  // still for a moment and she's invisible: quick on a rug of her colour, a bit slower on plain floor.
+  // she only comments on it when the cat is close, and not every time
+  kiwi: { colorTime: 20, flashLast: 3, stillToBlend: 0.3, stillOnFloor: 0.8, coverRange: 2.5, barkRange: 8, barkEvery: 15 },
   // ventReach: stand on the grate to crawl in
   mochi: { ventTime: 1.2, ventReach: 0.6, latchTime: 1, chewTime: 2, pouchMax: 3 },
   pip: { pickTime: 4, clickEvery: 0.8, pickHold: 2, pickDrain: 0.1, boostTime: 2,

@@ -5,6 +5,7 @@
 - cute Sir Crumbs in all the levels too. he walks on real legs, curls up to sleep and his eyes change with his mood
 - Pip got a glow-up everywhere
 - so did Kiwi (curly tail!) and Mochi
+- Kiwi is actually useful now: stand still anywhere and she's invisible, hold Q to hide everyone in her green circle. you go see-through when he can't see you
 - the Queen wears her royal outfit in the cutscenes too
 - they climb on the drainpipe now, not inside it
 - fixed voice chat: it asks for the mic when you join, and goes through the server if two laptops can't connect directly

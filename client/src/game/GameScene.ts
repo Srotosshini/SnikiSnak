@@ -4,8 +4,8 @@
 import * as THREE from "three";
 import {
   type Carry, type FoodKind, type Grid, type InteractExtra, type InteractFood, type InteractFriend, type LevelDef, type OpenSet,
-  type Role, type ServerMessages, FOOD_COLOR, ROLES, TUNING, catNearButBlocked, colorFlashing, exitZone, findPath, getLevel, inZone, interactTarget,
-  isWalkableForCat, moveSpeed, levelGrid, onMatchingSurface, parseMap, pouchList, tileCenter, hopDownSpot, ledgeBeside,
+  type Role, type ServerMessages, FOOD_COLOR, ROLES, TUNING, catNearButBlocked, colorFlashing, exitZone, findPath, getLevel, groundFor, hiddenInHideSpot, inZone, interactTarget,
+  isWalkableForCat, moveSpeed, levelGrid, parseMap, pouchList, tileCenter, hopDownSpot, ledgeBeside,
 } from "@snikisnak/shared";
 import type { HeistRoom, HeistView, PlayerView } from "../net/Net";
 import { INTERP_DELAY_MS, Interp } from "../net/Interp";
@@ -550,6 +550,8 @@ export class GameScene {
       if (!pose || !p) continue;
       if (e.character.role === "kiwi") e.character.setFoodColor(foodHex(p.color), colorFlashing(p.colorLeft), dt);
       if (e.character.role === "mochi") e.character.setCheeks(pouchList(p.pouch).length, dt);
+      if (e.character.role === "kiwi") e.character.setCircle(p.mode === "covering", TUNING.kiwi.coverRange, dt);
+      e.character.setGhost(p.hidden && p.mode !== "ledge", dt);
       e.character.setPose(pose.x, pose.z, pose.facing);
       e.character.root.position.y = p.mode === "ledge" ? LEDGE_TOP : p.mode === "roomba" ? 0.17 : 0;
       e.character.update(dt, {
@@ -701,8 +703,8 @@ export class GameScene {
       if (p.jarred) status.push("jarred");
       if (p.mode === "vent") status.push("in vent");
       if (p.hidden && p.mode !== "vent") status.push("hidden");
-      if (p.mode === "covering") status.push("covering");
-      if (p.mode === "covered") status.push("covered");
+      if (p.mode === "covering") status.push("hiding friends");
+      if (p.mode === "covered" && !p.hidden) status.push("quiet");
       if (p.role === "kiwi" && p.color) status.push(p.color);
       if (p.carrying) status.push("carrying");
       if (this.talking.has(p.id)) status.push("talking");
@@ -776,7 +778,11 @@ export class GameScene {
     const items: Array<{ id: string; kind: string; x: number; z: number; carriedBy: string; onLedge: boolean; visible: boolean }> = [];
     state.items.forEach((i) => items.push(i));
     const target = interactTarget(this.grid, open, items, me.role as Role, pos, this.interactExtra(state, me));
-    if (!target) return me.mode === "covering" ? { text: "Covering..." } : null;
+    if (!target) {
+      if (me.role !== "kiwi" || me.mode === "covering") return null;
+      const near = this.friendsNearKiwi(state, pos);
+      return near ? { text: `Hold Q — Hide ${near}` } : null;
+    }
     if (!target.allowed) {
       const names = target.canBeDoneBy.map((r) => CHARACTERS[r].name).join(" or ");
       return { text: `${names} can do this`, disabled: true };
@@ -808,6 +814,14 @@ export class GameScene {
       case "wire": return { text: `Hold E — Chew the wire: lights out for ${TUNING.lightsOut.time} s` };
       case "roomba": return { text: "E — Ride the Roomba (silent, but you can't steer)" };
     }
+  }
+
+  // "Mochi and Pip", or "" when nobody's close enough to hide
+  private friendsNearKiwi(state: HeistView, pos: { x: number; z: number }): string {
+    return this.allPlayers(state)
+      .filter((p) => p.role !== "kiwi" && !p.jarred && p.connected && (p.mode === "" || p.mode === "covered")
+        && Math.hypot(p.x - pos.x, p.z - pos.z) <= TUNING.kiwi.coverRange)
+      .map((p) => CHARACTERS[p.role as Role]?.name ?? "").join(" and ");
   }
 
   // food spots and the other players, for the interaction rule (Level 5)
@@ -856,18 +870,33 @@ export class GameScene {
     if (me.jarred || me.mode === "vent") return null;
     const c = state.cat;
     if (c.targetId === me.id && (c.state === "CHASE" || c.state === "POUNCE")) return { text: "He's after you! Get under furniture!", kind: "danger" };
-    if (me.mode === "covered") return { text: "Kiwi is covering you: you're quiet", kind: "safe" };
+    if (me.mode === "covered") {
+      return { text: me.hidden ? "Kiwi's hiding you. Don't move!" : "Kiwi's keeping you quiet. Stop and you're invisible", kind: "safe" };
+    }
     if (me.mode === "covering") {
-      let who = "";
-      state.players.forEach((p) => { if (p.mode === "covered") who = CHARACTERS[p.role as Role]?.name ?? ""; });
-      return { text: who ? `Covering ${who}` : "Covering: stand right next to a friend", kind: who ? "safe" : "warn" };
+      const friends = this.allPlayers(state).filter((p) => p.mode === "covered");
+      if (!friends.length) return { text: "Nobody's in your circle. Get closer to a friend", kind: "warn" };
+      if (me.hidden && friends.every((p) => p.hidden)) return { text: "He can't see any of you. Don't move!", kind: "safe" };
+      return { text: `Hiding ${friends.map((p) => CHARACTERS[p.role as Role]?.name ?? "").join(" and ")}. Standing still = invisible`, kind: "safe" };
     }
-    if (me.hidden) {
-      const blended = me.role === "kiwi" && onMatchingSurface(this.grid, me, me.color);
-      return { text: blended ? "Blended into the rug: don't move!" : "Hidden", kind: "safe" };
-    }
+    if (me.role === "kiwi" && me.mode === "" && !hiddenInHideSpot(this.grid, me, true, false)) return this.blendStatus(me);
+    if (me.hidden) return { text: "Hidden", kind: "safe" };
     if (me.seen >= TUNING.detect.question) return { text: "He's noticed you! Freeze or hide", kind: "warn" };
     return null;
+  }
+
+  // how Kiwi's doing at being invisible
+  private blendStatus(me: PlayerView): StatusChip | null {
+    const ground = groundFor(this.grid, me, me.color);
+    const still = this.controller.owned.get(me.id)?.moving === false;
+    if (ground === "clash") return { text: "Wrong colour rug: you stick out here!", kind: "warn" };
+    if (ground === "match") {
+      return me.hidden ? { text: "He can't see you on this rug. Sneak or stand still", kind: "safe" }
+        : { text: "Your colour! Hold Shift and he can't see you", kind: "warn" };
+    }
+    if (me.hidden) return { text: "Invisible! Don't move", kind: "safe" };
+    if (me.seen >= TUNING.detect.question) return { text: "He's noticed you! Stand still to vanish", kind: "warn" };
+    return still ? { text: "Vanishing...", kind: "safe" } : null;
   }
 
   // what the plan's steps check (content/goals.ts)

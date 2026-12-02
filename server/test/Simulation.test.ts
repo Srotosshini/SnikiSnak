@@ -145,13 +145,13 @@ describe("the cat", () => {
     const t = setup(2);
     t.skipGrace();
     // stand where he'll notice, then duck under the hall chair once he's suspicious
-    t.place("kiwi", 10.5, 6.5);
+    t.place("mochi", 10.5, 6.5);
     t.run(20, () => {
-      const k = t.player("kiwi");
-      if (!k.hidden && k.seen >= 0.4) t.walkTo("kiwi", 10.5, 7.5, true);
+      const m = t.player("mochi");
+      if (!m.hidden && m.seen >= 0.4) t.walkTo("mochi", 10.5, 7.5, true);
     });
     assert.ok(t.log.sfx.includes("patpat"), "the cat should paw at the hide spot");
-    assert.ok(!t.player("kiwi").jarred, "hide spots are safe in Levels 1-6");
+    assert.ok(!t.player("mochi").jarred, "hide spots are safe in Levels 1-6");
   });
 
   it("ignores jarred players", () => {
@@ -247,16 +247,16 @@ describe("items", () => {
     const t = setup(2);
     const item = t.state.items.get("item")!;
     item.visible = true; // already out of the sewing basket
-    t.place("kiwi", 16.5, 2.5);
-    t.sim.interact("kiwi"); // too far: nothing
+    t.place("pip", 16.5, 2.5);
+    t.sim.interact("pip"); // too far: nothing
     assert.strictEqual(item.carriedBy, "");
-    t.place("kiwi", item.x, item.z);
-    t.sim.interact("kiwi");
-    t.walkTo("kiwi", 16.5, 2.5);
+    t.place("pip", item.x, item.z);
+    t.sim.interact("pip");
+    t.walkTo("pip", 16.5, 2.5);
     t.run(30);
-    assert.ok(t.player("kiwi").jarred);
+    assert.ok(t.player("pip").jarred);
     assert.strictEqual(item.carriedBy, "");
-    assert.ok(Math.hypot(item.x - t.player("kiwi").x, item.z - t.player("kiwi").z) < 0.6);
+    assert.ok(Math.hypot(item.x - t.player("pip").x, item.z - t.player("pip").z) < 0.6);
     assert.ok(t.log.noises.includes("crash:5"));
   });
 });
@@ -348,7 +348,7 @@ describe("Phase 3 abilities", () => {
     assert.ok(Math.abs(door.pick - (held - 0.1)) < 0.02, `drained to ${door.pick}`);
   });
 
-  it("Kiwi's cover muffles lock clicks to 0.4×", () => {
+  it("Kiwi's cover muffles lock clicks to a quarter", () => {
     const t = setup(4);
     t.place("pip", 11.5, 6.5);
     t.place("kiwi", 11.5, 7.3);
@@ -359,7 +359,7 @@ describe("Phase 3 abilities", () => {
     assert.strictEqual(t.player("kiwi").mode, "covering");
     assert.strictEqual(t.player("pip").mode, "covered");
     const click = t.log.noises.find((n) => n.startsWith("lockClick"))!;
-    assert.ok(Math.abs(Number(click.split(":")[1]) - 2) < 1e-9, click);
+    assert.ok(Math.abs(Number(click.split(":")[1]) - 1.25) < 1e-9, click);
   });
 
   it("Level 4: Mochi vents into the study in 1.2 s, invisible, then opens the latch in 1 s", () => {
@@ -417,7 +417,7 @@ describe("Phase 3 abilities", () => {
     assert.ok(steps.length > 0 && steps.every((n) => n === "step:4"), steps.join(","));
   });
 
-  it("Kiwi covering Pip shrinks his heavy footsteps from 4 to 1.6", () => {
+  it("Kiwi covering Pip shrinks his heavy footsteps from 4 to 1", () => {
     const t = setup(3);
     const honey = t.state.items.get("item")!;
     t.place("pip", honey.x - 0.6, honey.z);
@@ -425,7 +425,7 @@ describe("Phase 3 abilities", () => {
     t.place("kiwi", honey.x - 0.6, honey.z + 0.8);
     t.sim.setHold("kiwi", "Q", true);
     t.log.noises.length = 0;
-    // walk Pip a little at heavy speed, Kiwi stays within 1.2 tiles
+    // walk Pip a little at heavy speed, Kiwi stays close
     const p = t.player("pip");
     for (let i = 0; i < 20; i++) {
       t.sim.receivePos("pip", { x: p.x, z: p.z + (i % 2 ? 0.1 : -0.1), facing: 0, moving: true, sneaking: false, seq: i });
@@ -433,20 +433,73 @@ describe("Phase 3 abilities", () => {
     }
     const steps = t.log.noises.filter((n) => n.startsWith("step"));
     assert.ok(steps.length > 0, "should step");
-    assert.ok(steps.every((n) => Math.abs(Number(n.split(":")[1]) - 1.6) < 1e-9), steps.join(","));
+    assert.ok(steps.every((n) => Math.abs(Number(n.split(":")[1]) - 1) < 1e-9), steps.join(","));
   });
 
-  it("covered and both standing still: hidden", () => {
+  it("Kiwi hides both friends in her circle, and only the ones standing still", () => {
     const t = setup(2);
     t.place("kiwi", 5.5, 8.5);
-    t.place("mochi", 5.5, 9.3);
+    t.place("mochi", 5.5, 10.2);
+    t.place("pip", 7.4, 8.5);
     t.sim.setHold("kiwi", "Q", true);
     t.run(0.2);
+    assert.ok(t.player("mochi").hidden && t.player("pip").hidden);
+    // Kiwi can walk about, they stay hidden
+    t.sim.receivePos("kiwi", { x: 5.6, z: 8.5, facing: 0, moving: true, sneaking: false, seq: 1 });
+    t.run(DT);
     assert.ok(t.player("mochi").hidden);
-    assert.ok(!t.player("kiwi").hidden);
+    // Mochi moves: quiet, but not hidden
+    t.sim.receivePos("mochi", { x: 5.6, z: 10.2, facing: 0, moving: true, sneaking: false, seq: 1 });
+    t.run(DT);
+    assert.strictEqual(t.player("mochi").mode, "covered");
+    assert.ok(!t.player("mochi").hidden && t.player("pip").hidden);
     t.sim.setHold("kiwi", "Q", false);
     t.run(0.1);
-    assert.ok(!t.player("mochi").hidden);
+    assert.ok(!t.player("pip").hidden);
+  });
+
+  it("Kiwi turns invisible on plain floor when she stands still, until she moves", () => {
+    const t = setup(1);
+    t.place("kiwi", 4.5, 8.5);
+    t.sim.receivePos("kiwi", { x: 4.55, z: 8.5, facing: 0, moving: true, sneaking: false, seq: 0 });
+    t.run(TUNING.kiwi.stillOnFloor / 2);
+    assert.ok(!t.player("kiwi").hidden, "not yet");
+    t.run(TUNING.kiwi.stillOnFloor);
+    assert.ok(t.player("kiwi").hidden);
+    t.sim.receivePos("kiwi", { x: 4.6, z: 8.5, facing: 0, moving: true, sneaking: true, seq: 1 });
+    t.run(DT);
+    assert.ok(!t.player("kiwi").hidden);
+  });
+
+  it("he walks right past a frozen Kiwi and the friend she's hiding", () => {
+    const t = setup(2);
+    t.skipGrace();
+    t.place("kiwi", 10.5, 6.5); // where he usually notices people
+    t.place("pip", 11.5, 6.5);
+    t.sim.setHold("kiwi", "Q", true);
+    let near = Infinity;
+    t.run(40, () => {
+      near = Math.min(near, Math.hypot(t.state.cat.x - 10.5, t.state.cat.z - 6.5));
+      assert.ok(t.player("kiwi").seen === 0 && t.player("pip").seen === 0);
+    });
+    assert.ok(near < 2, `he came close (${near.toFixed(1)})`);
+    assert.ok(!t.player("kiwi").jarred && !t.player("pip").jarred);
+  });
+
+  it("freezing on plain floor is too late once he's chasing Kiwi", () => {
+    const t = setup(2);
+    t.skipGrace();
+    t.place("kiwi", 10.5, 6.5);
+    let seq = 0, chased = false;
+    t.run(60, () => {
+      if (chased) return;
+      chased = t.state.cat.state === "CHASE";
+      // pace on the spot until he goes for her, then freeze
+      const r = t.sim.receivePos("kiwi", { x: 10.5 + (seq % 2 ? 0.1 : 0), z: 6.5, facing: 0, moving: true, sneaking: false, seq: seq++ });
+      assert.ok(r.ok || t.player("kiwi").jarred);
+    });
+    assert.ok(chased, "he should chase her");
+    assert.ok(t.player("kiwi").jarred);
   });
 
   it("wrong-role barks are rate limited: one per character every 4 s", () => {

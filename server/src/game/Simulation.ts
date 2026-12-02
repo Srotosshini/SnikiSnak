@@ -6,7 +6,7 @@ import {
   WRONG_ROLE_BARKS, charAt, circleOverlapsSolid, pick,
   covered, exitZone, footstepNoise, hiddenInHideSpot, inHideSpot, inZone, interactTarget,
   isMoveAllowed, isWalkableForPlayer, parseMap, playerSolid, raycast, squeakNoise, tileCenter,
-  isWalkableForCat, levelGrid, worldToTile, FOOD_COLOR, colorFlashing, isBlended, onMatchingSurface, pouchList,
+  isWalkableForCat, levelGrid, worldToTile, FOOD_COLOR, colorFlashing, groundFor, isBlended, pouchList,
   CAT_MOMENT_BUBBLES, hopDownSpot, ledgeBeside,
 } from "@snikisnak/shared";
 import { type HeistState, type PlayerState, CatState, DoorState, FoodState, ItemState } from "../rooms/schema/HeistState.js";
@@ -66,6 +66,7 @@ interface PlayerRuntime {
   // sim time of the last tick the player counted as moving (for Kiwi's blend)
   movingAt: number;
   wasBlended: boolean;
+  blendBarkAt: number;
   // Kiwi already said her colour is fading (once per colour)
   faded: boolean;
   // the ledge this player was boosted onto (Level 6)
@@ -162,7 +163,7 @@ export class Simulation {
       tileX: t.x, tileY: t.y, steps: new StepTimer(), lastCorrectionAt: -Infinity,
       holdE: false, holdF: false, holdQ: false, action: null, vent: null,
       wobbleReadyAt: 0, invulnerableUntil: 0, wasInHide: false, toldNeedFriend: false, coveredBy: "",
-      wasHidden: false, idleSince: this.time, movingAt: -Infinity, wasBlended: false, faded: false, ledge: null,
+      wasHidden: false, idleSince: this.time, movingAt: -Infinity, wasBlended: false, blendBarkAt: -Infinity, faded: false, ledge: null,
     });
   }
 
@@ -384,7 +385,7 @@ export class Simulation {
       if (!rt) continue;
       if (this.isMoving(rt)) rt.movingAt = this.time;
       const blended = this.isBlended(p, rt);
-      if (blended && !rt.wasBlended) this.abilityBark("kiwi", "blended");
+      if (blended && !rt.wasBlended) this.blendBark(p, rt);
       rt.wasBlended = blended;
       p.hidden = this.isHidden(p, rt);
       const inHide = !p.jarred && inHideSpot(this.grid, p);
@@ -414,13 +415,11 @@ export class Simulation {
       const rt = this.runtimes.get(p.id);
       return {
         id: p.id, x: p.x, z: p.z, hidden: p.hidden,
-        sneaking: p.sneaking || p.mode === "covering",
+        sneaking: p.sneaking,
         moving: this.isMoving(rt),
         ignored: p.jarred || !p.connected || p.mode === "vent" || p.mode === "ledge",
         invulnerable: this.time < (rt?.invulnerableUntil ?? 0),
         carry: this.carryOf(p),
-        blendMoving: p.role === "kiwi" && this.isMoving(rt) && (p.sneaking || p.mode === "covering")
-          && onMatchingSurface(this.grid, p, p.color),
       };
     });
     this.brain.open = this.open;
@@ -454,17 +453,27 @@ export class Simulation {
     if (this.isBlended(p, rt)) return true;
     const moving = this.isMoving(rt);
     if (hiddenInHideSpot(this.grid, p, p.sneaking, moving)) return true;
-    if (rt.coveredBy) {
-      const kiwiRt = this.runtimes.get(rt.coveredBy);
-      if (!moving && !this.isMoving(kiwiRt)) return true;
-    }
-    return false;
+    // Kiwi's hiding them: standing still is enough, unless he's already after them
+    return rt.coveredBy !== "" && !moving && !this.isChased(p);
   }
 
-  // Kiwi standing still for a moment on a rug of her own colour
+  private isChased(p: PlayerState): boolean {
+    const s = this.brain.state;
+    return this.brain.targetId === p.id && (s === "CHASE" || s === "POUNCE");
+  }
+
   private isBlended(p: PlayerState, rt: PlayerRuntime): boolean {
-    return p.role === "kiwi" && !p.jarred && p.connected && p.mode !== "vent"
-      && isBlended(onMatchingSurface(this.grid, p, p.color), this.time - rt.movingAt);
+    return p.role === "kiwi" && !p.jarred && p.connected && p.mode !== "vent" && p.mode !== "roomba"
+      && isBlended(groundFor(this.grid, p, p.color), { stillFor: this.time - rt.movingAt, sneaking: p.sneaking, chased: this.isChased(p) });
+  }
+
+  private blendBark(p: PlayerState, rt: PlayerRuntime): void {
+    if (this.time - rt.blendBarkAt < TUNING.kiwi.barkEvery) return;
+    const rug = groundFor(this.grid, p, p.color) === "match";
+    const near = this.brain.state !== "SLEEP" && Math.hypot(this.brain.x - p.x, this.brain.z - p.z) <= TUNING.kiwi.barkRange;
+    if (!rug && !near) return;
+    rt.blendBarkAt = this.time;
+    this.abilityBark("kiwi", rug ? "blended" : "vanished");
   }
 
   // food (Level 5): Kiwi eats it, Mochi pouches it and hands it over
@@ -562,7 +571,7 @@ export class Simulation {
   // footsteps from distance moved, squeaks from entering ~ tiles
   private makeMovementNoise(p: PlayerState, rt: PlayerRuntime, dt: number): void {
     const isCovered = rt.coveredBy !== "";
-    // Kiwi moves at sneak speed while covering, so her steps are sneaking steps
+    // Kiwi tiptoes while she's hiding the others
     const sneaking = p.sneaking || p.mode === "covering";
     if (rt.steps.update(dt, this.isMoving(rt), sneaking)) {
       const n = covered(footstepNoise(sneaking, this.carryOf(p)), isCovered);
@@ -668,17 +677,12 @@ export class Simulation {
       const rt = this.runtimes.get(kiwi.id);
       if (!rt?.holdQ || kiwi.role !== "kiwi" || !free(kiwi)) continue;
       kiwi.mode = "covering";
-      // the nearest teammate within 1.2 tiles, one at a time
-      let best: PlayerState | null = null, bestD: number = TUNING.kiwi.coverRange;
+      // everyone inside her circle
       for (const p of players) {
-        if (p.id === kiwi.id || !free(p)) continue;
-        const d = Math.hypot(p.x - kiwi.x, p.z - kiwi.z);
-        if (d <= bestD) { bestD = d; best = p; }
-      }
-      if (best) {
-        best.mode = "covered";
-        const brt = this.runtimes.get(best.id);
-        if (brt) brt.coveredBy = kiwi.id;
+        if (p.id === kiwi.id || !free(p) || p.mode === "roomba" || Math.hypot(p.x - kiwi.x, p.z - kiwi.z) > TUNING.kiwi.coverRange) continue;
+        p.mode = "covered";
+        const prt = this.runtimes.get(p.id);
+        if (prt) prt.coveredBy = kiwi.id;
       }
     }
   }

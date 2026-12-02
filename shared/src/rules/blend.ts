@@ -12,15 +12,20 @@ export function kiwiColor(color: string): SurfaceColor {
   return color === "red" || color === "yellow" || color === "blue" ? color : "green";
 }
 
-// is Kiwi standing on a rug of her own colour?
-export function onMatchingSurface(g: Grid, p: Vec2, color: string): boolean {
+// what's under Kiwi: a rug of her own colour, a rug of the wrong colour, or just floor
+export type Ground = "match" | "clash" | "plain";
+export function groundFor(g: Grid, p: Vec2, color: string): Ground {
   const t = worldToTile(p.x, p.z);
-  return surfaceColorAt(g, t.x, t.y) === kiwiColor(color);
+  const rug = surfaceColorAt(g, t.x, t.y);
+  return rug === null ? "plain" : rug === kiwiColor(color) ? "match" : "clash";
 }
 
-// standing still for a moment on a matching surface makes Kiwi invisible
-export function isBlended(onMatch: boolean, stillFor: number): boolean {
-  return onMatch && stillFor >= TUNING.kiwi.stillToBlend;
+// Kiwi goes invisible when she stands still. on a rug of her colour she can sneak around too, on one of the
+// wrong colour she sticks out. once he's chasing her, only a matching rug helps
+export function isBlended(ground: Ground, o: { stillFor: number; sneaking: boolean; chased: boolean }): boolean {
+  if (ground === "clash") return false;
+  if (ground === "plain") return !o.chased && o.stillFor >= TUNING.kiwi.stillOnFloor;
+  return o.stillFor >= TUNING.kiwi.stillToBlend || (o.sneaking && !o.chased);
 }
 
 // her colour flashes for its last few seconds, then fades back to green

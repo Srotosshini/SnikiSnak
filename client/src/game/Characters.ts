@@ -38,6 +38,9 @@ function buildModel(role: Role): Model {
   return { body, eyes, tail: m.body.getObjectByName("tail"), cheeks: m.cheeks };
 }
 
+// how see-through you get when he can't see you
+const GHOST_OPACITY = 0.38;
+
 const SHADOW_SIZE: Record<Role, number> = { kiwi: 0.55, mochi: 0.45, pip: 0.55 };
 export const ROLE_COLOR: Record<Role, number> = { kiwi: PALETTE.leaf, mochi: PALETTE.mochi, pip: PALETTE.pip };
 
@@ -82,9 +85,25 @@ export class Character {
   private foodAmount = 0;
   private foodHex = 0;
   private cheekScale = 1;
+  private ghost = 0;
+  private readonly mats: Array<{ m: THREE.Material; opacity: number; transparent: boolean }> = [];
+  private circle: THREE.Group | null = null;
+  private circleSize = 0;
 
   constructor(readonly role: Role) {
     this.model = buildModel(role);
+    // everyone gets their own copy of the materials, so one can fade without the others
+    const own = new Map<THREE.Material, THREE.Material>();
+    this.model.body.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const from = o.material as THREE.Material;
+      let m = own.get(from);
+      if (!m) {
+        own.set(from, m = from.clone());
+        this.mats.push({ m, opacity: m.opacity, transparent: m.transparent });
+      }
+      o.material = m;
+    });
     // drawn a bit bigger than their collision circle, so they read on a laptop screen
     const holder = new THREE.Group();
     holder.scale.setScalar(CHARACTER_SCALE);
@@ -147,6 +166,45 @@ export class Character {
     this.foodAmount += (want - this.foodAmount) * Math.min(1, dt * 10);
     if (Math.abs(want - this.foodAmount) < 0.01) this.foodAmount = want;
     this.setTint(this.foodHex, this.foodAmount);
+  }
+
+  // see-through = he can't see you
+  setGhost(on: boolean, dt: number): void {
+    const want = on ? 1 : 0;
+    if (this.ghost === want) return;
+    const was = this.ghost > 0;
+    this.ghost += (want - this.ghost) * Math.min(1, dt * 10);
+    if (Math.abs(want - this.ghost) < 0.02) this.ghost = want;
+    const now = this.ghost > 0;
+    for (const { m, opacity, transparent } of this.mats) {
+      m.opacity = opacity * (1 - (1 - GHOST_OPACITY) * this.ghost);
+      if (was === now) continue;
+      m.transparent = transparent || now;
+      m.needsUpdate = true;
+    }
+  }
+
+  // the circle on the floor where Kiwi hides her friends, while she holds Q
+  setCircle(on: boolean, radius: number, dt: number): void {
+    if (!on && this.circleSize === 0) return;
+    if (!this.circle) {
+      this.circle = new THREE.Group();
+      const part = (geo: THREE.BufferGeometry, opacity: number): void => {
+        const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: ROLE_COLOR[this.role], transparent: true, opacity, depthWrite: false }));
+        m.rotation.x = -Math.PI / 2;
+        m.position.y = 0.014;
+        m.renderOrder = 2;
+        this.circle!.add(m);
+      };
+      part(new THREE.CircleGeometry(radius, 56), 0.2);
+      part(new THREE.RingGeometry(radius - 0.06, radius, 72), 0.9);
+      this.root.add(this.circle);
+    }
+    const want = on ? 1 : 0;
+    this.circleSize += (want - this.circleSize) * Math.min(1, dt * 12);
+    if (Math.abs(want - this.circleSize) < 0.02) this.circleSize = want;
+    this.circle.visible = this.circleSize > 0;
+    this.circle.scale.setScalar(Math.max(0.001, this.circleSize));
   }
 
   // Mochi's cheeks puff up a little with each food in her pouch (1 + 0.15 per item)

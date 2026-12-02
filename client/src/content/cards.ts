@@ -5,6 +5,7 @@ export const CARDS: Readonly<Record<string, string>> = {
   move_sneak: "WASD to move, mouse to look around (Esc frees the mouse, click to grab it again). Hold Shift to sneak: slower, much quieter.",
   squeak: "Cracked boards squeak. Step around them.",
   hide: "Crawl under furniture to hide.",
+  kiwi_powers: "Kiwi: stand still and you turn invisible. Hold Q and friends in your circle can do it too.",
   goal_escape: "Get all three of you to the cat flap.",
   plan_tab: "The plan is on the right. Steps marked \"you\" are yours. Hold Tab to see it all, with the keys.",
   stirring: "He's stirring! Freeze, or hide.",
@@ -18,15 +19,15 @@ export const CARDS: Readonly<Record<string, string>> = {
   tags: "Tags show who can use what. Yours are yellow, with the key to press. Pings (1-4) show up for everyone.",
   // Level 3
   heavy_loot: "Only Pip can lift the honey. Heavy loot means loud footsteps.",
-  cover: "Kiwi: hold Q next to Pip to cover him. He gets much quieter.",
+  cover: "Kiwi: stay near Pip and hold Q. His big footsteps go quiet.",
   distract: "Noise somewhere else pulls the cat away.",
   bell: "Mochi: ring the counter bell (E). Sir Crumbs comes to look. Then run!",
   // Level 4
   pick_lock: "Locked! Pip can pick it: hold E. It clicks.",
   vent_latch: "Or Mochi takes the vent and opens the latch from the other side. Silent.",
-  cover_clicks: "Kiwi's cover muffles lock clicks too.",
+  cover_clicks: "Kiwi: your circle (hold Q) keeps the lock clicks quiet too.",
   // Level 5
-  blend: "Kiwi: eat food to change colour. Stand still on the same colour and you're invisible.",
+  blend: "Kiwi: you stick out on a rug of the wrong colour. Eat food to match it, then you can even sneak across unseen.",
   closet_vent: "The blueberries are in the closet. Only Mochi fits through the vent.",
   give_food: "Mochi: press E on Kiwi to hand her food.",
   pet_door: "The pet door is hooked shut. Pip can pick it.",

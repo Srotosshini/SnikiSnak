@@ -25,7 +25,6 @@ describe("detection rate", () => {
     expect(detectionRate({ ...base, light: "dark" })).toBeCloseTo(0.96, 9);
     expect(detectionRate({ ...base, carry: "heavy" })).toBeCloseTo(2.08, 9);
     expect(detectionRate({ ...base, carry: "croissant" })).toBeCloseTo(2.56, 9);
-    expect(detectionRate({ ...base, blendMoving: true })).toBeCloseTo(0.4, 9);
   });
 
   it("multiplies them together", () => {

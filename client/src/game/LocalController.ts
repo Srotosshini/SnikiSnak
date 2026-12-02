@@ -148,7 +148,7 @@ export class LocalController {
     );
     const dir = keys && this.cameraYaw !== null ? cameraRelative(keys, this.cameraYaw) : keys;
     const sneaking = this.held(MOVE_KEYS.sneak);
-    // Kiwi moves at sneak speed while covering (holding Q)
+    // Kiwi is a bit slower while she hides the others (holding Q)
     const covering = me.role === "kiwi" && me.holding.has("Q");
     const wasMoving = me.moving, wasSneaking = me.sneaking;
 

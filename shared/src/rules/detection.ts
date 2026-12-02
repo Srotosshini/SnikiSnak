@@ -52,8 +52,6 @@ export interface DetectionInput {
   still: boolean;
   light: LightLevel;
   carry: Carry;
-  // Kiwi sneaking across a surface matching her colour
-  blendMoving?: boolean;
 }
 
 // how fast the detection meter rises per second while the player is visible
@@ -64,8 +62,7 @@ export function detectionRate(i: DetectionInput): number {
     * (i.sneaking ? d.sneak : 1)
     * (i.still ? d.still : 1)
     * (i.light === "bright" ? d.bright : i.light === "dark" ? d.dark : 1)
-    * (i.carry === "heavy" ? d.heavy : i.carry === "croissant" ? d.croissant : 1)
-    * (i.blendMoving ? d.blendMoving : 1);
+    * (i.carry === "heavy" ? d.heavy : i.carry === "croissant" ? d.croissant : 1);
 }
 
 // one tick of a detection meter

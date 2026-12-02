@@ -35,6 +35,7 @@ export const ABILITY_BARKS = {
   lockStart: { pip: ["ability_pip_lock"] },
   ventEnter: { mochi: ["ability_mochi_vent_1", "ability_mochi_vent_2"] },
   blended: { kiwi: ["ability_kiwi_blend_1", "ability_kiwi_blend_2"] },
+  vanished: { kiwi: ["ability_kiwi_vanish_1", "ability_kiwi_vanish_2", "ability_kiwi_vanish_3"] },
   rideRoomba: { mochi: ["ability_mochi_roomba"] },
   bellRing: { mochi: ["ability_mochi_bell_1", "ability_mochi_bell_2"] },
   eat: { kiwi: ["ability_kiwi_eat_1", "ability_kiwi_eat_2"] },

@@ -33,7 +33,7 @@ export const L1: LevelDef = {
     "16,9": "watering_can",
   },
   intro: ["l1_crow_1", "l1_pip_1", "l1_kiwi_1"],
-  cards: ["move_sneak", "plan_tab", "squeak", "hide", "goal_escape"],
+  cards: ["move_sneak", "plan_tab", "kiwi_powers", "squeak", "hide", "goal_escape"],
   music: "calm",
   ambience: "crickets",
 };

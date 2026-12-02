@@ -8,7 +8,7 @@ A 3-player co-op stealth game in the browser. You're three tiny snack smugglers 
 
 ## Who's who
 
-- **Kiwi** (chameleon): blends into rugs of the same colour and can hide teammates
+- **Kiwi** (chameleon): turns invisible when she stands still, and hides friends in her circle
 - **Mochi** (hamster): fits in vents, opens latches, chews wires to kill the lights
 - **Pip** (raccoon): picks locks, carries heavy stuff, boosts people onto ledges
 
@@ -21,7 +21,7 @@ You need all three. 7 levels, voice chat built in. If the cat gets you, you go i
 | WASD + mouse | move, look around |
 | Shift | sneak |
 | E | use things |
-| Q | cover a teammate (Kiwi) |
+| Q | hide your friends (Kiwi) |
 | F | team stuff: rescue, boost |
 | 1-4 | pings |
 | V | talk |
