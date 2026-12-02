@@ -1,4 +1,4 @@
-// The three smugglers for the lobby cards and the HUD (PLAN.md Section 2).
+// the three smugglers for the lobby cards and the HUD
 
 import type { Role } from "@snikisnak/shared";
 import { PALETTE, css } from "../render/palette";
@@ -10,7 +10,7 @@ export interface CharacterSheet {
   strengths: [string, string];
   weakness: string;
   color: string;
-  /** The two ability cards in the HUD: key and name. */
+  // the two ability cards in the HUD: key and name
   abilities: Array<{ key: string; name: string }>;
 }
 

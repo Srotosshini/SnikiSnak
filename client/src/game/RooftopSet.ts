@@ -1,9 +1,4 @@
-// The rooftop's scenery in the low-poly "cute realism" style, to match the
-// rooms: a weathered plank deck, a brick parapet and chimney with clay pots,
-// a TV aerial, potted plants and a crate, string lights on a real wire, and
-// the Big House behind with clapboard walls, a shingled gable roof, framed
-// glowing windows and two pine trees. Everything is flat-shaded; bricks,
-// planks, boards and shingles are vertex-coloured and merged into one mesh each.
+// rooftop scenery
 
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -35,7 +30,7 @@ function merged(parts: THREE.BufferGeometry[], mat: THREE.Material, shadows = tr
 
 const vc = (): THREE.MeshLambertMaterial => flat(0xffffff, { vertexColors: true });
 
-/** The roof deck: rows of weathered planks over a dark base, size w × d, top at y = 0. */
+// the roof deck: rows of weathered planks over a dark base, size w × d, top at y = 0
 export function deck(w: number, d: number): THREE.Group {
   const g = new THREE.Group();
   const base = new THREE.Mesh(new THREE.BoxGeometry(w, 0.4, d), flat(0x2e1f17));
@@ -56,7 +51,8 @@ export function deck(w: number, d: number): THREE.Group {
   return g;
 }
 
-/** A brick wall from x0 to x1 along X, `rows` bricks high, standing on y = 0 at depth z, with a stone cap. */
+// a brick wall from x0 to x1 along X, `rows` bricks high, standing on y = 0 at depth z, with a stone
+// cap
 export function brickWall(x0: number, x1: number, rows: number, z: number, thick = 0.26): THREE.Group {
   const g = new THREE.Group();
   const bh = 0.1, bw = 0.26;
@@ -80,7 +76,7 @@ export function brickWall(x0: number, x1: number, rows: number, z: number, thick
   return g;
 }
 
-/** A brick chimney (size × height) with a cap, two clay pots and a little TV aerial. */
+// a brick chimney (size × height) with a cap, two clay pots and a little TV aerial
 export function chimney(size: number, height: number): THREE.Group {
   const g = new THREE.Group();
   const core = new THREE.Mesh(new THREE.BoxGeometry(size - 0.02, height, size - 0.02), flat(MORTAR));
@@ -108,7 +104,7 @@ export function chimney(size: number, height: number): THREE.Group {
     pot.castShadow = true;
     g.add(pot);
   }
-  // A crooked TV aerial strapped to the side.
+  // a crooked TV aerial strapped to the side
   const metal = flat(0x9aa0aa);
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.4, 5), metal);
   mast.position.set(size / 2 + 0.05, height + 0.4, size / 4);
@@ -123,7 +119,7 @@ export function chimney(size: number, height: number): THREE.Group {
   return g;
 }
 
-/** String lights: a sagging wire between two poles at x0 and x1, with bulbs. Returns the bulbs for twinkling. */
+// string lights: a sagging wire between two poles at x0 and x1, with bulbs
 export function stringLights(x0: number, x1: number, top: number, sag: number, z: number, parent: THREE.Object3D): THREE.Mesh[] {
   const wood = flat(PALETTE.darkWood);
   for (const x of [x0, x1]) {
@@ -152,7 +148,7 @@ export function stringLights(x0: number, x1: number, top: number, sag: number, z
   return bulbs;
 }
 
-/** A terracotta pot with a low-poly bush, and a wooden crate. */
+// a terracotta pot with a low-poly bush, and a wooden crate
 export function rooftopProps(): THREE.Group {
   const g = new THREE.Group();
   const pot = (x: number, z: number, s: number): void => {
@@ -181,36 +177,32 @@ export function rooftopProps(): THREE.Group {
   return g;
 }
 
-/**
- * The Big House: clapboard front of w × h facing +Z at z = 0 (the group is
- * moved into place), a shingled gable roof, glowing framed windows at the
- * given centres, and pine trees either side.
- */
+// the Big House, front faces +Z
 export function bigHouse(w: number, h: number, depth: number, windows: ReadonlyArray<readonly [number, number]>): THREE.Group {
   const g = new THREE.Group();
   const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), flat(SIDING[0]));
   body.position.set(0, h / 2, -depth / 2);
   g.add(body);
-  // Clapboards across the front.
+  // clapboards across the front
   const boards: THREE.BufferGeometry[] = [];
   const bh = 0.38;
   for (let y = 0; y < h - 1e-6; y += bh) {
     const b = box(w + 0.04, bh + 0.02, 0.05, 0, y + bh / 2, 0.03, pick(SIDING));
-    // Each board leans out at the bottom.
+    // each board leans out at the bottom
     const pos = b.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) if (pos.getY(i) < y + bh / 2) pos.setZ(i, pos.getZ(i) + 0.04);
     b.computeVertexNormals();
     boards.push(b);
   }
   g.add(merged(boards, vc(), false));
-  // Corner trim.
+  // corner trim
   const trim = flat(0xe9dcc4);
   for (const sx of [-1, 1]) {
     const t = new THREE.Mesh(new THREE.BoxGeometry(0.22, h, 0.22), trim);
     t.position.set(sx * (w / 2), h / 2, 0.02);
     g.add(t);
   }
-  // Gable roof: two slopes of shingle rows, ridge along X.
+  // gable roof: two slopes of shingle rows, ridge along X
   const rise = h * 0.42, half = depth / 2 + 0.5;
   const slope = Math.hypot(half, rise), angle = Math.atan2(rise, half);
   for (const side of [-1, 1]) {
@@ -218,13 +210,13 @@ export function bigHouse(w: number, h: number, depth: number, windows: ReadonlyA
     const rows: THREE.BufferGeometry[] = [];
     for (let s = 0; s < slope; s += 0.32) rows.push(box(w + 0.8, 0.07, 0.36, 0, 0.035 + (s / 0.32 % 2) * 0.012, s + 0.16, pick(SHINGLE)));
     roof.add(merged(rows, vc()));
-    // Rows run along local +Z from the ridge; tilting by `angle` points them down the slope.
+    // rows run along local +Z from the ridge, tilting by `angle` points them down the slope
     roof.position.set(0, h + rise, -depth / 2);
     roof.rotation.order = "YXZ";
     roof.rotation.set(angle, side > 0 ? 0 : Math.PI, 0);
     g.add(roof);
   }
-  // Gable ends (triangles) to close the attic.
+  // gable ends (triangles) to close the attic
   const tri = new THREE.Shape([new THREE.Vector2(-half, 0), new THREE.Vector2(half, 0), new THREE.Vector2(0, rise)]);
   for (const sx of [-1, 1]) {
     const end = new THREE.Mesh(new THREE.ShapeGeometry(tri), flat(SIDING[1], { side: THREE.DoubleSide }));
@@ -232,7 +224,7 @@ export function bigHouse(w: number, h: number, depth: number, windows: ReadonlyA
     end.position.set(sx * (w / 2), h, -depth / 2);
     g.add(end);
   }
-  // Windows: a warm glow (each its own, so they can go dark), a wooden frame with a cross, and a sill.
+  // Windows: a warm glow, a wooden frame with a cross, and a sill
   const frame = flat(0x4a3324);
   const panes: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
   g.userData.panes = panes;
@@ -252,7 +244,7 @@ export function bigHouse(w: number, h: number, depth: number, windows: ReadonlyA
     sill.position.set(x, y - wh / 2 - 0.08, 0.2);
     g.add(sill);
   }
-  // Two pines.
+  // two pines
   for (const [x, s] of [[-w / 2 - 2.2, 1.2], [w / 2 + 1.8, 1]] as const) {
     const tree = new THREE.Group();
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * s, 0.24 * s, 1.6 * s, 6), flat(0x4a3324));
@@ -270,11 +262,9 @@ export function bigHouse(w: number, h: number, depth: number, windows: ReadonlyA
   return g;
 }
 
-// ---------------------------------------------------------------------------
-// Pieces for the opening cutscene
-// ---------------------------------------------------------------------------
+// pieces for the opening cutscene
 
-/** The building under the roof: brick-coloured walls down to the yard, with dark windows. */
+// the building under the roof
 export function buildingBody(w: number, d: number, h: number): THREE.Group {
   const g = new THREE.Group();
   const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(0x8c4a3a));
@@ -292,7 +282,7 @@ export function buildingBody(w: number, d: number, h: number): THREE.Group {
   return g;
 }
 
-/** The yard between the buildings (y = 0 is the ground): grass and a stepping-stone path. */
+// the yard between the buildings: grass and a stepping-stone path
 export function yard(): THREE.Group {
   const g = new THREE.Group();
   const grass = new THREE.Mesh(new THREE.PlaneGeometry(34, 24), flat(0x2f4a33));
@@ -310,7 +300,7 @@ export function yard(): THREE.Group {
   return g;
 }
 
-/** A cat flap in the Big House's front wall: a frame, a dark hole and a hinged flap. */
+// a cat flap in the Big House's front wall: a frame, a dark hole and a hinged flap
 export function catFlap(): { root: THREE.Group; flap: THREE.Group } {
   const root = new THREE.Group();
   const frame = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.62, 0.08), flat(0x4a3324));
@@ -326,11 +316,7 @@ export function catFlap(): { root: THREE.Group; flap: THREE.Group } {
   return { root, flap };
 }
 
-/**
- * The Royal Shopping List as a long paper strip that unrolls along a path
- * (off the throne, across the roof, over the parapet and down the wall).
- * reveal(0..1) shows that much of it, with a little paper roll at the front.
- */
+// the shopping list as a paper strip, reveal(0..1) unrolls it
 export function receipt(path: THREE.Vector3[], width = 0.3): { root: THREE.Group; reveal(k: number): void } {
   const root = new THREE.Group();
   const curve = new THREE.CatmullRomCurve3(path, false, "catmullrom", 0.1);
@@ -363,7 +349,7 @@ export function receipt(path: THREE.Vector3[], width = 0.3): { root: THREE.Group
   return { root, reveal };
 }
 
-/** The Golden Croissant, in a soft halo: the Queen's vision. */
+// the Golden Croissant, in a soft halo: the Queen's vision
 export function goldenCroissant(): THREE.Group {
   const g = new THREE.Group();
   const gold = flat(PALETTE.gold);
@@ -386,7 +372,7 @@ export function goldenCroissant(): THREE.Group {
   return g;
 }
 
-/** Sir Crumbs sitting in a window: a big, round silhouette with ears and a curled tail. */
+// Sir Crumbs sitting in a window
 export function sittingCat(): THREE.Group {
   const g = new THREE.Group();
   const ink = new THREE.MeshBasicMaterial({ color: PALETTE.ink });

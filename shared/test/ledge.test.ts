@@ -1,4 +1,4 @@
-// Ledges and boosting, and wires as something E can act on (PLAN.md Sections 2 and 4.8).
+// ledges and boosting, and wires as something E can act on
 
 import { describe, expect, it } from "vitest";
 import { ALL_CLOSED, canBoost, getLevel, hopDownSpot, interactTarget, ledgeBeside, levelGrid, tileCenter } from "../src/index.js";

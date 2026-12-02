@@ -1,4 +1,4 @@
-// "What would E do here?" (PLAN.md Sections 2 and 4.8).
+// "What would E do here?"
 
 import { describe, expect, it } from "vitest";
 import { ALL_CLOSED, WRONG_ROLE_BARKS, getLevel, interactTarget, levelGrid, parseMap, tileCenter } from "../src/index.js";
@@ -52,7 +52,7 @@ describe("interaction targets", () => {
     expect(interactTarget(g3, ALL_CLOSED, [{ ...item, carriedBy: "" }], "pip", { x: 7, z: 5 })).toBeNull();
   });
 
-  it("every wrong-role target in Section 3 has a bark", () => {
+  it("every wrong-role target has a bark", () => {
     expect(WRONG_ROLE_BARKS.mochi.liftHeavy).toBeDefined();
     expect(WRONG_ROLE_BARKS.mochi.pickLock).toBeDefined();
     expect(WRONG_ROLE_BARKS.kiwi.pickLock).toBeDefined();

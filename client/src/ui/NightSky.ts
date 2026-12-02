@@ -1,6 +1,4 @@
-// The cozy night sky behind the menus: a crescent moon and twinkling stars.
-// Plain DOM shapes (no images, no emoji), placed by a fixed seed so the sky
-// looks the same every time.
+// the cozy night sky behind the menus: a crescent moon and twinkling stars
 
 import { el } from "./dom";
 
@@ -22,7 +20,7 @@ export function nightSky(parent: HTMLElement): HTMLDivElement {
   return sky;
 }
 
-/** The logo as bouncy letters in pastel colours. */
+// the logo as bouncy letters in pastel colours
 export function bouncyLogo(parent: HTMLElement, text: string, className = "logo cozy-logo"): HTMLHeadingElement {
   const h = el("h1", className, parent);
   h.setAttribute("aria-label", text);

@@ -1,14 +1,4 @@
-/* The "indie 3D" theme (PLAN.md pillar 5): chunky toy-box UI over the paper
-   basics in ui.css / screens.css / phase5.css. Those files keep the layout;
-   this one gives everything its look, so it's loaded last.
-
-   - Slabs: panels are thick, rounded, with an ink outline and a solid ink
-     "extrusion" under them (a hard shadow with no blur), plus a darker band
-     along the bottom of the face, so they read like chunky plastic toys.
-   - Buttons are keycaps: they lift on hover and press down when clicked.
-   - Titles are extruded letters: a fat ink outline and stacked ink shadows.
-   Palette colours only (and see-through versions of them). No gradients, no
-   blur, no glass, no emoji. */
+/* the "indie 3D" theme */
 
 :root {
   --edge: 3px solid var(--ink);
@@ -25,21 +15,21 @@
   --wood: #8a5a3b;
 }
 
-/* ---------- Slabs ---------- */
+/* slabs */
 .card {
   border: var(--edge);
   border-radius: var(--radius);
   box-shadow: var(--slab);
   padding: 12px 18px 16px;
 }
-/* The tape strips stay only on tutorial cards (the one hand-made touch on screen). */
+/* the tape strips stay only on tutorial cards */
 .card::before { display: none; }
 .tutorial-card::before {
   display: block; top: -11px; width: 58px; margin-left: -29px; height: 20px; border-radius: 3px;
   background: var(--tape); opacity: 0.95; border: 2px solid rgba(43, 29, 22, 0.25);
 }
 
-/* ---------- Extruded titles ---------- */
+/* extruded titles */
 .logo, .title-name, .result-title, .begin-text, .title-big, .nc-name {
   color: var(--cheese);
   -webkit-text-stroke: 7px var(--ink);
@@ -54,7 +44,7 @@
   color: var(--ink);
 }
 
-/* ---------- Keycap buttons ---------- */
+/* keycap buttons */
 .paper-button {
   font-family: var(--font-body); font-weight: 800; font-size: 17px; letter-spacing: 0.3px;
   background: var(--cheese); color: var(--ink);
@@ -87,7 +77,7 @@
 }
 .go-stamp:hover:not(:disabled) { transform: translateY(-3px) rotate(-4deg) scale(1.06); }
 
-/* Keycaps for keys shown on screen. */
+/* keycaps for keys shown on screen */
 .keycap, .ability-key, .controls td.key span {
   display: inline-block; min-width: 1.8em; text-align: center;
   font-family: var(--font-body); font-weight: 800;
@@ -97,7 +87,7 @@
   box-shadow: inset 0 -3px 0 rgba(43, 29, 22, 0.15), 0 3px 0 var(--ink);
 }
 
-/* Form bits. */
+/* form bits */
 .tag-input, .code-box, .host-area select, .level-select { font-family: var(--font-body); }
 .host-area select, .level-select {
   font-weight: 700; border: 2.5px solid var(--ink); border-radius: 10px; padding: 5px 8px; background: var(--paper);
@@ -110,7 +100,7 @@
 }
 .code-box:focus { outline: none; transform: translateY(-3px); background: var(--cheese); }
 
-/* Pencil sliders become chunky toy sliders. */
+/* pencil sliders become chunky toy sliders */
 .pencil-slider { -webkit-appearance: none; appearance: none; height: 14px; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 999px; }
 .pencil-slider::-webkit-slider-thumb {
   -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: var(--cheese);
@@ -119,14 +109,14 @@
 .pencil-slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--cheese); border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); }
 .check-row input, .ready-check input { accent-color: var(--leaf); width: 18px; height: 18px; vertical-align: -3px; }
 
-/* ---------- Meters (cat alert, mic, hold progress) ---------- */
+/* meters (cat alert, mic, hold progress) */
 .meter-bar, .prompt-bar, .mic-meter, .portrait-card .meter-bar {
   height: 12px; border: 2.5px solid var(--ink); border-radius: 999px; background: var(--paper); overflow: hidden;
 }
 .meter-fill, .prompt-fill, .mic-meter .meter-fill { box-shadow: inset 0 3px 0 rgba(243, 231, 207, 0.5); border-right: 2.5px solid var(--ink); }
 .portrait-card .meter-fill { background: var(--tape); }
 
-/* ---------- HUD ---------- */
+/* HUD */
 .hud-label { padding: 8px 14px 12px; border-radius: 14px; background: var(--paper); }
 .hud-label .level-name { font-size: 20px; line-height: 1.1; }
 .hud-label .level-item {
@@ -184,14 +174,14 @@
 .hud-result .star:not(.filled) polygon { fill: var(--paper); }
 .receipt { border-radius: 6px; box-shadow: 0 4px 0 var(--ink); }
 
-/* ---------- Bubbles ---------- */
+/* bubbles */
 .bubble { border: 3px solid var(--ink); border-radius: 16px; padding: 4px 12px 7px; box-shadow: 0 4px 0 var(--ink); font-weight: 600; }
 .bubble::after { border-right-width: 3px; border-bottom-width: 3px; bottom: -10px; }
 .bubble.thought { border-radius: 999px; padding: 8px 18px 10px; }
 .bubble.thought::after { border-width: 3px; box-shadow: 0 3px 0 var(--ink); }
 .bubble-who { font-weight: 800; }
 
-/* ---------- Screens ---------- */
+/* screens */
 .begin-note { padding: 30px 50px 36px; border-radius: 24px; animation: float 2.4s ease-in-out infinite alternate; }
 .begin-note:hover { transform: rotate(-1deg) scale(1.05); }
 .begin-text { font-size: 52px; }
@@ -253,18 +243,18 @@
   .begin-note, .hud-cat, .hud-toast, .tutorial-card, .hud-result, .character-card { animation: none !important; transition: none !important; }
 }
 
-/* Small fixes found in the screenshots. */
+/* small fixes found in the screenshots */
 .flow-overlay.briefing { padding-top: 104px; }
 .settings-card select, .menu-card select {
   font-family: var(--font-body); font-weight: 700; border: 2.5px solid var(--ink); border-radius: 10px;
   padding: 4px 8px; background: var(--paper); color: var(--ink); box-shadow: 0 3px 0 var(--ink); cursor: pointer;
 }
 .settings-card, .menu-card, .screen { scrollbar-color: var(--ink) var(--tape); scrollbar-width: thin; }
-/* The dev-mode hint sits under the prompt instead of behind it. */
+/* the dev-mode hint sits under the prompt instead of behind it */
 .dev-card { bottom: 3px; font-size: 10px; padding: 0 10px 2px; border-width: 2px; box-shadow: 0 2px 0 var(--ink); }
 
-/* ---------- Character photos (render/Portraits.ts) ---------- */
-/* A backdrop per character that makes them stand out (mixes of palette colours). */
+/* character photos (render/Portraits.ts) */
+/* A backdrop per character that makes them stand out */
 [data-shot="kiwi"] { background: color-mix(in srgb, var(--cheese) 38%, var(--paper)); }
 [data-shot="mochi"] { background: color-mix(in srgb, var(--blueberry) 32%, var(--paper)); }
 [data-shot="pip"] { background: color-mix(in srgb, var(--crumbs) 32%, var(--paper)); }
@@ -276,7 +266,7 @@
   display: block; width: 100%; height: 100%; object-fit: cover; user-select: none;
 }
 
-/* An instant photo pinned to a card: paper frame, thick bottom edge, a little tilt. */
+/* an instant photo pinned to a card */
 .photo {
   width: 132px; margin: 2px auto 8px; padding: 7px 7px 18px; background: var(--paper);
   border: 2.5px solid var(--ink); border-radius: 6px; box-shadow: 0 4px 0 var(--ink);
@@ -299,14 +289,14 @@
   margin: -4px 6px 0 0; box-shadow: 0 2px 0 var(--ink); object-fit: cover;
 }
 
-/* The jar scene: letterbox bars, and the HUD steps aside. */
+/* the jar scene: letterbox bars, and the HUD steps aside */
 .hud.in-cutscene > * { visibility: hidden; }
 .jar-cut .letterbox { height: 9vh; }
 
-/* ---------- Opening cutscene ---------- */
-/* One name card at a time, during that smuggler's close-up. */
+/* opening cutscene */
+/* one name card at a time, during that smuggler's close-up */
 .cut-stage .name-card.solo { position: absolute; left: 6vw; bottom: 3vh; animation: stamp-in 0.3s ease-out forwards; transform: rotate(-3deg); }
-/* The readable shopping list sits beside the action. */
+/* the readable shopping list sits beside the action */
 .cut-stage .cut-list {
   position: absolute; right: 4vw; top: 50%; max-height: none; max-width: min(390px, 42vw);
   transform: translateY(-50%) rotate(1.5deg); animation: card-pop 0.4s var(--pop);
@@ -319,6 +309,6 @@
 .cut-list .receipt-line.crayon { opacity: 1; animation: crayon-in 0.35s ease-out; }
 @keyframes line-in { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
 @keyframes crayon-in { from { opacity: 0; transform: rotate(-3deg) scale(1.4); } to { opacity: 1; transform: rotate(-3deg); } }
-/* Speech from someone off screen waits at the edge, without a tail. */
+/* speech from someone off screen waits at the edge, without a tail */
 .bubble.docked::after { display: none; }
 .cutscene .bubble { font-size: 15px; max-width: 280px; }

@@ -1,10 +1,4 @@
-// Post-processing (PLAN.md Section 11, "Post-processing"), in order:
-//   RenderPass → tilt-shift (two blur passes, sharp band across the middle 40%
-//   of the screen, blur growing toward the top and bottom) → UnrealBloomPass
-//   (strength 0.35, radius 0.4, threshold 0.85, so only lamps and eyes glow) →
-//   colour grade (shadows lifted toward midnight blue, highlights warmed,
-//   saturation 0.95) → vignette 0.35 and animated film grain 0.04 → OutputPass.
-// Low graphics turns this off (and shadows) and renders directly.
+// post-processing: tilt-shift, bloom, colour grade
 
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -14,7 +8,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { PALETTE } from "./palette";
 
-/** One direction of the tilt-shift blur: none in the middle band, more toward the edges. */
+// one direction of the tilt-shift blur
 const TiltShiftShader = {
   uniforms: {
     tDiffuse: { value: null as THREE.Texture | null },
@@ -94,7 +88,7 @@ export class Post {
   private readonly grade: ShaderPass;
   private readonly bloom: UnrealBloomPass;
   private t = 0;
-  /** Off when Low graphics is on. */
+  // off when Low graphics is on
   enabled = true;
 
   constructor(private readonly renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
@@ -112,10 +106,7 @@ export class Post {
     this.composer.addPass(new OutputPass());
   }
 
-  /**
-   * Turn the tilt-shift blur up or down (the briefing looks straight down, so less blur).
-   * `band` is the half-height of the sharp middle band (0.2 = the middle 40% stays sharp).
-   */
+  // turn the tilt-shift blur up or down
   setTiltStrength(px: number, band = 0.2): void {
     this.tiltX.uniforms.strength.value = px;
     this.tiltY.uniforms.strength.value = px;

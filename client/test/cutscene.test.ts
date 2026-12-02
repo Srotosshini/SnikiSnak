@@ -1,5 +1,4 @@
-// The opening cutscene (PLAN.md Section 3): every line gets time to be typed
-// and read, lines never talk over each other, and the server's clock covers it all.
+// opening cutscene timing
 
 import { describe, expect, it } from "vitest";
 import { TUNING, lineSeconds } from "@snikisnak/shared";

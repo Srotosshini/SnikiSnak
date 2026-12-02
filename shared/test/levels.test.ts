@@ -1,4 +1,4 @@
-// The map checks from PLAN.md Section 5. If any map breaks them, the build fails.
+// the map checks If any map breaks them, the build fails
 
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -58,7 +58,7 @@ describe("map checks catch broken maps", () => {
 
   it("a spawn walled in", () => {
     const bad = [...good];
-    // Box in the spawn at (1, 1): (2, 1) and (1, 2) become walls.
+    // box in the spawn at (1, 1): (2, 1) and (1, 2) become walls
     bad[1] = "#S#" + bad[1].slice(3);
     bad[2] = "##" + bad[2].slice(2);
     expect(validateMap(bad).join()).toMatch(/spawn \(1, 1\) can't reach an exit/);
@@ -70,7 +70,7 @@ describe("map checks catch broken maps", () => {
   });
 });
 
-// 6. Gating works as intended.
+// 6. Gating works as intended
 describe("gating", () => {
   const reaches = (g: Grid, targets: Tile[], doorsOpen: boolean, vents: boolean): boolean => {
     const reach = playerReach(g, { doorsOpen, vents });
@@ -111,13 +111,13 @@ describe("gating", () => {
   });
 });
 
-// The maps must match PLAN.md character for character.
+// maps should match the design doc
 const planPath = fileURLToPath(new URL("../../PLAN.md", import.meta.url));
 describe.skipIf(!existsSync(planPath))("maps match PLAN.md", () => {
   const plan = existsSync(planPath) ? readFileSync(planPath, "utf8") : "";
   const parts = plan.split(/^### Level (\d) — .*\((\d+)×(\d+)\)\s*$/m);
   const fromPlan = new Map<number, { map: string[]; w: number; h: number }>();
-  // split() with 3 capture groups gives [before, n, w, h, body, n, w, h, body, ...].
+  // split() with 3 capture groups gives [before, n, w, h, body, n, w, h, body, ...]
   for (let i = 1; i + 3 < parts.length; i += 4) {
     const block = parts[i + 3]?.match(/```\r?\n([\s\S]*?)```/);
     if (block) {

@@ -1,17 +1,4 @@
-// The jar stage: a little lit set, far below the room, where the jar moments
-// play out up close.
-//
-// - Caught (only on the jarred player's screen): Sir Crumbs's giant paw lowers
-//   you into a big glass jar and lets go, then comes back with the lid, screws
-//   it on and gives it two smug taps.
-// - Rescue (on the screens of everyone involved: the jarred player and anyone
-//   holding F at the jar): the helpers stand on crates either side of the jar,
-//   shoving at the lid. It twists and rises as the rescue progress fills.
-// - Freed: the lid pops off and spins away, you hop out, the helpers cheer.
-//
-// It's only a picture of what the server decides: getting jarred, the rescue
-// progress and the pop all still come from the room state. Timings here are
-// presentation, not gameplay.
+// little lit set way below the room where the jar scenes play up close
 
 import * as THREE from "three";
 import type { Role } from "@snikisnak/shared";
@@ -22,14 +9,14 @@ import { flat } from "../render/materials";
 import type { GameAudio } from "../audio";
 import { GLASS_FLOOR, JAR_HEIGHT, JAR_RADIUS, LID_HEIGHT, LID_SEAT, buildMasonJar, buildMasonLid } from "./MasonJar";
 
-/** Where the stage sits: far below the room, out of reach of the room's lamps. */
+// where the stage sits: far below the room, out of reach of the room's lamps
 const STAGE_AT = new THREE.Vector3(0, -120, 0);
-/** Rough standing heights of the smugglers (for hanging them from the paw and sizing crates). */
+// rough standing heights of the smugglers
 const HEIGHT: Record<Role, number> = { kiwi: 0.36 * CHARACTER_SCALE, mochi: 0.34 * CHARACTER_SCALE, pip: 0.72 * CHARACTER_SCALE };
-/** Half their length front to back (how far a helper stands from the lid's edge). */
+// half their length front to back (how far a helper stands from the lid's edge)
 const HALF_LENGTH: Record<Role, number> = { kiwi: 0.24 * CHARACTER_SCALE, mochi: 0.15 * CHARACTER_SCALE, pip: 0.15 * CHARACTER_SCALE };
 const PAW_HIGH = 3.4;
-/** The caught cutscene and the freed outro, in seconds. */
+// the caught cutscene and the freed outro, in seconds
 const CAUGHT_TIME = 3.8;
 const FREED_TIME = 1.6;
 const PINK = new THREE.Color(PALETTE.jam).lerp(new THREE.Color(PALETTE.paper), 0.45).getHex();
@@ -40,10 +27,10 @@ type Mode = "off" | "caught" | "rescue" | "freed";
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 const easeInOut = (v: number): number => { const t = clamp01(v); return t * t * (3 - 2 * t); };
 const easeOut = (v: number): number => 1 - (1 - clamp01(v)) ** 3;
-/** Progress of time t through the window [a, b], 0..1. */
+// progress of time t through the window [a, b], 0..1
 const span = (t: number, a: number, b: number): number => clamp01((t - a) / (b - a));
 
-/** Put a character at a spot (setPose keeps feet on y = 0, so set the height after). */
+// put a character at a spot (setPose keeps feet on y = 0, so set the height after)
 function place(c: Character, x: number, y: number, z: number, facing: number): void {
   c.setPose(x, z, facing);
   c.root.position.y = y;
@@ -53,7 +40,7 @@ function ellipsoid(rx: number, ry: number, rz: number, seg = 9): THREE.BufferGeo
   return new THREE.SphereGeometry(1, seg, Math.max(4, Math.round(seg * 0.7))).scale(rx, ry, rz);
 }
 
-/** Sir Crumbs's paw: an orange striped arm reaching down, a white sock, pink toe beans. */
+// Sir Crumbs's paw
 function buildPaw(): { root: THREE.Group; hand: THREE.Group; grip: THREE.Group } {
   const root = new THREE.Group();
   const arm = toonMesh(new THREE.CylinderGeometry(0.25, 0.3, 4.2, 8), PALETTE.crumbs);
@@ -64,7 +51,7 @@ function buildPaw(): { root: THREE.Group; hand: THREE.Group; grip: THREE.Group }
     stripe.position.y = y;
     root.add(stripe);
   }
-  // The hand tilts so its toe beans face the camera as it comes down.
+  // the hand tilts so its toe beans face the camera as it comes down
   const hand = new THREE.Group();
   hand.rotation.x = -0.65;
   hand.add(toonMesh(ellipsoid(0.36, 0.2, 0.42), PALETTE.paper));
@@ -88,7 +75,7 @@ function buildPaw(): { root: THREE.Group; hand: THREE.Group; grip: THREE.Group }
   return { root, hand, grip };
 }
 
-/** A wooden crate a helper stands on, scaled to height h. */
+// a wooden crate a helper stands on, scaled to height h
 function crate(h: number): THREE.Group {
   const g = new THREE.Group();
   const wood = flat(0x9a6b45), dark = flat(0x7a5234);
@@ -126,7 +113,7 @@ export class JarStage {
     this.root.position.copy(STAGE_AT);
     this.root.visible = false;
 
-    // A round counter top under a warm light, against a dark curtain.
+    // a round counter top under a warm light, against a dark curtain
     const top = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.5, 0.2, 14), flat(0xc98d52));
     top.position.y = -0.1;
     const edge = new THREE.Mesh(new THREE.CylinderGeometry(2.52, 2.52, 0.08, 14), flat(PALETTE.darkWood));
@@ -159,29 +146,29 @@ export class JarStage {
     return this.mode !== "off";
   }
 
-  /** Spots at the sides of the stage for bubbles from friends who aren't in the scene. */
+  // spots at the sides of the stage for bubbles from friends who aren't in the scene
   private readonly wings = [new THREE.Object3D(), new THREE.Object3D()];
 
-  /** A side spot for an off-stage speaker's bubble (0 = left, 1 = right). */
+  // a side spot for an off-stage speaker's bubble (0 = left, 1 = right)
   offstageAnchor(i: number): THREE.Object3D {
     return this.wings[i % 2];
   }
 
-  /** Who is on stage right now (bubbles over them move here too). */
+  // who is on stage right now (bubbles over them move here too)
   anchorFor(role: Role): THREE.Object3D | null {
     if (!this.active) return null;
     const c = this.cast.get(role);
     return c && c.root.visible ? c.root : null;
   }
 
-  /** Play "caught": the paw drops this smuggler in the jar and screws the lid on. */
+  // play "caught": the paw drops this smuggler in the jar and screws the lid on
   playCaught(role: Role): void {
     this.jarred = role;
     this.helpers = [];
     this.start("caught");
   }
 
-  /** Show the rescue: helpers either side shoving at the lid, which rises with progress (0..1). */
+  // show the rescue
   setRescue(jarred: Role, helpers: Role[], progress: number): void {
     if (this.mode === "caught" || this.mode === "freed") return;
     this.jarred = jarred;
@@ -190,7 +177,7 @@ export class JarStage {
     if (this.mode !== "rescue") this.start("rescue");
   }
 
-  /** The jar pops: lid off, out you hop. */
+  // the jar pops: lid off, out you hop
   playFreed(): void {
     if (this.mode !== "rescue") return;
     this.lidFly.set(0.8, 3.4, 0.4);
@@ -202,12 +189,12 @@ export class JarStage {
     this.root.visible = false;
   }
 
-  /** Leave the rescue view (the helpers let go of F). The caught and freed scenes play out. */
+  // leave the rescue view (the helpers let go of F)
   stopRescue(): void {
     if (this.mode === "rescue") this.stop();
   }
 
-  /** True during the paw-and-lid scene (it gets letterbox bars). */
+  // true during the paw-and-lid scene (it gets letterbox bars)
   get isCaughtScene(): boolean {
     return this.mode === "caught";
   }
@@ -223,14 +210,14 @@ export class JarStage {
     if (mode !== "freed") this.lid.rotation.set(0, 0, 0);
   }
 
-  /** Play a sound once per cutscene at a cue. */
+  // play a sound once per cutscene at a cue
   private cue(name: string, at: number, sfx: string, volume = 0.8): void {
     if (this.t < at || this.cues.has(name)) return;
     this.cues.add(name);
     this.sound?.sfx.play(sfx, undefined, volume, "ui");
   }
 
-  /** Helpers stand on crates tall enough to reach the lid, left and right of the jar. */
+  // helpers stand on crates tall enough to reach the lid, left and right of the jar
   private placeCrates(): void {
     this.crates.forEach((slot, i) => {
       slot.clear();
@@ -258,7 +245,7 @@ export class JarStage {
     const t = this.t;
     const g = this.paw.grip;
     const hang = HEIGHT[this.jarred];
-    // Paw height over time: down with you, up, down with the lid, two taps, gone.
+    // paw height over time: down with you, up, down with the lid, two taps, gone
     const holdY = JAR_HEIGHT - 0.12 + hang - g.position.y;
     const lidY = LID_SEAT + LID_HEIGHT - g.position.y;
     let y = PAW_HIGH;
@@ -271,7 +258,7 @@ export class JarStage {
     this.paw.root.position.set(0.06, y, 0.02);
     this.paw.root.rotation.y = Math.sin(t * 2) * 0.08;
 
-    // You: dangling under the paw (wriggling), then dropped into the jar with a bump.
+    // you: dangling under the paw (wriggling), then dropped into the jar with a bump
     if (t < 1.05) {
       place(c, 0.06, y + g.position.y - hang, 0.02, Math.sin(t * 9) * 0.3);
       c.root.rotation.z = Math.sin(t * 7) * 0.12;
@@ -287,7 +274,7 @@ export class JarStage {
     }
     c.update(dt, { moving: t < 1.05, sneaking: false, speed: 2.5 });
 
-    // The lid: off in the paw's grip until it seats with a clink.
+    // the lid: off in the paw's grip until it seats with a clink
     this.lid.visible = t > 1.6;
     this.lid.position.set(0.06 * (1 - span(t, 2.3, 2.55)), Math.max(LID_SEAT, y + g.position.y - LID_HEIGHT), 0.02 * (1 - span(t, 2.3, 2.55)));
     this.lid.rotation.y = t > 2.3 ? -easeOut(span(t, 2.3, 2.6)) * Math.PI : 0;
@@ -306,7 +293,7 @@ export class JarStage {
   private updateRescue(c: Character, dt: number): void {
     const t = this.t;
     const pushing = this.helpers.length;
-    // The lid twists and rises as progress fills, and rocks while anyone shoves.
+    // the lid twists and rises as progress fills, and rocks while anyone shoves
     const p = this.progress;
     this.lid.visible = true;
     this.lid.position.set(0, LID_SEAT + p * 0.3 + (pushing ? Math.abs(Math.sin(t * 11)) * 0.02 : 0), 0);
@@ -319,7 +306,7 @@ export class JarStage {
       const h = this.cast.get(role)!;
       const side = i === 0 ? -1 : 1;
       const crateTop = (this.crates[i].userData.h as number | undefined) ?? 0.3;
-      // Lean in and shove, in turns.
+      // lean in and shove, in turns
       const shove = Math.max(0, Math.sin(t * 9 + i * Math.PI));
       place(h, this.crates[i].position.x - side * shove * 0.05, crateTop, 0, side < 0 ? Math.PI / 2 : -Math.PI / 2);
       h.root.scale.setScalar(1);
@@ -329,13 +316,13 @@ export class JarStage {
 
   private updateFreed(c: Character, dt: number): void {
     const t = this.t;
-    // The lid flies off, spinning.
+    // the lid flies off, spinning
     this.lidFly.y -= 9 * dt;
     this.lid.position.addScaledVector(this.lidFly, dt);
     this.lid.rotation.x += dt * 9;
     this.lid.rotation.z += dt * 5;
     this.cue("hup", 0.12, "hup", 0.8);
-    // You hop out over the rim and land in front of the jar.
+    // you hop out over the rim and land in front of the jar
     const k = span(t, 0.15, 0.8);
     const arc = Math.sin(k * Math.PI) * (JAR_HEIGHT + 0.35);
     place(c, 0, GLASS_FLOOR * (1 - k) + arc, k * 0.62, 0);
@@ -349,7 +336,7 @@ export class JarStage {
     if (t >= FREED_TIME) this.stop();
   }
 
-  /** The Renderer's manual-camera callback while the stage is showing. */
+  // the Renderer's manual-camera callback while the stage is showing
   readonly apply = (camera: THREE.PerspectiveCamera, dt: number): void => {
     if (camera.fov !== 42) { camera.fov = 42; camera.updateProjectionMatrix(); }
     const t = this.t;

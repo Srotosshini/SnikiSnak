@@ -1,7 +1,4 @@
-// Lobby (PLAN.md Section 13): a corkboard with the room code, three character
-// cards to claim, a Ready checkbox, and for the host the level picker and GO.
-// Voice: a Test mic button with a level meter, push-to-talk or open mic, and
-// the walkie-talkie filter (Section 10). A speaking player's card bounces.
+// lobby corkboard
 
 import { ROLES, type Role } from "@snikisnak/shared";
 import type { HeistRoom, HeistView, PlayerView } from "../../net/Net";
@@ -45,7 +42,7 @@ export class LobbyScreen implements Screen {
       const sheet = CHARACTERS[role];
       const card = el("div", "card character-card", row);
       card.dataset.role = role;
-      // A little instant photo of the character, pinned to the card.
+      // a little instant photo of the character, pinned to the card
       const photo = el("div", "photo", card);
       const shot = el("div", "photo-shot", photo);
       shot.dataset.shot = role;
@@ -116,7 +113,7 @@ export class LobbyScreen implements Screen {
       : "Click Test mic.";
   }
 
-  /** Bounce the card of whoever is talking. */
+  // bounce the card of whoever is talking
   setSpeaking(peerId: string, on: boolean): void {
     const id = peerId === LOCAL_PEER ? this.room.sessionId : peerId;
     if (on) this.speaking.add(id); else this.speaking.delete(id);

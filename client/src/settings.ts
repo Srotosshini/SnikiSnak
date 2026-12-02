@@ -1,10 +1,10 @@
-// Player settings (PLAN.md Section 13, "Settings"), saved in this browser.
+// player settings, saved in this browser
 
 export interface Settings {
   volumes: { master: number; music: number; sfx: number; blips: number; voice: number };
   lowGraphics: boolean;
   micDevice: string;
-  /** Mouse-look speed: 1 = normal. */
+  // mouse-look speed: 1 = normal
   mouseSpeed: number;
 }
 
@@ -28,7 +28,7 @@ function load(): Settings {
       return { ...DEFAULTS, ...saved, volumes: { ...DEFAULTS.volumes, ...(saved.volumes ?? {}) } };
     }
   } catch { /* fine */ }
-  // ?low=1 starts with Low graphics on (handy on slow school laptops).
+  // ?low=1 starts with Low graphics on (handy on slow school laptops)
   return { ...DEFAULTS, lowGraphics: new URLSearchParams(location.search).get("low") === "1" };
 }
 

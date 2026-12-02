@@ -1,6 +1,4 @@
-// Level 2 — The Hallway (PLAN.md Section 6).
-// The map is copied character for character from PLAN.md. Don't edit it by hand
-// without updating PLAN.md too: shared/test/levels.test.ts compares them.
+// Level 2, The Hallway
 
 import type { LevelDef } from "../types.js";
 
@@ -38,7 +36,7 @@ export const L2: LevelDef = {
     "10,7": "hall_chair",
     "12,10": "bench",
   },
-  // The thimble starts in the sewing basket: only Mochi fits in to nudge it out onto (15, 1).
+  // the thimble starts in the sewing basket
   stash: { x: 14.9, z: 1.5 },
   intro: ["l2_crow_1", "l2_mochi_1", "l2_crow_2"],
   cards: ["cone", "basket", "tags", "pick_up", "rescue"],

@@ -1,10 +1,4 @@
-// Set dressing that doesn't affect play: things on the walls (shelves, a
-// window, a chalkboard, aprons on hooks) and small touches on the floor (Sir
-// Crumbs's cushion). It never covers a walkable tile with anything that looks
-// solid, so what you see still matches where you can walk.
-// Things hung on a wall carry userData.wall (a WallFace), so they hide when the
-// third-person camera cuts that wall away. Things on the south wall carry
-// userData.closeOnly: that wall is only full height in the close-up view.
+// set dressing, none of this blocks you
 
 import * as THREE from "three";
 import type { WallFace } from "../render/ThirdPersonCamera";
@@ -16,7 +10,7 @@ import {
   breadMaterial, flat, ginghamMaterial, glowMaterial, metalMaterial, plainMaterial, woodMaterial,
 } from "../render/materials";
 
-/** Mark an object as hung on a wall face. */
+// mark an object as hung on a wall face
 function onWall<T extends THREE.Object3D>(o: T, wall: WallFace): T {
   o.userData.wall = wall;
   return o;
@@ -30,11 +24,11 @@ function mesh(geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 
   return m;
 }
 
-/** See-through glass for jars (cheap: just transparent, no refraction). */
+// see-through glass for jars (cheap: just transparent, no refraction)
 const glass = (color: number): THREE.MeshLambertMaterial =>
   new THREE.MeshLambertMaterial({ color, flatShading: true, transparent: true, opacity: 0.45 });
 
-/** A wall shelf along the north wall's inside face, with things on it. */
+// a wall shelf along the north wall's inside face, with things on it
 function shelf(x0: number, x1: number, y: number, z: number, items: (x: number) => THREE.Object3D | null): THREE.Group {
   const g = new THREE.Group();
   const w = x1 - x0;
@@ -54,7 +48,7 @@ function jar(color: number, h: number): THREE.Group {
   const g = new THREE.Group();
   g.add(mesh(new THREE.CylinderGeometry(0.11, 0.11, h, 8), glass(color), 0, h / 2, 0, false));
   g.add(mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.05, 8), plainMaterial(0xc8843f, 0.5), 0, h + 0.02, 0));
-  // Something inside: jam, honey, sugar.
+  // something inside: jam, honey, sugar
   g.add(mesh(new THREE.CylinderGeometry(0.095, 0.095, h * 0.7, 8), plainMaterial(color, 0.6), 0, h * 0.36, 0, false));
   return g;
 }
@@ -73,13 +67,13 @@ function loaf(): THREE.Mesh {
   return m;
 }
 
-/** A moonlit window in the north wall, with gingham curtains. */
+// a moonlit window in the north wall, with gingham curtains
 function windowOnNorth(cx: number, width: number, z: number): THREE.Group {
   const g = new THREE.Group();
   const y0 = 1.35, h = 1.3;
   const pane = mesh(new THREE.PlaneGeometry(width, h), glowMaterial(0x6f86c9), cx, y0 + h / 2, z + 0.005, false);
   g.add(pane);
-  // Stars and a slice of moon behind the glass.
+  // stars and a slice of moon behind the glass
   const moon = mesh(new THREE.CircleGeometry(0.16, 10), glowMaterial(0xf3e7cf), cx + width * 0.25, y0 + h * 0.72, z + 0.01, false);
   g.add(moon);
   const frame = woodMaterial("painted");
@@ -93,7 +87,7 @@ function windowOnNorth(cx: number, width: number, z: number): THREE.Group {
   g.add(mesh(new THREE.BoxGeometry(width + 0.3, 0.06, 0.22), frame, cx, y0 - 0.04, z + 0.1)); // sill
   for (const side of [-1, 1]) {
     const curtain = mesh(new THREE.PlaneGeometry(0.42, h + 0.25, 6, 1), ginghamMaterial(THREE.DoubleSide), cx + side * (width / 2 + 0.12), y0 + h / 2 + 0.05, z + 0.12, false);
-    // Gentle folds.
+    // gentle folds
     const pos = curtain.geometry.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(pos.getX(i) * 22) * 0.025);
     curtain.geometry.computeVertexNormals();
@@ -104,7 +98,7 @@ function windowOnNorth(cx: number, width: number, z: number): THREE.Group {
   return g;
 }
 
-/** A chalkboard menu on the wall. */
+// a chalkboard menu on the wall
 function chalkboard(cx: number, z: number): THREE.Group {
   const c = document.createElement("canvas");
   c.width = 256; c.height = 192;
@@ -127,7 +121,7 @@ function chalkboard(cx: number, z: number): THREE.Group {
   return g;
 }
 
-/** Aprons hanging on hooks on the west wall. */
+// aprons hanging on hooks on the west wall
 function apronHooks(x: number, z0: number): THREE.Group {
   const g = new THREE.Group();
   g.add(mesh(new THREE.BoxGeometry(0.06, 0.08, 1.4), woodMaterial("walnut"), x + 0.03, 1.95, z0 + 0.7));
@@ -140,7 +134,7 @@ function apronHooks(x: number, z0: number): THREE.Group {
   return g;
 }
 
-/** The bakery's back room (Level 1). */
+// the bakery's back room (Level 1)
 function mudroom(grid: Grid): THREE.Group {
   const g = new THREE.Group();
   const north = 1; // inside face of the north wall
@@ -153,7 +147,7 @@ function mudroom(grid: Grid): THREE.Group {
   g.add(onWall(chalkboard(10.2, north), northWall));
   g.add(onWall(windowOnNorth(14.5, 1.9, north), northWall));
   g.add(onWall(apronHooks(1, 4), { axis: "x", face: 1 }));
-  // Sir Crumbs's gingham cushion, between the wicker sides of his bed.
+  // Sir Crumbs's gingham cushion, between the wicker sides of his bed
   if (grid.catStart) {
     const cushion = mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.1, 12), ginghamMaterial(), grid.catStart.x + 0.6, 0.05, grid.catStart.y + 0.5);
     cushion.scale.set(1, 1, 1.55);
@@ -162,15 +156,15 @@ function mudroom(grid: Grid): THREE.Group {
   return g;
 }
 
-// --- Level 2: the front hallway ---
+// Level 2: the front hallway
 
-/** Coat hooks on the north wall: two coats, a scarf and a hat. */
+// coat hooks on the north wall: two coats, a scarf and a hat
 function coatRack(x0: number, z: number): THREE.Group {
   const g = new THREE.Group();
   g.add(mesh(new THREE.BoxGeometry(2.2, 0.12, 0.05), woodMaterial("walnut"), x0 + 1.1, 2.05, z + 0.03));
   const hooks = [0.3, 0.85, 1.4, 1.95];
   for (const hx of hooks) g.add(mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 5), plainMaterial(0xe8b923), x0 + hx, 2.0, z + 0.1));
-  // Coats: long and a bit lumpy, hanging off the first two hooks.
+  // coats: long and a bit lumpy, hanging off the first two hooks
   for (const [hx, c, len] of [[0.3, 0x4a6fd1, 1.0], [0.85, 0xc4504a, 0.85]] as const) {
     const coat = mesh(new THREE.CylinderGeometry(0.12, 0.26, len, 6), plainMaterial(c), x0 + hx, 2.0 - len / 2, z + 0.2);
     coat.scale.z = 0.55;
@@ -179,13 +173,13 @@ function coatRack(x0: number, z: number): THREE.Group {
   const scarf = mesh(new THREE.BoxGeometry(0.16, 0.9, 0.03), ginghamMaterial(THREE.DoubleSide), x0 + 1.4, 1.55, z + 0.12);
   scarf.rotation.z = 0.05;
   g.add(scarf);
-  // A hat on the last hook.
+  // a hat on the last hook
   g.add(mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.16, 8), plainMaterial(0x6b5b95), x0 + 1.95, 2.08, z + 0.16));
   g.add(mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.02, 8), plainMaterial(0x6b5b95), x0 + 1.95, 2.0, z + 0.16));
   return g;
 }
 
-/** An oval hall mirror in a walnut frame. */
+// an oval hall mirror in a walnut frame
 function hallMirror(cx: number, z: number): THREE.Group {
   const g = new THREE.Group();
   const frame = mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 12), woodMaterial("walnut"), cx, 1.75, z + 0.03);
@@ -196,7 +190,7 @@ function hallMirror(cx: number, z: number): THREE.Group {
   glass.scale.set(1, 1.45, 1);
   glass.position.set(cx, 1.75, z + 0.058);
   g.add(frame, glass);
-  // Two shine streaks.
+  // two shine streaks
   const shine = new THREE.MeshBasicMaterial({ color: 0xf3e7cf });
   for (const [dx, h] of [[-0.12, 0.5], [0.02, 0.3]] as const) {
     const s = new THREE.Mesh(new THREE.PlaneGeometry(0.05, h), shine);
@@ -207,7 +201,7 @@ function hallMirror(cx: number, z: number): THREE.Group {
   return g;
 }
 
-/** A cluster of family photos hung on a wall (built facing +Z at z). */
+// a cluster of family photos hung on a wall (built facing +Z at z)
 function wallPhotos(cx: number, z: number): THREE.Group {
   const g = new THREE.Group();
   [[-0.5, 1.75, 0.5, 0.4], [0.15, 1.95, 0.42, 0.55], [0.7, 1.6, 0.36, 0.3], [0.05, 1.45, 0.3, 0.24]].forEach(([dx, y, w, h], i) => {
@@ -219,7 +213,7 @@ function wallPhotos(cx: number, z: number): THREE.Group {
   return g;
 }
 
-/** A round wall clock (it says ten to midnight, of course). */
+// a round wall clock (it says ten to midnight, of course)
 function wallClock(cx: number, y: number, z: number): THREE.Group {
   const g = new THREE.Group();
   const rim = mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.07, 12), woodMaterial("walnut"), cx, y, z + 0.04);
@@ -243,7 +237,7 @@ function wallClock(cx: number, y: number, z: number): THREE.Group {
   return g;
 }
 
-/** Key hooks by the front door, with a couple of keys hanging. */
+// key hooks by the front door, with a couple of keys hanging
 function keyHooks(): THREE.Group {
   const g = new THREE.Group();
   g.add(mesh(new THREE.BoxGeometry(0.7, 0.18, 0.04), woodMaterial("painted"), 0, 1.6, 0.02));
@@ -252,7 +246,7 @@ function keyHooks(): THREE.Group {
   return g;
 }
 
-/** The family's front hallway (Level 2). */
+// the family's front hallway (Level 2)
 function hallway(_grid: Grid): THREE.Group {
   const g = new THREE.Group();
   const north: WallFace = { axis: "z", face: 1 };
@@ -260,7 +254,7 @@ function hallway(_grid: Grid): THREE.Group {
   g.add(onWall(hallMirror(9.5, 1), north));
   g.add(onWall(wallClock(11.5, 2.4, 1), north));
   g.add(onWall(wallPhotos(16.5, 1), north));
-  // On the west wall: more photos, and the moonlit window (the moonlight in the level file is here).
+  // on the west wall: more photos, and the moonlit window
   const westPhotos = wallPhotos(0, 0);
   westPhotos.rotation.y = Math.PI / 2;
   westPhotos.position.set(1, 0, 3.4);
@@ -269,7 +263,7 @@ function hallway(_grid: Grid): THREE.Group {
   win.rotation.y = Math.PI / 2;
   win.position.set(1, 0, 8.5);
   g.add(onWall(win, { axis: "x", face: 1 }));
-  // Key hooks on the east wall, by the front door.
+  // key hooks on the east wall, by the front door
   const keys = keyHooks();
   keys.rotation.y = -Math.PI / 2;
   keys.position.set(21, 0, 5.5);
@@ -277,9 +271,9 @@ function hallway(_grid: Grid): THREE.Group {
   return g;
 }
 
-// --- Level 3: the bakery shop ---
+// Level 3: the bakery shop
 
-/** A garland of little paper flags strung along a wall (built along +X at depth z, facing +Z). */
+// a garland of little paper flags strung along a wall
 function bunting(x0: number, x1: number, y: number, z: number): THREE.Group {
   const g = new THREE.Group();
   const colors = [0xf2a0a8, 0x9fd8c4, 0xf2c14e, 0x8fb0e6, 0xf3e7cf];
@@ -290,7 +284,7 @@ function bunting(x0: number, x1: number, y: number, z: number): THREE.Group {
   const pts: THREE.Vector3[] = [];
   for (let x = x0; x <= x1 + 1e-6; x += 0.25) pts.push(new THREE.Vector3(x, sagAt(x), z + 0.06));
   g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, 0.008, 3), plainMaterial(0x2b1d16)));
-  // Flags merged by colour, and a warm fairy light between each pair (one mesh for all the bulbs).
+  // flags merged by colour, and a warm fairy light between each pair
   const tri = new THREE.Shape([new THREE.Vector2(-0.11, 0), new THREE.Vector2(0.11, 0), new THREE.Vector2(0, -0.26)]);
   const flags: THREE.BufferGeometry[][] = colors.map(() => []);
   const bulbs: THREE.BufferGeometry[] = [];
@@ -305,7 +299,7 @@ function bunting(x0: number, x1: number, y: number, z: number): THREE.Group {
   return g;
 }
 
-/** The menu chalkboard. */
+// the menu chalkboard
 function menuBoard(cx: number, z: number): THREE.Group {
   const c = document.createElement("canvas");
   c.width = 256; c.height = 220;
@@ -325,7 +319,7 @@ function menuBoard(cx: number, z: number): THREE.Group {
     ctx.fillText(price, 232, 86 + i * 28);
     ctx.textAlign = "left";
   });
-  // A doodled croissant in the corner.
+  // a doodled croissant in the corner
   ctx.strokeStyle = "rgba(242,193,78,0.9)";
   ctx.lineWidth = 3;
   ctx.beginPath(); ctx.arc(214, 30, 14, Math.PI * 0.1, Math.PI * 1.1); ctx.stroke();
@@ -337,11 +331,11 @@ function menuBoard(cx: number, z: number): THREE.Group {
   return g;
 }
 
-/** The shop window in the south wall, seen from inside: the street at night, gold letters back to front, cakes on the sill. */
+// the shop window in the south wall, seen from inside
 function shopWindow(cx: number, width: number, zWall: number): THREE.Group {
   const g = new THREE.Group();
   const y0 = 0.95, h = 1.65, z = zWall - 0.005;
-  // The street outside: night sky, a lamppost, the moon.
+  // the street outside: night sky, a lamppost, the moon
   const pane = new THREE.Mesh(new THREE.PlaneGeometry(width, h), glowMaterial(0x34497a));
   pane.position.set(cx, y0 + h / 2, z);
   pane.rotation.y = Math.PI;
@@ -356,7 +350,7 @@ function shopWindow(cx: number, width: number, zWall: number): THREE.Group {
   moon.position.set(cx + width * 0.32, y0 + h * 0.75, z - 0.002);
   moon.rotation.y = Math.PI;
   g.add(post, lampGlow, moon);
-  // Gold lettering painted on the glass for the street, so from in here it reads back to front.
+  // gold lettering painted on the glass for the street, so from in here it reads back to front
   const c = document.createElement("canvas");
   c.width = 512; c.height = 128;
   const ctx = c.getContext("2d")!;
@@ -374,7 +368,7 @@ function shopWindow(cx: number, width: number, zWall: number): THREE.Group {
   letters.position.set(cx, y0 + h * 0.62, z - 0.004);
   letters.rotation.y = Math.PI;
   g.add(letters);
-  // White frame, mullions and a deep sill with a little cake display.
+  // white frame, mullions and a deep sill with a little cake display
   const frame = woodMaterial("painted");
   const bar = (w: number, hh: number, x: number, y: number): void => { g.add(mesh(new THREE.BoxGeometry(w, hh, 0.08), plainMaterial(0xf7f0e3), x, y, zWall - 0.04)); };
   bar(width + 0.16, 0.1, cx, y0);
@@ -384,7 +378,7 @@ function shopWindow(cx: number, width: number, zWall: number): THREE.Group {
   bar(0.06, h, cx - width / 6, y0 + h / 2);
   bar(0.06, h, cx + width / 6, y0 + h / 2);
   g.add(mesh(new THREE.BoxGeometry(width + 0.3, 0.06, 0.35), frame, cx, y0 - 0.03, zWall - 0.17));
-  // The window display on the sill: two cake stands, a cake and a ring of cupcakes.
+  // the window display on the sill: two cake stands, a cake and a ring of cupcakes
   for (const [dx, big] of [[-0.3, true], [0.3, false]] as const) {
     const x = cx + dx * width;
     g.add(mesh(new THREE.CylinderGeometry(0.03, 0.08, 0.16, 7), plainMaterial(0xf3e7cf), x, y0 + 0.08, zWall - 0.2));
@@ -401,14 +395,14 @@ function shopWindow(cx: number, width: number, zWall: number): THREE.Group {
       }
     }
   }
-  // Pink-and-cream striped valance along the top.
+  // pink-and-cream striped valance along the top
   for (let x = cx - width / 2; x < cx + width / 2 - 0.01; x += 0.25) {
     g.add(mesh(new THREE.BoxGeometry(0.25, 0.28, 0.03), plainMaterial(Math.round((x - cx) * 4) % 2 ? 0xf2a0a8 : 0xf3e7cf), x + 0.125, y0 + h - 0.1, zWall - 0.1));
   }
   return g;
 }
 
-/** "SORRY, WE'RE CLOSED" hanging by the front door (built facing +Z at z). */
+// "SORRY, WE'RE CLOSED" hanging by the front door (built facing +Z at z)
 function closedSign(): THREE.Group {
   const c = document.createElement("canvas");
   c.width = 256; c.height = 128;
@@ -429,7 +423,7 @@ function closedSign(): THREE.Group {
   const g = new THREE.Group();
   g.add(mesh(new THREE.BoxGeometry(0.62, 0.32, 0.03), plainMaterial(0xf3e7cf), 0, 1.75, 0.03));
   g.add(mesh(new THREE.PlaneGeometry(0.6, 0.3), new THREE.MeshLambertMaterial({ map: tex }), 0, 1.75, 0.047, false));
-  // The string it hangs from.
+  // the string it hangs from
   for (const s of [-1, 1]) {
     const cord = mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.3, 3), plainMaterial(0x2b1d16), s * 0.14, 2.0, 0.03, false);
     cord.rotation.z = -s * 0.7;
@@ -438,7 +432,7 @@ function closedSign(): THREE.Group {
   return g;
 }
 
-/** The shop's name board, hanging from the ceiling over the counter on two chains (both sides painted). */
+// the shop's name board, hanging from the ceiling over the counter on two chains
 function hangingSign(): THREE.Group {
   const c = document.createElement("canvas");
   c.width = 512; c.height = 160;
@@ -470,7 +464,7 @@ function hangingSign(): THREE.Group {
   return g;
 }
 
-/** A little hanging planter on a wall bracket, with trailing leaves (built facing +Z at z = 0). */
+// a little hanging planter on a wall bracket, with trailing leaves
 function hangingPlant(): THREE.Group {
   const g = new THREE.Group();
   g.add(mesh(new THREE.BoxGeometry(0.05, 0.05, 0.42), woodMaterial("walnut"), 0, 2.38, 0.21));
@@ -491,7 +485,7 @@ function hangingPlant(): THREE.Group {
   return g;
 }
 
-/** The bakery shop, closed for the night (Level 3). */
+// the bakery shop, closed for the night (Level 3)
 function shop(grid: Grid): THREE.Group {
   const g = new THREE.Group();
   const north: WallFace = { axis: "z", face: 1 };
@@ -500,7 +494,7 @@ function shop(grid: Grid): THREE.Group {
   g.add(onWall(bunting(1.5, grid.width - 1.5, 2.65, 1), north));
   g.add(onWall(menuBoard(18.6, 1), north));
   g.add(onWall(wallClock(4.3, 2.15, 1), north));
-  // The west wall: more bunting, and two shelves of cookie and sweet jars.
+  // the west wall: more bunting, and two shelves of cookie and sweet jars
   const wb = bunting(-5.5, 5.5, 2.65, 0);
   wb.rotation.y = Math.PI / 2;
   wb.position.set(1, 0, 7);
@@ -514,24 +508,23 @@ function shop(grid: Grid): THREE.Group {
   shelves.rotation.y = Math.PI / 2;
   shelves.position.set(1, 0, 7.6);
   g.add(onWall(shelves, west));
-  // The shop window on the street side (south). The south wall only stands in the close-up
-  // view, so the window only shows then.
+  // the shop window on the street side (south)
   const win = shopWindow(11.5, 4.6, grid.height - 1);
   win.userData.closeOnly = true;
   g.add(win);
-  // Hanging plants on the west wall, either side of the jar shelves.
+  // hanging plants on the west wall, either side of the jar shelves
   for (const z of [3.3, 11.3]) {
     const plant = hangingPlant();
     plant.rotation.y = Math.PI / 2;
     plant.position.set(1, 0, z);
     g.add(onWall(plant, west));
   }
-  // The shop's name board over the counter (it hangs from the ceiling, so it only shows in the close-up view).
+  // the shop's name board over the counter
   const board = hangingSign();
   board.position.set(13, 2.55, 6);
   board.userData.closeOnly = true;
   g.add(board);
-  // By the front door: the closed sign, and a little shop bell over the door.
+  // by the front door: the closed sign, and a little shop bell over the door
   const sign = closedSign();
   sign.rotation.y = -Math.PI / 2;
   sign.position.set(grid.width - 1, 0, 10.35);
@@ -545,9 +538,9 @@ function shop(grid: Grid): THREE.Group {
   return g;
 }
 
-// --- Level 4: the bakers' study ---
+// Level 4: the bakers' study
 
-/** A painted canvas texture (portraits, certificates, signs). */
+// a painted canvas texture (portraits, certificates, signs)
 function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
   const c = document.createElement("canvas");
   c.width = w; c.height = h;
@@ -557,7 +550,7 @@ function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => 
   return t;
 }
 
-/** Wall bookshelves (built along +X at depth z, facing +Z): three shelves of books, merged by colour. */
+// wall bookshelves: three shelves of books, merged by colour
 function bookshelves(x0: number, x1: number, z: number): THREE.Group {
   const g = new THREE.Group();
   const wood = woodMaterial("walnut");
@@ -592,24 +585,24 @@ function bookshelves(x0: number, x1: number, z: number): THREE.Group {
   return g;
 }
 
-/** A gold-framed portrait of the master of the house, monocle and all (facing +Z at z). */
+// a gold-framed portrait of the master of the house, monocle and all
 function catPortrait(cx: number, y: number, z: number): THREE.Group {
   const tex = canvasTex(192, 240, (c) => {
     c.fillStyle = "#3f5a46"; c.fillRect(0, 0, 192, 240);
     c.fillStyle = "#2e4434"; c.beginPath(); c.arc(96, 110, 80, 0, Math.PI * 2); c.fill();
-    // Shoulders, a little red cape, the head and ears.
+    // shoulders, a little red cape, the head and ears
     c.fillStyle = "#c4504a"; c.beginPath(); c.ellipse(96, 222, 82, 46, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = "#e8893a";
     c.beginPath(); c.moveTo(48, 70); c.lineTo(62, 22); c.lineTo(86, 56); c.fill();
     c.beginPath(); c.moveTo(144, 70); c.lineTo(130, 22); c.lineTo(106, 56); c.fill();
     c.beginPath(); c.ellipse(96, 104, 58, 52, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = "#f3e7cf"; c.beginPath(); c.ellipse(96, 126, 30, 20, 0, 0, Math.PI * 2); c.fill();
-    // Smug, half-closed eyes, a pink nose.
+    // smug, half-closed eyes, a pink nose
     c.strokeStyle = "#2b1d16"; c.lineWidth = 4;
     c.beginPath(); c.arc(74, 98, 9, Math.PI * 0.1, Math.PI * 0.9); c.stroke();
     c.beginPath(); c.arc(118, 98, 9, Math.PI * 0.1, Math.PI * 0.9); c.stroke();
     c.fillStyle = "#d9534f"; c.beginPath(); c.moveTo(90, 116); c.lineTo(102, 116); c.lineTo(96, 123); c.fill();
-    // The monocle, on a gold chain.
+    // the monocle, on a gold chain
     c.strokeStyle = "#e8b923"; c.lineWidth = 4;
     c.beginPath(); c.arc(118, 100, 15, 0, Math.PI * 2); c.stroke();
     c.lineWidth = 2; c.beginPath(); c.moveTo(130, 110); c.quadraticCurveTo(150, 150, 132, 186); c.stroke();
@@ -617,7 +610,7 @@ function catPortrait(cx: number, y: number, z: number): THREE.Group {
   const g = new THREE.Group();
   g.add(mesh(new THREE.BoxGeometry(0.86, 1.06, 0.06), plainMaterial(0xe8b923), cx, y, z + 0.03));
   g.add(mesh(new THREE.PlaneGeometry(0.72, 0.9), new THREE.MeshLambertMaterial({ map: tex }), cx, y, z + 0.065, false));
-  // A little brass name plate.
+  // a little brass name plate
   const plate = canvasTex(160, 32, (c) => {
     c.fillStyle = "#e8b923"; c.fillRect(0, 0, 160, 32);
     c.fillStyle = "#4a3324"; c.textAlign = "center"; c.font = "20px 'Caveat Brush', cursive"; c.fillText("Sir Crumbs", 80, 23);
@@ -626,7 +619,7 @@ function catPortrait(cx: number, y: number, z: number): THREE.Group {
   return g;
 }
 
-/** "Best Loaf, Village Show 1987" in a frame (facing +Z at z). */
+// "Best Loaf, Village Show 1987" in a frame (facing +Z at z)
 function certificate(cx: number, y: number, z: number): THREE.Group {
   const tex = canvasTex(192, 144, (c) => {
     c.fillStyle = "#f3e7cf"; c.fillRect(0, 0, 192, 144);
@@ -642,7 +635,7 @@ function certificate(cx: number, y: number, z: number): THREE.Group {
   return g;
 }
 
-/** A cork board covered in recipe cards (facing +Z at z). */
+// a cork board covered in recipe cards (facing +Z at z)
 function corkBoard(cx: number, z: number): THREE.Group {
   const g = new THREE.Group();
   g.add(mesh(new THREE.BoxGeometry(1.3, 0.9, 0.04), woodMaterial("walnut"), cx, 1.75, z + 0.02));
@@ -656,7 +649,7 @@ function corkBoard(cx: number, z: number): THREE.Group {
   return g;
 }
 
-/** A brass "STUDY, please knock" plaque on a little walnut board (facing +Z at z = 0, centred on x = 0). */
+// a brass "STUDY, please knock" plaque on a little walnut board
 function studyPlaque(): THREE.Group {
   const tex = canvasTex(192, 76, (c) => {
     c.fillStyle = "#e8b923"; c.fillRect(0, 0, 192, 76);
@@ -670,7 +663,7 @@ function studyPlaque(): THREE.Group {
   return g;
 }
 
-/** A cross-stitch sampler with a stitched border and a little loaf (facing +Z at z). */
+// a cross-stitch sampler with a stitched border and a little loaf (facing +Z at z)
 function sampler(cx: number, y: number, z: number): THREE.Group {
   const tex = canvasTex(192, 160, (c) => {
     c.fillStyle = "#f3e7cf"; c.fillRect(0, 0, 192, 160);
@@ -695,7 +688,7 @@ function sampler(cx: number, y: number, z: number): THREE.Group {
   return g;
 }
 
-/** A walnut board of rolling pins resting on brass pegs, with a label (facing +Z at z). */
+// a walnut board of rolling pins resting on brass pegs, with a label
 function rollingPins(cx: number, z: number): THREE.Group {
   const g = new THREE.Group();
   const brass = plainMaterial(0xe8b923);
@@ -724,7 +717,7 @@ function rollingPins(cx: number, z: number): THREE.Group {
   return g;
 }
 
-/** A blueprint pinned to the wall: a croissant in cross section (facing +Z at z). */
+// a blueprint pinned to the wall: a croissant in cross section (facing +Z at z)
 function croissantBlueprint(cx: number, z: number): THREE.Group {
   const tex = canvasTex(224, 160, (c) => {
     c.fillStyle = "#3f66b0"; c.fillRect(0, 0, 224, 160);
@@ -756,18 +749,17 @@ function croissantBlueprint(cx: number, z: number): THREE.Group {
   return g;
 }
 
-/** A brick fireplace with glowing embers, a little trophy and candles on the mantel
- *  (built facing -Z, against a south wall at zWall). */
+// brick fireplace, built facing -Z
 function fireplace(cx: number, zWall: number): THREE.Group {
   const g = new THREE.Group();
   const brick = plainMaterial(0x8c4a3a), z = zWall - 0.15;
-  // Two pillars and a lintel around a sooty recess, so the fire inside shows.
+  // two pillars and a lintel around a sooty recess, so the fire inside shows
   for (const s of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.4, 1.25, 0.3), brick, cx + s * 0.75, 0.625, z));
   g.add(mesh(new THREE.BoxGeometry(1.1, 0.45, 0.3), brick, cx, 1.025, z));
   g.add(mesh(new THREE.BoxGeometry(1.1, 0.8, 0.04), plainMaterial(0x1d1418), cx, 0.4, zWall - 0.03, false));
   g.add(mesh(new THREE.BoxGeometry(2.2, 0.08, 0.42), woodMaterial("walnut"), cx, 1.29, z - 0.04));
   g.add(mesh(new THREE.BoxGeometry(1.5, 0.05, 0.55), plainMaterial(0x6b5a50), cx, 0.025, z - 0.22));
-  // Embers, two crossed logs and flames, glowing (no real light, so it doesn't change what the cat can see).
+  // embers, two crossed logs and flames, glowing
   g.add(mesh(new THREE.BoxGeometry(0.85, 0.05, 0.2), glowMaterial(0xff7a2e), cx, 0.075, z + 0.02, false));
   for (const [dx, rot] of [[-0.1, 0.25], [0.12, -0.2]] as const) {
     const log = mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.7, 6), woodMaterial("walnut"), cx + dx, 0.15, z + 0.02, false);
@@ -778,7 +770,7 @@ function fireplace(cx: number, zWall: number): THREE.Group {
     g.add(mesh(new THREE.ConeGeometry(r, h, 6), glowMaterial(0xffa53a), cx + dx, 0.18 + h / 2, z, false));
     g.add(mesh(new THREE.ConeGeometry(r * 0.55, h * 0.6, 6), glowMaterial(0xffe08a), cx + dx, 0.18 + h * 0.3, z - 0.06, false));
   }
-  // On the mantel: candles, a family photo leaning on the wall, a little gold trophy.
+  // on the mantel: candles, a family photo leaning on the wall, a little gold trophy
   for (const dx of [-0.9, -0.76, 0.9]) {
     g.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 6), plainMaterial(0xf3e7cf), cx + dx, 1.41, z));
     g.add(mesh(new THREE.ConeGeometry(0.016, 0.045, 4), glowMaterial(0xffc35a), cx + dx, 1.515, z, false));
@@ -798,40 +790,40 @@ function fireplace(cx: number, zWall: number): THREE.Group {
   return g;
 }
 
-/** The bakers' study, and the little hall outside it (Level 4). */
+// the bakers' study, and the little hall outside it (Level 4)
 function study(grid: Grid): THREE.Group {
   const g = new THREE.Group();
   const north: WallFace = { axis: "z", face: 1 };
-  /** Hang something built facing +Z on a wall that runs along Z (facing +X or -X). */
+  // hang something built facing +Z on a wall that runs along Z (facing +X or -X)
   const sideWall = (o: THREE.Group, face: number, z: number, facing: 1 | -1): THREE.Group => {
     o.rotation.y = facing * (Math.PI / 2);
     o.position.set(face, 0, z);
     return onWall(o, { axis: "x", face });
   };
-  // The study (right of the wall at column 12): bookshelves, Sir Crumbs's portrait, a certificate.
+  // the study: bookshelves, Sir Crumbs's portrait, a certificate
   g.add(onWall(bookshelves(13.3, 17.7, 1), north));
   g.add(onWall(catPortrait(20.3, 1.85, 1), north));
   g.add(onWall(certificate(22.8, 1.8, 1), north));
-  // Its east wall: Grandma's rolling pins. Its west wall: a clock, and a croissant blueprint.
+  // its east wall: Grandma's rolling pins
   g.add(sideWall(rollingPins(0, 0), grid.width - 1, 3.8, -1));
   g.add(sideWall(wallClock(0, 2.1, 0), 13, 3, 1));
   g.add(sideWall(croissantBlueprint(0, 0), 13, 9.6, 1));
-  // The little hall (left): recipe cards, family photos, a sampler, and a mirror and plaque by the study door.
+  // the little hall (left)
   g.add(onWall(corkBoard(3.7, 1), north));
   g.add(onWall(wallPhotos(9.4, 1), north));
   g.add(sideWall(sampler(0, 1.75, 0), 1, 6.5, 1));
   g.add(sideWall(studyPlaque(), 12, 5.25, -1));
   g.add(sideWall(hallMirror(0, 0), 12, 9.4, -1));
-  // The fireplace, on the south wall of the study (that wall only stands in the close-up view).
+  // the fireplace, on the south wall of the study
   const fire = fireplace(21, grid.height - 1);
   fire.userData.closeOnly = true;
   g.add(fire);
   return g;
 }
 
-// --- Level 5: the family's living room ---
+// Level 5: the family's living room
 
-/** A gold-framed painting of a wheat field and a windmill at sunset (facing +Z at z). */
+// a gold-framed painting of a wheat field and a windmill at sunset
 function windmillPainting(cx: number, y: number, z: number): THREE.Group {
   const tex = canvasTex(320, 140, (c) => {
     c.fillStyle = "#f2c79a"; c.fillRect(0, 0, 320, 140);
@@ -859,7 +851,7 @@ function windmillPainting(cx: number, y: number, z: number): THREE.Group {
   return g;
 }
 
-/** A little framed photo hanging flat on a wall (facing +Z at z). */
+// a little framed photo hanging flat on a wall (facing +Z at z)
 function smallFrame(cx: number, y: number, z: number, photo: number, w = 0.34, h = 0.27): THREE.Group {
   const g = new THREE.Group();
   g.add(mesh(new THREE.BoxGeometry(w, h, 0.03), woodMaterial(photo % 2 ? "oak" : "walnut"), cx, y, z + 0.015));
@@ -867,12 +859,12 @@ function smallFrame(cx: number, y: number, z: number, photo: number, w = 0.34, h
   return g;
 }
 
-/** Two floating shelves: a retro radio, plants, photos and a tiny Sir Crumbs figurine (facing +Z at z). */
+// two floating shelves
 function floatingShelves(cx: number, z: number): THREE.Group {
   const g = new THREE.Group();
   const wood = woodMaterial("oak");
   for (const y of [1.45, 2.05]) g.add(mesh(new THREE.BoxGeometry(1.5, 0.05, 0.26), wood, cx, y, z + 0.13));
-  // Lower shelf: the radio and a plant.
+  // lower shelf: the radio and a plant
   g.add(mesh(new THREE.BoxGeometry(0.44, 0.25, 0.18), plainMaterial(0xe8826e), cx - 0.38, 1.6, z + 0.12));
   g.add(mesh(new THREE.BoxGeometry(0.2, 0.15, 0.01), plainMaterial(0xf3e7cf), cx - 0.46, 1.6, z + 0.215));
   const dial = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.02, 8), plainMaterial(0x6b4430), cx - 0.24, 1.6, z + 0.215, false);
@@ -884,7 +876,7 @@ function floatingShelves(cx: number, z: number): THREE.Group {
     g.add(mesh(new THREE.IcosahedronGeometry(0.065, 0), plainMaterial(i % 2 ? 0x5f9a5a : 0x4f8a4c), cx + 0.42 + Math.cos(a) * 0.08, 1.68 + (i % 3) * 0.04, z + 0.13 + Math.sin(a) * 0.05));
   }
   for (let i = 0; i < 4; i++) g.add(mesh(new THREE.IcosahedronGeometry(0.045, 0), plainMaterial(0x5f9a5a), cx + 0.5, 1.42 - i * 0.08, z + 0.2 + Math.sin(i * 1.7) * 0.03));
-  // Upper shelf: two standing photos, books, and the little ginger figurine.
+  // upper shelf: two standing photos, books, and the little ginger figurine
   for (const [dx, i] of [[-0.5, 0], [-0.2, 2]] as const) {
     const f = smallFrame(0, 0, 0, i, 0.26, 0.21);
     f.position.set(cx + dx, 2.18, z + 0.1);
@@ -902,7 +894,7 @@ function floatingShelves(cx: number, z: number): THREE.Group {
   return g;
 }
 
-/** A cuckoo clock: a little wooden chalet with the bird at its door and pine-cone weights (facing +Z at z). */
+// a cuckoo clock
 function cuckooClock(cx: number, z: number): THREE.Group {
   const g = new THREE.Group();
   const wood = woodMaterial("walnut"), y = 2.1;
@@ -925,7 +917,7 @@ function cuckooClock(cx: number, z: number): THREE.Group {
   const beak = mesh(new THREE.ConeGeometry(0.014, 0.04, 4), plainMaterial(0xe8893a), cx, y + 0.13, z + 0.27, false);
   beak.rotation.x = Math.PI / 2;
   g.add(beak);
-  // Two pine-cone weights on chains, and the pendulum.
+  // two pine-cone weights on chains, and the pendulum
   for (const s of [-1, 1]) {
     g.add(mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.5 + s * 0.08, 3), metalMaterial(), cx + s * 0.09, y - 0.47 + s * 0.04, z + 0.08, false));
     const cone = mesh(new THREE.ConeGeometry(0.035, 0.14, 6), plainMaterial(0x8a5a3b), cx + s * 0.09, y - 0.79 + s * 0.08, z + 0.08, false);
@@ -938,7 +930,7 @@ function cuckooClock(cx: number, z: number): THREE.Group {
   return g;
 }
 
-/** The kids' crayon drawings taped up low (facing +Z at z): Sir Crumbs, their house, a rainbow. */
+// the kids' crayon drawings taped up low: Sir Crumbs, their house, a rainbow
 function crayonDrawings(cx: number, z: number): THREE.Group {
   const pics = [
     canvasTex(128, 96, (c) => {
@@ -985,7 +977,7 @@ function crayonDrawings(cx: number, z: number): THREE.Group {
   return g;
 }
 
-/** A painted wooden height chart with the kids' pencil marks (facing +Z at z). */
+// a painted wooden height chart with the kids' pencil marks (facing +Z at z)
 function heightChart(cx: number, z: number): THREE.Group {
   const tex = canvasTex(48, 320, (c) => {
     c.fillStyle = "#f3e7cf"; c.fillRect(0, 0, 48, 320);
@@ -1006,7 +998,7 @@ function heightChart(cx: number, z: number): THREE.Group {
   return g;
 }
 
-/** Three decorative plates painted with flowers (facing +Z at z). */
+// Three decorative plates painted with flowers (facing +Z at z)
 function wallPlates(cx: number, z: number): THREE.Group {
   const tex = canvasTex(128, 128, (c) => {
     c.fillStyle = "#fbf6ec"; c.fillRect(0, 0, 128, 128);
@@ -1031,7 +1023,7 @@ function wallPlates(cx: number, z: number): THREE.Group {
   return g;
 }
 
-/** A sunburst mirror: a round mirror ringed with gold rays (facing +Z at z). */
+// a sunburst mirror: a round mirror ringed with gold rays (facing +Z at z)
 function sunburstMirror(cx: number, y: number, z: number): THREE.Group {
   const g = new THREE.Group();
   const gold = plainMaterial(0xe8b923);
@@ -1052,7 +1044,7 @@ function sunburstMirror(cx: number, y: number, z: number): THREE.Group {
   return g;
 }
 
-/** A film poster: THE CAT WHO ATE THE MOON (facing +Z at z). */
+// a film poster: THE CAT WHO ATE THE MOON (facing +Z at z)
 function filmPoster(cx: number, z: number): THREE.Group {
   const tex = canvasTex(160, 224, (c) => {
     c.fillStyle = "#2d3e73"; c.fillRect(0, 0, 160, 224);
@@ -1077,7 +1069,7 @@ function filmPoster(cx: number, z: number): THREE.Group {
   return g;
 }
 
-/** The closet door: white, panelled and firmly shut, with a "NO CATS!" note (facing +Z at z = 0, centred on x = 0). */
+// the closet door: white, panelled and firmly shut, with a "NO CATS!" note
 function closetDoor(): THREE.Group {
   const g = new THREE.Group();
   const white = plainMaterial(0xf7f0e3), trim = plainMaterial(0xece0cb);
@@ -1100,7 +1092,7 @@ function closetDoor(): THREE.Group {
   return g;
 }
 
-/** Closet shelves: folded towels, a shoebox and the board games (facing +Z at z). */
+// closet shelves: folded towels, a shoebox and the board games (facing +Z at z)
 function closetShelves(cx: number, z: number): THREE.Group {
   const g = new THREE.Group();
   const wood = woodMaterial("pine");
@@ -1115,7 +1107,7 @@ function closetShelves(cx: number, z: number): THREE.Group {
   return g;
 }
 
-/** A broom (hung on the wall, clear of the floor). */
+// a broom (hung on the wall, clear of the floor)
 function broom(): THREE.Group {
   const g = new THREE.Group();
   g.add(mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.35, 5), woodMaterial("oak"), 0, 0.95, 0));
@@ -1124,7 +1116,7 @@ function broom(): THREE.Group {
   return g;
 }
 
-/** Sir Crumbs's cushion: a big round plum velvet cushion with gold piping and tassels, at his perch. */
+// Sir Crumbs's cushion
 function catCushion(x: number, z: number): THREE.Group {
   const g = new THREE.Group();
   const velvet = plainMaterial(0x6b3a78), gold = plainMaterial(0xe8b923);
@@ -1140,7 +1132,7 @@ function catCushion(x: number, z: number): THREE.Group {
   return g;
 }
 
-/** A big skylight in the ceiling over the blue rug: night sky, a slice of moon and stars, in a white frame. */
+// a big skylight in the ceiling over the blue rug
 function skylight(cx: number, cz: number, w: number, d: number): THREE.Group {
   const tex = canvasTex(256, 224, (c) => {
     c.fillStyle = "#2d3e73"; c.fillRect(0, 0, 256, 224);
@@ -1164,46 +1156,47 @@ function skylight(cx: number, cz: number, w: number, d: number): THREE.Group {
   return g;
 }
 
-/** The family's living room (Level 5), and the closet off it. */
+// the family's living room (Level 5), and the closet off it
 function living_room(grid: Grid): THREE.Group {
   const g = new THREE.Group();
   const north: WallFace = { axis: "z", face: 1 };
-  /** Hang something built facing +Z on a wall that runs along Z (facing +X or -X). */
+  // hang something built facing +Z on a wall that runs along Z (facing +X or -X)
   const sideWall = (o: THREE.Group, face: number, z: number, facing: 1 | -1): THREE.Group => {
     o.rotation.y = facing * (Math.PI / 2);
     o.position.set(face, 0, z);
     return onWall(o, { axis: "x", face });
   };
-  /** The south wall only stands in the close-up view, so things on it only show then. */
+  // the south wall only stands in the close-up view, so things on it only show then
   const southWall = (o: THREE.Group, x: number): THREE.Group => {
     o.rotation.y = Math.PI;
     o.position.set(x, 0, grid.height - 1);
     o.userData.closeOnly = true;
     return o;
   };
-  // North wall: shelves by the closet, the windmill painting over the couch, the cuckoo clock, two photos.
+  // north wall: shelves by the closet, the windmill painting over the couch, the cuckoo clock, two
+  // photos
   g.add(onWall(floatingShelves(7, 1), north));
   g.add(onWall(windmillPainting(14, 1.85, 1), north));
   g.add(onWall(cuckooClock(20.6, 1), north));
   g.add(onWall(smallFrame(22.9, 1.95, 1, 0), north));
   g.add(onWall(smallFrame(23.6, 1.7, 1, 1, 0.28, 0.34), north));
-  // The closet: its door (from the living room), and shelves and a broom hung up inside.
+  // the closet: its door, and shelves and a broom hung up inside
   g.add(sideWall(closetDoor(), 5, 2, 1));
   g.add(sideWall(closetShelves(0, 0), 1, 2, 1));
   const b = broom();
   b.position.set(3.55, 0.3, 1.08);
   g.add(onWall(b, north));
-  // West wall: a sunburst mirror, the kids' drawings, the height chart by the spawn.
+  // west wall: a sunburst mirror, the kids' drawings, the height chart by the spawn
   g.add(sideWall(sunburstMirror(0, 1.9, 0), 1, 7.3, 1));
   g.add(sideWall(crayonDrawings(0, 0), 1, 9.2, 1));
   g.add(sideWall(heightChart(0, 0), 1, 13.2, 1));
-  // East wall: plates, and photos by the porch door.
+  // east wall: plates, and photos by the porch door
   g.add(sideWall(wallPlates(0, 0), grid.width - 1, 3.2, -1));
   g.add(sideWall(smallFrame(0, 1.8, 0, 2, 0.4, 0.32), grid.width - 1, 10.8, -1));
-  // South wall (close view): bookshelves and a film poster.
+  // south wall (close view): bookshelves and a film poster
   g.add(southWall(bookshelves(-2.2, 2.2, 0), 6));
   g.add(southWall(filmPoster(0, 0), 17.5));
-  // Sir Crumbs's cushion at his perch, and the skylight the moonlight comes through (close view).
+  // Sir Crumbs's cushion at his perch, and the skylight the moonlight comes through (close view)
   if (grid.catStart) g.add(catCushion(grid.catStart.x + 0.5, grid.catStart.y + 0.58));
   const sky = skylight(13, 7.5, 2.3, 2.0);
   sky.userData.closeOnly = true;
@@ -1211,9 +1204,10 @@ function living_room(grid: Grid): THREE.Group {
   return g;
 }
 
-// --- Level 6: the laundry room ---
+// Level 6: the laundry room
 
-/** A clothesline across the room, sagging a little, with shirts, a towel and pairs of socks pegged on (close view). */
+// a clothesline across the room, sagging a little, with shirts, a towel and pairs of socks pegged on
+// (close view)
 function clothesline(x0: number, x1: number, z: number, y: number): THREE.Group {
   const g = new THREE.Group();
   const sag = (x: number): number => y - 0.25 * Math.sin(((x - x0) / (x1 - x0)) * Math.PI);
@@ -1227,7 +1221,7 @@ function clothesline(x0: number, x1: number, z: number, y: number): THREE.Group 
     rope.push(seg);
   }
   g.add(mesh(mergeGeometries(rope), plainMaterial(0xe9d8bd), 0, 0, 0, false));
-  // What hangs on it: [x, kind, colour].
+  // what hangs on it: [x, kind, colour]
   const things: Array<[number, "shirt" | "sock" | "towel", number]> = [
     [3.5, "shirt", 0x9db4ff], [5.2, "sock", 0xe8826e], [5.6, "sock", 0xe8826e], [7.5, "towel", 0xf2c14e],
     [10.5, "shirt", 0xf3e7cf], [12.4, "sock", 0x7cc26b], [12.8, "sock", 0x6b5b95], [15.5, "towel", 0x9fd8c4],
@@ -1255,7 +1249,7 @@ function clothesline(x0: number, x1: number, z: number, y: number): THREE.Group 
   return g;
 }
 
-/** A cork board of odd socks: "LOST SOCKS" (facing +Z at z). */
+// a cork board of odd socks: "LOST SOCKS" (facing +Z at z)
 function lostSocks(cx: number, z: number): THREE.Group {
   const head = canvasTex(192, 40, (c) => {
     c.fillStyle = "#f3e7cf"; c.fillRect(0, 0, 192, 40);
@@ -1277,7 +1271,7 @@ function lostSocks(cx: number, z: number): THREE.Group {
   return g;
 }
 
-/** A folded ironing board leaning against a wall (facing +Z at z). */
+// a folded ironing board leaning against a wall (facing +Z at z)
 function ironingBoard(cx: number, z: number): THREE.Group {
   const g = new THREE.Group();
   const board = mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.35, 10, 1, false, 0, Math.PI), plainMaterial(0x9fd8c4), cx, 0.72, z + 0.08);
@@ -1292,7 +1286,7 @@ function ironingBoard(cx: number, z: number): THREE.Group {
   return g;
 }
 
-/** The laundry rota: a little chalkboard (facing +Z at z). */
+// the laundry rota: a little chalkboard (facing +Z at z)
 function laundryRota(cx: number, z: number): THREE.Group {
   const tex = canvasTex(176, 132, (c) => {
     c.fillStyle = "#2f3a34"; c.fillRect(0, 0, 176, 132);
@@ -1308,7 +1302,7 @@ function laundryRota(cx: number, z: number): THREE.Group {
   return g;
 }
 
-/** A high shelf over the machines: detergent, a pot of pegs and a trailing plant (facing +Z at z). */
+// a high shelf over the machines: detergent, a pot of pegs and a trailing plant
 function highShelf(x0: number, x1: number, z: number): THREE.Group {
   const g = new THREE.Group();
   const y = 2.4;
@@ -1328,7 +1322,7 @@ function highShelf(x0: number, x1: number, z: number): THREE.Group {
   return g;
 }
 
-/** The family's laundry room (Level 6). */
+// the family's laundry room (Level 6)
 function laundry(grid: Grid): THREE.Group {
   const g = new THREE.Group();
   const north: WallFace = { axis: "z", face: 1 };
@@ -1337,40 +1331,40 @@ function laundry(grid: Grid): THREE.Group {
     o.position.set(face, 0, z);
     return onWall(o, { axis: "x", face });
   };
-  // Over the machines, a high shelf; by the washer, the lost-socks board.
+  // over the machines, a high shelf, by the washer, the lost-socks board
   g.add(onWall(highShelf(9.2, 17.8, 1), north));
   g.add(onWall(lostSocks(20.6, 1), north));
   g.add(onWall(laundryRota(5.5, 1), north));
-  // The ironing board on the west wall, the rota on the east wall.
+  // the ironing board on the west wall, the rota on the east wall
   g.add(sideWall(ironingBoard(0, 0), 1, 6.6, 1));
   g.add(sideWall(laundryRota(0, 0), grid.width - 1, 5, -1));
-  // The high window the moonlight comes through, on the south wall (close view).
+  // the high window the moonlight comes through, on the south wall (close view)
   const win = windowOnNorth(0, 1.4, 0);
   win.rotation.y = Math.PI;
   win.position.set(20.5, 0.3, grid.height - 1);
   win.userData.closeOnly = true;
   g.add(win);
-  // The clothesline across the room (close view, so the overview stays clear).
+  // the clothesline across the room (close view, so the overview stays clear)
   const line = clothesline(1.2, grid.width - 1.2, 7, 2.55);
   line.userData.closeOnly = true;
   g.add(line);
   return g;
 }
 
-// --- Level 7: the coquette bedroom ---
+// Level 7: the coquette bedroom
 
-/** A low-poly ellipsoid (plush bodies and heads). */
+// a low-poly ellipsoid (plush bodies and heads)
 function ellipsoid(rx: number, ry: number, rz: number, seg = 8): THREE.BufferGeometry {
   return new THREE.SphereGeometry(1, seg, Math.max(4, Math.round(seg * 0.7))).scale(rx, ry, rz);
 }
 
-/** The bed itself: a quilted blush mattress over the whole frame, pillows, a ruffle, canopy posts with sheer drapes and bows. */
+// the bed itself
 function canopyBed(x0: number, z0: number, x1: number, z1: number): THREE.Group {
   const g = new THREE.Group();
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0;
   const top = 0.82;
   g.add(mesh(new RoundedBoxGeometry(w, 0.18, d, 2, 0.06), plainMaterial(0xfbf6ef), cx, top, cz));
-  // The quilt over most of it, in soft squares, and a lace ruffle round its edge (short, so the gaps under the bed show).
+  // the quilt over most of it, in soft squares, and a lace ruffle round its edge
   g.add(mesh(new RoundedBoxGeometry(w + 0.06, 0.08, d - 1.2, 2, 0.04), plainMaterial(0xf7c9d2), cx, top + 0.11, cz + 0.6));
   for (let i = 0; i < 6; i++) {
     for (let k = 0; k < 3; k++) {
@@ -1379,10 +1373,10 @@ function canopyBed(x0: number, z0: number, x1: number, z1: number): THREE.Group 
   }
   for (const side of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.03, 0.22, d - 1.2), plainMaterial(0xf7dbe0), cx + side * (w / 2 + 0.04), top - 0.04, cz + 0.6, false));
   g.add(mesh(new THREE.BoxGeometry(w + 0.06, 0.22, 0.03), plainMaterial(0xf7dbe0), cx, top - 0.04, z1 + 0.02, false));
-  // Pillows: two big ones and a heart.
+  // pillows: two big ones and a heart
   for (const dx of [-1.4, 1.4]) g.add(mesh(new RoundedBoxGeometry(1.5, 0.3, 0.7, 2, 0.12), plainMaterial(0xfbf6ef), cx + dx, top + 0.22, z0 + 0.9));
   g.add(heart(0xf2b8c0, cx, top + 0.38, z0 + 1.25, 1.4));
-  // Canopy posts at the corners, a rail round the top, sheer drapes at the head and bows on the posts.
+  // canopy posts at the corners, a rail round the top, sheer drapes at the head and bows on the posts
   const post = plainMaterial(0xfbf6ef);
   const h = 2.6;
   for (const [x, z] of [[x0 + 0.1, z0 + 0.1], [x1 - 0.1, z0 + 0.1], [x0 + 0.1, z1 - 0.1], [x1 - 0.1, z1 - 0.1]]) {
@@ -1403,7 +1397,7 @@ function canopyBed(x0: number, z0: number, x1: number, z1: number): THREE.Group 
   return g;
 }
 
-/** A framed print of a pink heart, or a bow, on the wall (facing +Z at z). */
+// a framed print of a pink heart, or a bow, on the wall (facing +Z at z)
 function heartFrame(cx: number, y: number, z: number, color: number): THREE.Group {
   const g = new THREE.Group();
   g.add(mesh(new THREE.BoxGeometry(0.46, 0.56, 0.04), plainMaterial(0xe8b923), cx, y, z + 0.02));
@@ -1412,7 +1406,7 @@ function heartFrame(cx: number, y: number, z: number, color: number): THREE.Grou
   return g;
 }
 
-/** A shelf of plushies: a bear, a bunny and a little cat that looks suspiciously like Sir Crumbs (facing +Z at z). */
+// a shelf of plushies
 function plushShelf(cx: number, z: number): THREE.Group {
   const g = new THREE.Group();
   g.add(mesh(new THREE.BoxGeometry(1.5, 0.05, 0.3), woodMaterial("painted"), cx, 1.9, z + 0.15));
@@ -1432,7 +1426,7 @@ function plushShelf(cx: number, z: number): THREE.Group {
   return g;
 }
 
-/** The coquette bedroom (Level 7, the finale). */
+// the coquette bedroom (Level 7, the finale)
 function bedroom(grid: Grid): THREE.Group {
   const g = new THREE.Group();
   const north: WallFace = { axis: "z", face: 1 };
@@ -1441,18 +1435,18 @@ function bedroom(grid: Grid): THREE.Group {
     o.position.set(face, 0, z);
     return onWall(o, { axis: "x", face });
   };
-  // The canopy bed over its frame (9–16, 1–6).
+  // the canopy bed over its frame (9–16, 1–6)
   g.add(canopyBed(9, 1, 17, 7));
-  // Pastel bunting and fairy lights along the back wall, heart prints, a plush shelf.
+  // pastel bunting and fairy lights along the back wall, heart prints, a plush shelf
   g.add(onWall(bunting(1.2, 8.6, 2.55, 1), north));
   g.add(onWall(bunting(17.4, 24.8, 2.55, 1), north));
   g.add(onWall(heartFrame(5.5, 1.75, 1, 0xf2b8c0), north));
   g.add(onWall(heartFrame(6.3, 1.95, 1, 0xcfe3f0), north));
   g.add(onWall(plushShelf(20.5, 1), north));
-  // A heart print and a hallway-style oval mirror on the side walls.
+  // a heart print and a hallway-style oval mirror on the side walls
   g.add(sideWall(heartFrame(0, 1.8, 0, 0xe9d3f2), 1, 5.5, 1));
   g.add(sideWall(hallMirror(0, 0), grid.width - 1, 4, -1));
-  // The moonlit window over the yellow rug, on the south wall (close view).
+  // the moonlit window over the yellow rug, on the south wall (close view)
   const win = windowOnNorth(0, 1.9, 0);
   win.rotation.y = Math.PI;
   win.position.set(11.5, 0, grid.height - 1);

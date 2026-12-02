@@ -1,8 +1,4 @@
-// Items and jars (PLAN.md Sections 4.6, 4.7 and 11).
-//
-// Items: a small gold model on the floor, or on the carrier's back.
-// Jars: a mason jar (lid on) around a jarred player, with a ring that fills
-// while two friends hold F to free them.
+// items and jars. Items: a small gold model on the floor, or on the carrier's back
 
 import * as THREE from "three";
 import { PALETTE } from "../render/palette";
@@ -10,7 +6,7 @@ import { toon, toonMesh } from "../render/Toon";
 import { LID_HEIGHT, LID_SEAT, buildMasonJar, buildMasonLid } from "./MasonJar";
 import { goldenCroissant } from "./RooftopSet";
 
-/** Food (Level 5): a strawberry, a wedge of cheese, or a little heap of blueberries. */
+// food (Level 5): a strawberry, a wedge of cheese, or a little heap of blueberries
 function buildFood(kind: string): THREE.Group {
   const g = new THREE.Group();
   if (kind === "strawberry") {
@@ -40,7 +36,7 @@ function buildFood(kind: string): THREE.Group {
   return g;
 }
 
-/** A food spot: there while it's ready, shrinks away when taken, pops back when it grows back. */
+// a food spot: there while it's ready, shrinks away when taken, pops back when it grows back
 export class FoodView {
   readonly root: THREE.Group;
   private t = Math.random() * 6;
@@ -62,7 +58,7 @@ export class FoodView {
   }
 }
 
-/** Placeholder item models by name (Route B). GLB models replace these in Phase 8. */
+// placeholder item models by name (Route B). GLB models replace these in Phase 8
 function buildItem(model: string): THREE.Group {
   const g = new THREE.Group();
   if (model === "thimble") {
@@ -72,7 +68,7 @@ function buildItem(model: string): THREE.Group {
     dimples.position.y = 0.15;
     g.add(cup, dimples);
   } else if (model === "honey_jar") {
-    // The big jar with the bee on it.
+    // the big jar with the bee on it
     const jar = toonMesh(new THREE.CylinderGeometry(0.17, 0.15, 0.32, 9), PALETTE.cheese);
     jar.position.y = 0.16;
     const lid = toonMesh(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 9), PALETTE.gold);
@@ -93,7 +89,7 @@ function buildItem(model: string): THREE.Group {
     c.position.y = 0.2;
     g.add(c);
   } else if (model === "sock") {
-    // The sparkly sock: pink and cream stripes, a heel, and glitter.
+    // the sparkly sock: pink and cream stripes, a heel, and glitter
     const leg = new THREE.Group();
     for (let i = 0; i < 4; i++) {
       const band = toonMesh(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 9), i % 2 ? PALETTE.paper : 0xe8829a, { outline: i === 0 });
@@ -111,7 +107,7 @@ function buildItem(model: string): THREE.Group {
     }
     g.add(leg);
   } else if (model === "blue_button") {
-    // A big sewing button with four holes, standing on its edge so it shows as it turns.
+    // a big sewing button with four holes, standing on its edge so it shows as it turns
     const button = new THREE.Group();
     button.add(toonMesh(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 14), PALETTE.blueberry));
     for (const y of [-0.021, 0.021]) {
@@ -136,7 +132,7 @@ function buildItem(model: string): THREE.Group {
   return g;
 }
 
-/** The Roomba (Level 7): a pastel robot vacuum with a bumper and a blinking light. */
+// the Roomba (Level 7): a pastel robot vacuum with a bumper and a blinking light
 export class RoombaView {
   readonly root = new THREE.Group();
   private readonly light: THREE.Mesh;
@@ -151,7 +147,7 @@ export class RoombaView {
     top.position.y = 0.155;
     this.light = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshBasicMaterial({ color: PALETTE.leaf }));
     this.light.position.set(0, 0.17, 0.24);
-    // A little bow on top, for the coquette bedroom.
+    // a little bow on top, for the coquette bedroom
     for (const s of [-1, 1]) {
       const loop = toonMesh(new THREE.SphereGeometry(0.05, 7, 5).scale(1.4, 0.6, 0.8), 0xd9809a, { outline: false });
       loop.position.set(s * 0.06, 0.19, -0.05);
@@ -179,7 +175,7 @@ export class ItemView {
     this.root.name = `item-${id}`;
   }
 
-  /** "It's also blue now. Don't ask." The item takes the colour of a coloured Kiwi carrying it (null = its own). */
+  // "It's also blue now. Don't ask."
   setTint(color: number | null): void {
     if (color === this.tint) return;
     this.tint = color;
@@ -195,14 +191,14 @@ export class ItemView {
     for (const t of this.tintMats) t.mat.color.copy(color === null ? t.base : new THREE.Color(color));
   }
 
-  /** On the floor: gently bob and turn so it catches the eye. */
+  // on the floor: gently bob and turn so it catches the eye
   onFloor(x: number, z: number, dt: number, base = 0): void {
     this.t += dt;
     this.root.position.set(x, base + 0.03 + Math.sin(this.t * 2.5) * 0.03, z);
     this.root.rotation.y += dt * 0.8;
   }
 
-  /** Carried: sits on the carrier's back (heavy loot is held up higher). */
+  // carried: sits on the carrier's back (heavy loot is held up higher)
   onBack(carrier: THREE.Object3D, height: number, heavy = false): void {
     if (this.root.parent !== carrier) carrier.add(this.root);
     this.root.position.set(0, heavy ? height + 0.15 : height, heavy ? -0.05 : -0.14);
@@ -218,7 +214,7 @@ export class JarView {
 
   constructor() {
     this.root.name = "jar";
-    // The mason jar the cat put you in, lid screwed on (game/MasonJar.ts).
+    // the mason jar the cat put you in, lid screwed on (game/MasonJar.ts)
     const lid = buildMasonLid();
     lid.position.y = LID_SEAT;
     this.root.add(buildMasonJar(), lid);
@@ -238,7 +234,7 @@ export class JarView {
       this.ring.quaternion.copy(camera.quaternion);
       if (Math.abs(rescue - this.shownProgress) > 0.01) {
         this.ring.geometry.dispose();
-        // Start at the top and fill clockwise.
+        // start at the top and fill clockwise
         this.ring.geometry = new THREE.RingGeometry(0.2, 0.27, 32, 1, Math.PI / 2 - rescue * Math.PI * 2, rescue * Math.PI * 2);
         this.shownProgress = rescue;
       }
@@ -246,7 +242,7 @@ export class JarView {
   }
 }
 
-/** A ring that fills clockwise, always facing the camera: rescue and lock-pick progress. */
+// a ring that fills clockwise, always facing the camera
 export class ProgressRing {
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private shown = -1;
@@ -265,7 +261,7 @@ export class ProgressRing {
     this.mesh.quaternion.copy(camera.quaternion);
     if (Math.abs(progress - this.shown) > 0.01) {
       this.mesh.geometry.dispose();
-      // Start at the top and fill clockwise.
+      // start at the top and fill clockwise
       this.mesh.geometry = new THREE.RingGeometry(this.inner, this.outer, 32, 1, Math.PI / 2 - progress * Math.PI * 2, progress * Math.PI * 2);
       this.shown = progress;
     }

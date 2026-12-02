@@ -1,6 +1,5 @@
-// Pings (PLAN.md Sections 2 and 11): keys 1–4 drop a hand-drawn stamp on the
-// floor at the mouse cursor: 1 "Go here" (arrow), 2 "Cat!" (exclamation),
-// 3 "Wait" (hand), 4 "Help" ("?"). Stamps bounce in and fade after 4 s.
+// pings: keys 1–4 drop a hand-drawn stamp on the floor at the mouse cursor: 1 "Go here" (arrow), 2
+// "Cat!"
 
 import * as THREE from "three";
 import { PALETTE, css } from "../render/palette";
@@ -21,7 +20,7 @@ function stampTexture(kind: number): THREE.CanvasTexture {
   g.lineJoin = "round";
   g.strokeStyle = css(PALETTE.ink);
   g.fillStyle = css(COLORS[kind]);
-  // A wobbly round stamp.
+  // a wobbly round stamp
   g.beginPath();
   for (let i = 0; i <= 24; i++) {
     const a = (i / 24) * Math.PI * 2;
@@ -33,11 +32,11 @@ function stampTexture(kind: number): THREE.CanvasTexture {
   g.stroke();
   g.fillStyle = css(PALETTE.ink);
   if (kind === 1) {
-    // Arrow pointing down at the spot.
+    // arrow pointing down at the spot
     g.beginPath(); g.moveTo(64, 28); g.lineTo(64, 92); g.stroke();
     g.beginPath(); g.moveTo(40, 70); g.lineTo(64, 96); g.lineTo(88, 70); g.stroke();
   } else if (kind === 3) {
-    // A raised hand.
+    // a raised hand
     g.beginPath(); g.arc(64, 78, 18, 0, Math.PI * 2); g.stroke();
     for (const x of [48, 58, 70, 80]) { g.beginPath(); g.moveTo(x, 66); g.lineTo(x + (x - 64) * 0.2, 34); g.stroke(); }
   } else {
@@ -60,7 +59,7 @@ export class Pings {
   private readonly ray = new THREE.Raycaster();
   private readonly floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
-  /** Where on the floor the mouse points, or null. */
+  // where on the floor the mouse points, or null
   floorPoint(mouseX: number, mouseY: number, camera: THREE.Camera): THREE.Vector3 | null {
     const ndc = new THREE.Vector2((mouseX / window.innerWidth) * 2 - 1, -(mouseY / window.innerHeight) * 2 + 1);
     this.ray.setFromCamera(ndc, camera);
@@ -84,7 +83,7 @@ export class Pings {
     for (let i = this.stamps.length - 1; i >= 0; i--) {
       const s = this.stamps[i];
       s.age += dt;
-      // Drop in with a bounce, then fade over the last second.
+      // drop in with a bounce, then fade over the last second
       const k = Math.min(1, s.age / 0.35);
       const bounce = k < 1 ? 1.6 - 0.6 * k + Math.sin(k * Math.PI) * 0.3 : 1;
       s.mesh.scale.setScalar(bounce);

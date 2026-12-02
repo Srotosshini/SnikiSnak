@@ -1,12 +1,10 @@
-// Level 7 — The Bedroom (PLAN.md Section 7).
-// The map is copied character for character from PLAN.md. Don't edit it by hand
-// without updating PLAN.md too: shared/test/levels.test.ts compares them.
+// Level 7, The Bedroom
 
 import type { LevelDef } from "../types.js";
 
 export const L7: LevelDef = {
   id: 7, key: "bedroom", name: "The Bedroom",
-  // The finale: the Golden Croissant itself, under the bed.
+  // the finale: the Golden Croissant itself, under the bed
   listItem: { kind: "croissant", name: "THE GOLDEN CROISSANT", model: "croissant" },
   map: [
     "##########################",

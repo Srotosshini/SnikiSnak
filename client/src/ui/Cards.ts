@@ -1,6 +1,4 @@
-// The tutorial card slot (PLAN.md Sections 4.9 and 13): a small taped paper
-// card in the top-left corner. Each card hides after 6 s or on Enter, and isn't
-// shown again once seen (unless reset in Settings).
+// the tutorial card slot: a small taped paper card in the top-left corner
 
 import { CARDS, markCardSeen, seenCards } from "../content/cards";
 import type { GameAudio } from "../audio";
@@ -21,7 +19,7 @@ export class Cards {
     window.addEventListener("keydown", this.onKey);
   }
 
-  /** Queue cards to show one at a time; seen ones are skipped. */
+  // queue cards to show one at a time, seen ones are skipped
   show(ids: readonly string[]): void {
     const seen = seenCards();
     for (const id of ids) {

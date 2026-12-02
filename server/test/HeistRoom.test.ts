@@ -6,7 +6,7 @@ import appConfig from "../src/app.config.js";
 import { CODE_LETTERS, makeRoomCode, normalizeCode } from "../src/rooms/roomCode.js";
 import type { HeistRoom } from "../src/rooms/HeistRoom.js";
 
-/** Wait until a condition holds (patches only arrive when something changes, so don't wait for one). */
+// wait until a condition holds
 async function waitFor(cond: () => boolean, ms = 2000): Promise<void> {
   const until = Date.now() + ms;
   while (!cond()) {
@@ -27,7 +27,7 @@ describe("room codes", () => {
 
   it("skip codes that are taken", () => {
     let calls = 0;
-    // The first 4 random numbers spell BBBB (taken), the next 4 spell CCCC.
+    // the first 4 random numbers spell BBBB (taken), the next 4 spell CCCC
     const rand = (): number => (calls++ < 4 ? 0 : 1 / CODE_LETTERS.length);
     assert.strictEqual(makeRoomCode(new Set(["BBBB"]), rand), "CCCC");
   });
@@ -69,7 +69,7 @@ describe("heist room", () => {
       guest.send("role", { role: "kiwi" });
       await waitFor(() => room.state.players.get(guest.sessionId)?.role === "kiwi");
 
-      // Giving a role back frees it.
+      // giving a role back frees it
       host.send("role", { role: "" });
       guest.send("role", { role: "pip" });
       await waitFor(() => room.state.players.get(guest.sessionId)?.role === "pip");
@@ -103,14 +103,14 @@ describe("heist room", () => {
       assert.ok(room.state.timer > 0);
       await assert.rejects(colyseus.sdk.joinById(a.roomId, {}), "locked once the heist starts");
 
-      // Everyone ready skips the intro, then the briefing.
+      // everyone ready skips the intro, then the briefing
       a.send("ready", { ready: true }); b.send("ready", { ready: true }); c.send("ready", { ready: true });
       await waitFor(() => room.state.phase === "briefing");
       assert.ok(Math.abs(room.state.timer - TUNING.flow.briefing) < 0.5);
       a.send("ready", { ready: true }); b.send("ready", { ready: true }); c.send("ready", { ready: true });
       await waitFor(() => room.state.phase === "playing");
 
-      // Spawns go in role order.
+      // spawns go in role order
       const kiwi = room.state.players.get(a.sessionId)!;
       assert.deepStrictEqual([kiwi.x, kiwi.z], [1.5, 1.5]);
     });
@@ -267,7 +267,7 @@ describe("heist room", () => {
       const { c, room } = await solo();
       const noises: Array<{ kind: string; radius: number }> = [];
       c.onMessage("noise", (m: { kind: string; radius: number }) => noises.push(m));
-      // Mochi spawns at (1, 3); squeaky boards at (4, 3) and (5, 3). Walk east along row 3.
+      // Mochi spawns at (1, 3), squeaky boards at (4, 3) and (5, 3). Walk east along row 3
       let x = 1.5;
       for (let seq = 1; seq <= 30; seq++) {
         x += 0.15;
@@ -287,7 +287,7 @@ describe("heist room", () => {
       const { c } = await solo(4);
       const barks: string[] = [];
       c.onMessage("bark", (m: { who: string; lineId: string }) => barks.push(`${m.who}:${m.lineId}`));
-      // Kiwi walks to the locked door and presses E: wrong role.
+      // Kiwi walks to the locked door and presses E: wrong role
       let z = 1.5;
       for (let seq = 1; z < 6.5; seq++) { z = Math.min(6.5, z + 0.15); c.send("pos", pos(1.5, z, seq)); await pause(55); }
       let x = 1.5;

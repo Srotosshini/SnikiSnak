@@ -1,5 +1,4 @@
-// The Esc menu (PLAN.md Section 13): Settings, Controls, Leave room.
-// The game keeps running online behind it.
+// the Esc menu: Settings, Controls, Leave room
 
 import type { Voice } from "../net/Voice";
 import { CONTROLS, SettingsScreen } from "./screens/SettingsScreen";

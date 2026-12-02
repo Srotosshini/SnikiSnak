@@ -1,11 +1,9 @@
-// Which bark lines belong to which moment (PLAN.md Section 3, "In-game barks",
-// and "Sir Crumbs's thought bubbles"). Only the line ids live here, so the server
-// can pick one; the words are in client/src/content/script.ts.
+// which bark lines belong to which moment
 
 import type { Role, CatStateName } from "./types.js";
 import type { Action } from "./roles.js";
 
-/** Wrong-role barks: pressing E on something your role can't use. */
+// wrong-role barks: pressing E on something your role can't use
 export const WRONG_ROLE_BARKS: Readonly<Record<Role, Partial<Record<Action, string>>>> = {
   mochi: {
     pickUpSmall: "wrong_mochi_item",
@@ -32,7 +30,7 @@ export const WRONG_ROLE_BARKS: Readonly<Record<Role, Partial<Record<Action, stri
   },
 };
 
-/** Ability barks: one of these is picked at random. */
+// ability barks: one of these is picked at random
 export const ABILITY_BARKS = {
   lockStart: { pip: ["ability_pip_lock"] },
   ventEnter: { mochi: ["ability_mochi_vent_1", "ability_mochi_vent_2"] },
@@ -53,7 +51,7 @@ export const ABILITY_BARKS = {
 
 export type AbilityBark = keyof typeof ABILITY_BARKS;
 
-/** The events in Section 3's bark table. */
+// the events's bark table
 export type BarkEvent =
   | "spotted" | "jarred" | "teammateJarred" | "rescued" | "grab" | "lightsOut"
   | "hiding" | "squeak" | "catGivesUp" | "leftBehind" | "idle";
@@ -61,7 +59,7 @@ export type BarkEvent =
 const ids = (event: string, role: Role, n: number): string[] =>
   Array.from({ length: n }, (_, i) => `bark_${event}_${role}_${i + 1}`);
 
-/** Line ids for each event and character (two variants where Section 3 gives two). */
+// line ids for each event and character (two variants for some)
 export const EVENT_BARKS: Readonly<Record<BarkEvent, Record<Role, string[]>>> = {
   spotted: { kiwi: ids("spotted", "kiwi", 2), mochi: ids("spotted", "mochi", 2), pip: ids("spotted", "pip", 2) },
   jarred: { kiwi: ids("jarred", "kiwi", 1), mochi: ids("jarred", "mochi", 1), pip: ids("jarred", "pip", 1) },
@@ -76,7 +74,7 @@ export const EVENT_BARKS: Readonly<Record<BarkEvent, Record<Role, string[]>>> = 
   idle: { kiwi: ids("idle", "kiwi", 1), mochi: ids("idle", "mochi", 1), pip: ids("idle", "pip", 1) },
 };
 
-/** Sir Crumbs's thought bubbles when he changes state (at most one every 3 s). */
+// Sir Crumbs's thought bubbles when he changes state (at most one every 3 s)
 export const CAT_BUBBLES: Partial<Record<CatStateName, string[]>> = {
   SLEEP: ["cat_sleep_1", "cat_sleep_1", "cat_sleep_1", "cat_sleep_2"], // "...tuna..." is rare
   STIR: ["cat_stir_1"],
@@ -87,7 +85,7 @@ export const CAT_BUBBLES: Partial<Record<CatStateName, string[]>> = {
   CATCH: ["cat_catch_1"],
 };
 
-/** Bubbles for special moments (Phases 6 and 7). */
+// bubbles for special moments (Phases 6 and 7)
 export const CAT_MOMENT_BUBBLES = {
   chasing: "cat_chase_1",
   lightsOut: "cat_lightsout_1",
@@ -95,7 +93,7 @@ export const CAT_MOMENT_BUBBLES = {
   croissant: "cat_croissant_1",
 } as const;
 
-/** Tutorial cards that appear the first time their situation happens (Section 4.9). */
+// tutorial cards that appear the first time their situation happens
 export const SITUATION_CARDS = {
   squeak: "squeak",
   stir: "stirring",

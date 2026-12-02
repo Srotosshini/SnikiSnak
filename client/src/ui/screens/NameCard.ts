@@ -1,15 +1,13 @@
-// The small paper card after the tiptoe exit (Start Screen Brief, step 4):
-// Host asks for your smuggler name; Join asks for your name and the 4-letter
-// secret code. "Back to the cat" goes back to the sleeping-cat screen.
+// the card that asks for your name (and the code if you're joining)
 
 import { line } from "../../content/script";
 import { type Screen, button, el, saveName, savedName } from "../dom";
 import { nightSky } from "../NightSky";
 
 export interface NameCardActions {
-  /** Host or join with this name (and code); throws if it fails. */
+  // host or join with this name (and code), throws if it fails
   go(name: string, code: string): Promise<void>;
-  /** Turn an error from go() into words for the card. */
+  // turn an error from go() into words for the card
   explain(err: unknown): string;
   back(): void;
 }
@@ -72,7 +70,7 @@ export class NameCard implements Screen {
     const tabs = el("div", "tabs", card);
     button(line("start_card_back").text, tabs, () => actions.back());
     this.goButton = button(line(kind === "host" ? "start_card_go_host" : "start_card_go_join").text, tabs, () => void this.submit(), "paper-button primary");
-    // Straight to the code if the name is already filled in.
+    // straight to the code if the name is already filled in
     if (kind === "join" && this.input.value) this.boxes[0].focus();
     else this.input.focus();
   }

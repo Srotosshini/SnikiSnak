@@ -1,4 +1,4 @@
-// Tiny helpers for building plain-DOM screens.
+// tiny helpers for building plain-DOM screens
 
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K, className = "", parent?: HTMLElement, text?: string,
@@ -17,7 +17,7 @@ export function button(label: string, parent: HTMLElement, onClick: () => void, 
   return b;
 }
 
-/** A screen is mounted into the UI root and removed again. */
+// a screen is mounted into the UI root and removed again
 export interface Screen {
   unmount(): void;
 }

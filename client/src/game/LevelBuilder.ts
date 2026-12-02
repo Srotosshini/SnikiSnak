@@ -1,11 +1,4 @@
-// Turns a level map into meshes, in the low-poly "cute realism" style: a floor
-// of separate honey-coloured planks (or a checker floor), walls with beadboard
-// below a rail and plaster above, a beamed ceiling (close-up view only), loose
-// squeaky planks, the way out (a door with a glowing cat flap and a doormat
-// arrow), rugs, vents, latches and the furniture (game/Furniture.ts).
-// Each room can have its own colours (THEMES below): the bakery shop is pastel.
-// Everything that blocks you looks solid; hide spots are tables with open,
-// shadowed space underneath.
+// turns a level map into meshes: floor, walls, ceiling, doors, vents, rugs
 
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -21,24 +14,24 @@ import { buildFurniturePiece } from "./Furniture";
 import { buildDecor } from "./Decor";
 
 const WALL_HEIGHT = 3;
-/** The south wall (nearest the camera) is a low cut-away. */
+// the south wall (nearest the camera) is a low cut-away
 const SOUTH_WALL_HEIGHT = 0.4;
-/** Beadboard up to here, then plaster, with a wooden rail between. */
+// beadboard up to here, then plaster, with a wooden rail between
 const TILE_HEIGHT = 1.1;
-/** Floor planks: width across, the gap between them, and their length range (metres). */
+// floor planks: width across, the gap between them, and their length range (metres)
 const PLANK_WIDTH = 1 / 3;
 const PLANK_GAP = 0.018;
 const PLANK_MIN = 1.2;
 const PLANK_MAX = 3;
-/** Wallpaper stripe width (metres). */
+// wallpaper stripe width (metres)
 const STRIPE = 0.18;
-/** Beadboard grooves: one every this many metres along a wall. */
+// beadboard grooves: one every this many metres along a wall
 const GROOVE_EVERY = 0.15;
 
-/** How a room is dressed: its floor and the colours of its walls, trim and ceiling. */
+// how a room is dressed: its floor and the colours of its walls, trim and ceiling
 interface RoomTheme {
   floor: "planks" | "checker" | "parquet";
-  /** A checker floor's two tile colours. */
+  // a checker floor's two tile colours
   checker: [number, number];
   wainscot: number;
   groove: number;
@@ -46,15 +39,15 @@ interface RoomTheme {
   trim: number;
   ceiling: number;
   beams: number;
-  /** Wallpaper above the rail: two stripe colours (or none, for plain plaster). */
+  // wallpaper above the rail: two stripe colours (or none, for plain plaster)
   stripes?: [number, number];
-  /** Plank colours for a plank floor (default: honey oak). */
+  // plank colours for a plank floor (default: honey oak)
   floorShades?: readonly number[];
-  /** Wallpaper with little flower sprigs instead of stripes. */
+  // wallpaper with little flower sprigs instead of stripes
   paper?: Sprigs;
 }
 
-/** Flowered wallpaper: the background, the petals, the leaves and each flower's middle. */
+// flowered wallpaper: the background, the petals, the leaves and each flower's middle
 interface Sprigs { base: number; flower: number; leaf: number; heart: number; }
 
 const DEFAULT_THEME: RoomTheme = {
@@ -62,29 +55,29 @@ const DEFAULT_THEME: RoomTheme = {
   trim: ROOM.trim, ceiling: ROOM.ceiling, beams: ROOM.trim,
 };
 
-/** Rooms that don't use the default look, by level key. */
+// rooms that don't use the default look, by level key
 const THEMES: Record<string, Partial<RoomTheme>> = {
-  // Level 3, the bakery shop: blush-pink panelling, mint walls, white trim, a cream-and-latte checker floor.
+  // Level 3, the bakery shop
   shop: {
     floor: "checker", checker: [0xe6d6b9, 0xc49a7c], wainscot: 0xe9ac9c, groove: 0xd8968a, plaster: 0xcde3d3,
     trim: 0xf7f0e3, ceiling: 0xece0c8, beams: 0xf7f0e3, stripes: [0xcde3d3, 0xf3ebdc],
   },
-  // Level 4, the study: walnut panelling, green striped wallpaper, dark walnut floorboards.
+  // Level 4, the study
   study: {
     wainscot: 0x7a5236, groove: 0x5e3e28, plaster: 0x7a9a7c, trim: 0x4a3324, ceiling: 0x4a3426, beams: 0x3b2a1e,
     stripes: [0x7d9e80, 0x6c8d70], floorShades: [0x9a6640, 0x8c5a38, 0xa36e46, 0x82532f, 0x946240],
   },
-  // Level 7, the coquette bedroom: blush striped wallpaper, cream panelling, pale rosy floorboards.
+  // Level 7, the coquette bedroom
   bedroom: {
     wainscot: 0xf8efe6, groove: 0xecdccf, plaster: 0xf7dbe0, trim: 0xfdf8f2, ceiling: 0xfbf1ee, beams: 0xf3dde0,
     stripes: [0xf7dbe0, 0xfcecef], floorShades: [0xead6c8, 0xf1dfd2, 0xe4cbbb, 0xeedad0, 0xe8d0c2],
   },
-  // Level 6, the laundry room: white tiled panelling, pale aqua walls, a grey-blue checker floor.
+  // Level 6, the laundry room
   laundry: {
     floor: "checker", checker: [0xe4e9ea, 0xbccbd0], wainscot: 0xf1f3f0, groove: 0xcdd6d8, plaster: 0xbcdcd8,
     trim: 0xf7f7f2, ceiling: 0xe6eceb, beams: 0xd2dcda,
   },
-  // Level 5, the living room: cream panelling, apricot wallpaper with little flowers, basket-weave parquet.
+  // Level 5, the living room
   living_room: {
     floor: "parquet", wainscot: 0xefe3cd, groove: 0xdccdb2, plaster: 0xe8b796, trim: 0xf8f1e4, ceiling: 0xf0e6d4, beams: 0xd9c2a0,
     paper: { base: 0xe8b796, flower: 0xfbf3e6, leaf: 0x93ab84, heart: 0xe0a33e },
@@ -94,22 +87,20 @@ const THEMES: Record<string, Partial<RoomTheme>> = {
 
 export interface BuiltLevel {
   root: THREE.Group;
-  /** Shown only in the close third-person view: the full south wall and the ceiling. */
+  // shown only in the close third-person view: the full south wall and the ceiling
   closeUp: THREE.Group;
-  /** Shown only in the overview (intro, briefing): the low cut-away south wall. */
+  // shown only in the overview (intro, briefing): the low cut-away south wall
   overview: THREE.Group;
   width: number;
   depth: number;
   doors: Map<string, DoorView>;
 }
 
-/** How high a ledge's top is: where a boosted friend stands and the item sits (Level 6). */
+// how high a ledge's top is
 export const LEDGE_TOP = 1.45;
 
-/**
- * Ledges (^): a tall, narrow stacked washer-dryer whose flat top is the ledge,
- * with a step-stool look so the boost reads. Solid all the way down, like B.
- */
+// ledges (^): a tall, narrow stacked washer-dryer whose flat top is the ledge, with a step-stool look
+// so the boost reads
 function buildLedges(grid: Grid): THREE.Group {
   const g = new THREE.Group();
   g.name = "ledges";
@@ -121,7 +112,7 @@ function buildLedges(grid: Grid): THREE.Group {
     body.castShadow = true;
     body.receiveShadow = true;
     g.add(body);
-    // Two little round doors (a mini washer under a mini dryer), facing into the room.
+    // two little round doors (a mini washer under a mini dryer), facing into the room
     for (const y of [0.42, 1.05]) {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.035, 6, 16), trim);
       ring.position.set(cx, y, cz + 0.48);
@@ -135,7 +126,7 @@ function buildLedges(grid: Grid): THREE.Group {
       knob.position.set(cx + dx, LEDGE_TOP - 0.12, cz + 0.48);
       g.add(knob);
     }
-    // The top lip, so it reads as something you could stand on.
+    // the top lip, so it reads as something you could stand on
     const lip = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.05, 0.98), trim);
     lip.position.set(cx, LEDGE_TOP + 0.01, cz);
     g.add(lip);
@@ -143,7 +134,7 @@ function buildLedges(grid: Grid): THREE.Group {
   return g;
 }
 
-/** A wire (W): a power strip on the floor with a fat cable up to the wall socket. Mochi chews the cable. */
+// a wire (W): a power strip on the floor with a fat cable up to the wall socket
 export class WireView {
   readonly root = new THREE.Group();
   private readonly cable: THREE.Mesh;
@@ -154,7 +145,7 @@ export class WireView {
 
   constructor(grid: Grid, tile: { x: number; y: number }) {
     const cx = tile.x + 0.5, cz = tile.y + 0.5;
-    // Which side is the wall? The cable runs to a socket on that wall.
+    // which side is the wall? The cable runs to a socket on that wall
     const sides: Array<[number, number]> = [[0, -1], [0, 1], [-1, 0], [1, 0]];
     const [wx, wz] = sides.find(([dx, dz]) => charAt(grid, tile.x + dx, tile.y + dz) === "#") ?? [0, -1];
     const strip = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.09, 0.2, 1, 0.03), flat(0xf3f1ea));
@@ -167,7 +158,7 @@ export class WireView {
       plug.position.set(cx + (wx !== 0 ? 0 : i * 0.18), 0.12, cz + (wx !== 0 ? i * 0.18 : 0));
       this.root.add(plug);
     }
-    // The socket on the wall and the cable up to it.
+    // the socket on the wall and the cable up to it
     const wallX = cx + wx * 0.5, wallZ = cz + wz * 0.5;
     const plate = new THREE.Mesh(new THREE.BoxGeometry(wx !== 0 ? 0.02 : 0.16, 0.22, wz !== 0 ? 0.02 : 0.16), flat(0xf3f1ea));
     plate.position.set(wallX - wx * 0.01, 0.42, wallZ - wz * 0.01);
@@ -177,7 +168,7 @@ export class WireView {
     this.cable.position.set(cx + wx * 0.3, 0.26, cz + wz * 0.3);
     this.cable.rotation.set(wz !== 0 ? -wz * 0.9 : 0, 0, wx !== 0 ? wx * 0.9 : 0);
     this.root.add(this.cable);
-    // Once chewed: a bitten gap with frayed copper, and a spark.
+    // once chewed: a bitten gap with frayed copper, and a spark
     this.bite = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.08, 6), flat(0xc98a2e));
     this.bite.position.copy(this.cable.position);
     this.bite.rotation.copy(this.cable.rotation);
@@ -235,10 +226,8 @@ export function buildLevel(level: LevelDef, grid: Grid): BuiltLevel {
   return { root, closeUp, overview, width: grid.width, depth: grid.height, doors };
 }
 
-/**
- * The floor: rows of planks running east-west, each its own length and shade,
- * with dark gaps between them. All planks are one merged, vertex-coloured mesh.
- */
+// the floor: rows of planks running east-west, each its own length and shade, with dark gaps between
+// them
 function buildFloor(grid: Grid, shades: readonly number[]): THREE.Group {
   const g = new THREE.Group();
   g.name = "floor";
@@ -268,7 +257,7 @@ function buildFloor(grid: Grid, shades: readonly number[]): THREE.Group {
   return g;
 }
 
-/** Basket-weave parquet (the living room): three slats to a tile, turned 90° from tile to tile, so tiles are easy to count. */
+// basket-weave parquet: three slats to a tile, turned 90° from tile to tile, so tiles are easy to count
 function buildParquetFloor(grid: Grid, shades: readonly number[]): THREE.Group {
   const g = new THREE.Group();
   g.name = "floor";
@@ -298,7 +287,7 @@ function buildParquetFloor(grid: Grid, shades: readonly number[]): THREE.Group {
   return g;
 }
 
-/** A checker floor (the shop): two tile colours, two squares to each grid tile, so you can count tiles by eye. */
+// a checker floor (the shop)
 function buildCheckerFloor(grid: Grid, theme: RoomTheme): THREE.Group {
   const g = new THREE.Group();
   g.name = "floor";
@@ -325,16 +314,8 @@ function buildCheckerFloor(grid: Grid, theme: RoomTheme): THREE.Group {
   return g;
 }
 
-/**
- * Walls: sage beadboard below (with grooves on the faces you can see), cream
- * plaster above, a walnut rail and baseboard, and a dark cap on top (seen in
- * the overview). Each material is one merged mesh.
- */
-/**
- * Wall tiles grouped into long boxes: runs along each row first, then what is
- * left joined down each column. Long boxes have no faces between tiles, so the
- * camera's cutaway shows a clean cut instead of slices of wall.
- */
+// walls: beadboard below, plaster above, dark cap on top
+// wall tiles grouped into long boxes
 function wallRuns(grid: Grid, rows: (y: number) => boolean): Array<{ x: number; y: number; w: number; h: number }> {
   const used = new Set<number>();
   const isWall = (x: number, y: number): boolean => rows(y) && charAt(grid, x, y) === "#" && !used.has(y * grid.width + x);
@@ -382,7 +363,7 @@ function buildWalls(grid: Grid, rows: (y: number) => boolean, height: number, th
     rails.push(box(r.w + 0.04, Math.min(h, 0.14), r.h + 0.04, cx, Math.min(h, 0.14) / 2, cz));
     caps.push(box(r.w, 0.03, r.h, cx, h + 0.015, cz));
   }
-  // Beadboard grooves on each wall face that looks into the room.
+  // beadboard grooves on each wall face that looks into the room
   const gh = Math.min(h, TILE_HEIGHT) - 0.2;
   for (let y = 0; y < grid.height && gh > 0.2; y++) {
     for (let x = 0; x < grid.width; x++) {
@@ -423,7 +404,7 @@ function buildWalls(grid: Grid, rows: (y: number) => boolean, height: number, th
   return g;
 }
 
-/** Striped wallpaper: a two-texel texture repeated so each stripe is STRIPE wide (UVs are in metres). */
+// striped wallpaper: a two-texel texture repeated so each stripe is STRIPE wide
 function stripeMaterial(colors: [number, number]): THREE.MeshLambertMaterial {
   const c = document.createElement("canvas");
   c.width = 2;
@@ -441,7 +422,7 @@ function stripeMaterial(colors: [number, number]): THREE.MeshLambertMaterial {
   return new THREE.MeshLambertMaterial({ map });
 }
 
-/** Flowered wallpaper: a 0.5 m tile with two little sprigs, half-dropped (UVs are in metres, as for the stripes). */
+// flowered wallpaper: a 0.5 m tile with two little sprigs, half-dropped
 function sprigMaterial(paper: Sprigs): THREE.MeshLambertMaterial {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
@@ -473,7 +454,7 @@ function sprigMaterial(paper: Sprigs): THREE.MeshLambertMaterial {
   return new THREE.MeshLambertMaterial({ map });
 }
 
-/** UVs in metres along each wall face, so stripes keep their width on walls of any length. */
+// UVs in metres along each wall face, so stripes keep their width on walls of any length
 function worldUVs(geo: THREE.BufferGeometry): void {
   const pos = geo.attributes.position as THREE.BufferAttribute;
   const nor = geo.attributes.normal as THREE.BufferAttribute;
@@ -486,10 +467,7 @@ function worldUVs(geo: THREE.BufferGeometry): void {
   geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
 }
 
-/**
- * The ceiling (close-up view only): boards facing down, crossed by beams. It
- * never casts shadows, so the moon and lamps still light the room.
- */
+// the ceiling (close-up view only): boards facing down, crossed by beams
 function buildCeiling(grid: Grid, theme: RoomTheme): THREE.Group {
   const g = new THREE.Group();
   g.name = "ceiling";
@@ -508,11 +486,7 @@ function buildCeiling(grid: Grid, theme: RoomTheme): THREE.Group {
   return g;
 }
 
-/**
- * A counter bell (Level 3): a brass service bell with a little "ring me" card,
- * and a pink ribbon down the side of the counter so small paws can reach it.
- * The dome is named so GameScene can make it wobble when it rings.
- */
+// counter bell for Level 3, the ribbon is so small paws can reach it
 function buildBell(x: number, y: number, z: number, index: number): THREE.Group {
   const g = new THREE.Group();
   g.name = "shop-bell";
@@ -527,7 +501,7 @@ function buildBell(x: number, y: number, z: number, index: number): THREE.Group 
   dome.add(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.05, 6), brass).translateY(0.1));
   dome.add(new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 4), brass).translateY(0.13));
   g.add(dome);
-  // The ribbon hangs down the counter's side to the floor, with a bow at the bottom.
+  // the ribbon hangs down the counter's side to the floor, with a bow at the bottom
   const pink = plainMaterial(0xf2a0a8);
   const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.012, y - 0.08, 0.07), pink);
   ribbon.position.set(-0.22, -(y - 0.08) / 2 + 0.02, 0);
@@ -539,7 +513,7 @@ function buildBell(x: number, y: number, z: number, index: number): THREE.Group 
     loop.rotation.y = Math.PI / 2;
     g.add(loop);
   }
-  // A tiny card: "ring for service".
+  // a tiny card: "ring for service"
   const c = document.createElement("canvas");
   c.width = 128; c.height = 64;
   const ctx = c.getContext("2d")!;
@@ -559,7 +533,7 @@ function buildBell(x: number, y: number, z: number, index: number): THREE.Group 
   return g;
 }
 
-/** Rugs, vents and latches. */
+// rugs, vents and latches
 function buildTileDecals(grid: Grid): THREE.Group {
   const group = new THREE.Group();
   group.name = "decals";
@@ -592,11 +566,7 @@ function buildTileDecals(grid: Grid): THREE.Group {
   return group;
 }
 
-/**
- * One whole rug for the patch of same-coloured tiles around (x, y): drawn over the
- * patch's box (tiles in the box that aren't this rug are left see-through), with a
- * cream fringe on its two short ends. It lies below the light pools so they still show on it.
- */
+// one whole rug per patch of same-coloured tiles
 function buildRug(grid: Grid, x: number, y: number, color: SurfaceColor, seen: Set<string>): THREE.Group {
   const tiles: Array<{ x: number; y: number }> = [];
   const todo = [{ x, y }];
@@ -624,7 +594,7 @@ function buildRug(grid: Grid, x: number, y: number, color: SurfaceColor, seen: S
   rug.position.set(x0 + w / 2, 0.006, y0 + h / 2);
   rug.receiveShadow = true;
   g.add(rug);
-  // The fringe, on the ends of the long side (east and west for a square rug).
+  // the fringe, on the ends of the long side (east and west for a square rug)
   const alongX = w >= h, len = alongX ? h : w, strands: THREE.BufferGeometry[] = [];
   for (let i = 0; i < Math.round(len * 14); i++) {
     const s = (i + 0.5) / 14;
@@ -641,14 +611,13 @@ function buildRug(grid: Grid, x: number, y: number, color: SurfaceColor, seen: S
   return g;
 }
 
-/** Furniture for a B or T group, from its name in the level's props. */
+// furniture for a B or T group, from its name in the level's props
 function buildGroup(group: TileGroup, level: LevelDef): THREE.Group {
   const name = level.props[group.key];
   const hide = group.kind === "T";
   const isRect = group.tiles.length === group.w * group.h;
   if (isRect) return buildFurniturePiece(name, { x: group.x, y: group.y, w: group.w, h: group.h }, hide);
-  // Odd shapes (Level 3's counter with the flour sacks touching it, Level 7's bed frame): split into
-  // rectangles. The biggest gets the named builder, the rest get "<name>_extra" (or a plain crate/table).
+  // odd shapes: split into rectangles
   const out = new THREE.Group();
   out.name = name ?? "furniture";
   const rects = splitIntoRects(group.tiles).sort((a, b) => b.w * b.h - a.w * a.h);
@@ -658,7 +627,7 @@ function buildGroup(group: TileGroup, level: LevelDef): THREE.Group {
 
 type Rect = { x: number; y: number; w: number; h: number };
 
-/** Cover a set of tiles with rectangles: runs along each row, merged downward while the runs match. */
+// cover a set of tiles with rectangles
 function splitIntoRects(tiles: readonly { x: number; y: number }[]): Rect[] {
   const rows = new Map<number, number[]>();
   for (const t of tiles) rows.set(t.y, [...(rows.get(t.y) ?? []), t.x]);
@@ -683,10 +652,7 @@ function splitIntoRects(tiles: readonly { x: number; y: number }[]): Rect[] {
   return out;
 }
 
-/**
- * Squeaky floorboards (~): pale, loose planks that sit a little proud of the
- * floor, with dark gaps and nail heads, so you can spot them from anywhere.
- */
+// squeaky boards stick out a bit so you can spot them
 function buildSqueakyPlanks(grid: Grid): THREE.Group {
   const g = new THREE.Group();
   g.name = "squeaky-boards";
@@ -724,25 +690,21 @@ function buildSqueakyPlanks(grid: Grid): THREE.Group {
   return g;
 }
 
-/**
- * The way out: for each run of E tiles on the outer wall, a door frame with a
- * glowing cat flap, warm light spilling across the floor, and a doormat with
- * an arrow pointing out.
- */
+// the way out: door frame, glowing cat flap, doormat
 function buildExits(grid: Grid): THREE.Group {
   const g = new THREE.Group();
   g.name = "exits";
   const seen = new Set<string>();
   for (const e of grid.exits) {
     if (seen.has(`${e.x},${e.y}`)) continue;
-    // Collect this run of E tiles along the border.
+    // collect this run of E tiles along the border
     const run = grid.exits.filter((o) => (o.x === e.x && Math.abs(o.y - e.y) <= 2) || (o.y === e.y && Math.abs(o.x - e.x) <= 2));
     for (const o of run) seen.add(`${o.x},${o.y}`);
     const vertical = run.every((o) => o.x === e.x);
     const minX = Math.min(...run.map((o) => o.x)), maxX = Math.max(...run.map((o) => o.x)) + 1;
     const minY = Math.min(...run.map((o) => o.y)), maxY = Math.max(...run.map((o) => o.y)) + 1;
     const cx = (minX + maxX) / 2, cz = (minY + maxY) / 2;
-    // Which way is "out": toward the nearest edge of the map.
+    // which way is "out": toward the nearest edge of the map
     let out = new THREE.Vector2(0, 0);
     if (vertical) out = new THREE.Vector2(e.x === 0 ? -1 : 1, 0);
     else out = new THREE.Vector2(0, e.y === 0 ? -1 : 1);
@@ -751,7 +713,7 @@ function buildExits(grid: Grid): THREE.Group {
     const exit = new THREE.Group();
     exit.position.set(cx, 0, cz);
     exit.rotation.y = Math.atan2(out.x, out.y); // local +Z points out of the room
-    // Door frame and the outside door, with the cat flap opening glowing warm.
+    // door frame and the outside door, with the cat flap opening glowing warm
     const wood = woodMaterial("walnut");
     const frameH = e.y === grid.height - 1 ? SOUTH_WALL_HEIGHT : 2.6;
     for (const side of [-1, 1]) {
@@ -772,7 +734,7 @@ function buildExits(grid: Grid): THREE.Group {
       knob.position.set(len * 0.35, 1.2, 0.38);
       exit.add(knob);
     }
-    // The opening itself: a warm glow, like a light left on outside.
+    // the opening itself: a warm glow, like a light left on outside
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(len * 0.92, 0.6), glowMaterial(0xffc27a));
     glow.position.set(0, 0.3, 0.49);
     glow.rotation.y = Math.PI;
@@ -780,7 +742,7 @@ function buildExits(grid: Grid): THREE.Group {
     const flapLight = new THREE.PointLight(0xffb66b, 3, 3.5, 1.5);
     flapLight.position.set(0, 0.4, 0.2);
     exit.add(flapLight);
-    // Light spilling onto the floor.
+    // light spilling onto the floor
     const spill = new THREE.Mesh(new THREE.PlaneGeometry(len + 0.6, 2.2), new THREE.MeshBasicMaterial({
       color: 0xffb66b, map: spillTexture(), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false,
     }));
@@ -788,8 +750,7 @@ function buildExits(grid: Grid): THREE.Group {
     spill.position.set(0, 0.008, -0.6);
     spill.renderOrder = 1;
     exit.add(spill);
-    // A doormat just inside, with a gold arrow pointing out.
-    // On the exit tiles themselves, so it never covers a squeaky board.
+    // a doormat just inside, with a gold arrow pointing out
     const mat = new THREE.Mesh(new THREE.PlaneGeometry(len * 0.95, 0.9), new THREE.MeshLambertMaterial({ map: doormatTexture() }));
     mat.rotation.set(-Math.PI / 2, 0, Math.PI); // the arrow (texture "up") points out of the room
     mat.position.set(0, 0.012, -0.05);
@@ -831,7 +792,7 @@ function doormatTexture(): THREE.CanvasTexture {
     g.strokeStyle = "#3b2516";
     g.lineWidth = 6;
     g.strokeRect(8, 8, 240, 112);
-    // Arrow pointing toward the door (up in texture space = out of the room).
+    // arrow pointing toward the door (up in texture space = out of the room)
     g.fillStyle = "#e8b923";
     g.beginPath();
     g.moveTo(128, 18); g.lineTo(168, 62); g.lineTo(144, 62); g.lineTo(144, 108);
@@ -845,33 +806,29 @@ function doormatTexture(): THREE.CanvasTexture {
 
 const DOOR_HEIGHT = 2.4;
 const DOOR_THICK = 0.14;
-/** How fast a door swings open (fraction per second). */
+// how fast a door swings open (fraction per second)
 const DOOR_SWING = 2.5;
 
-/**
- * A locked door: one wooden panel across its D tiles, hinged at one end. It
- * swings open when the server says so, and stays open.
- */
+// a locked door: one wooden panel across its D tiles, hinged at one end
 export class DoorView {
   readonly root = new THREE.Group();
   private readonly pivot = new THREE.Group();
   private openness = 0;
   private target = 0;
-  /** Centre of the door, for the lock-pick ring. */
+  // centre of the door, for the lock-pick ring
   readonly centre: THREE.Vector3;
 
   constructor(grid: Grid, door: DoorDef) {
     const xs = door.tiles.map((t) => t.x), ys = door.tiles.map((t) => t.y);
     const minX = Math.min(...xs), maxX = Math.max(...xs) + 1, minY = Math.min(...ys), maxY = Math.max(...ys) + 1;
-    // A door over several tiles spans them (Level 5's porch door stands in open floor). A one-tile
-    // door spans Z if its wall runs north-south (walls above and below).
+    // a door over several tiles spans them (Level 5's porch door stands in open floor)
     const first = door.tiles[0];
     const tall = maxY - minY, wide = maxX - minX;
     const spansZ = tall !== wide ? tall > wide : charAt(grid, first.x, minY - 1) === "#" || charAt(grid, first.x, maxY) === "#";
     const length = spansZ ? maxY - minY : maxX - minX;
     const geo = new RoundedBoxGeometry(spansZ ? DOOR_THICK : length - 0.04, DOOR_HEIGHT, spansZ ? length - 0.04 : DOOR_THICK, 2, 0.03);
     const panel = toonMesh(geo, PALETTE.darkWood);
-    // Hinge at the low end; the panel hangs off it.
+    // hinge at the low end, the panel hangs off it
     if (spansZ) {
       this.pivot.position.set((minX + maxX) / 2, 0, minY);
       panel.position.set(0, DOOR_HEIGHT / 2, length / 2);
@@ -896,13 +853,13 @@ export class DoorView {
     if (this.openness === this.target) return;
     const step = DOOR_SWING * dt;
     this.openness = this.target > this.openness ? Math.min(this.target, this.openness + step) : Math.max(this.target, this.openness - step);
-    // Ease out, swinging 100° away from the camera.
+    // ease out, swinging 100° away from the camera
     const k = 1 - (1 - this.openness) * (1 - this.openness);
     this.pivot.rotation.y = -k * (100 * Math.PI) / 180;
   }
 }
 
-/** A small gold hook on the latch tile, on the side next to its door. */
+// a small gold hook on the latch tile, on the side next to its door
 function buildLatch(grid: Grid, x: number, y: number): THREE.Group {
   const g = new THREE.Group();
   const hook = toonMesh(new THREE.TorusGeometry(0.08, 0.025, 6, 12, Math.PI * 1.4), PALETTE.gold);

@@ -1,16 +1,11 @@
-// Visual effects (PLAN.md Section 11, "Effects"): noise rings, plus the juice
-// particles (dust puffs, loot sparkles, alarm bursts and win confetti).
-//
-// Every noise the server broadcasts becomes a hand-drawn ink circle that grows
-// to the noise radius and fades out in 0.6 s. Footstep rings smaller than 1
-// tile aren't drawn (Section 4.2), so sneaking leaves no rings.
+// visual effects: noise rings, plus the juice particles
 
 import * as THREE from "three";
 import type { NoiseKind } from "@snikisnak/shared";
 import { PALETTE } from "./palette";
 
 const RING_LIFE = 0.6;
-/** Section 4.2: footstep rings with radius under 1 are not drawn. */
+// footstep rings with radius under 1 are not drawn
 const RING_MIN_RADIUS = 1;
 const SEGMENTS = 72;
 
@@ -41,7 +36,7 @@ const GEOS: Record<Shape, THREE.BufferGeometry> = {
   star: new THREE.OctahedronGeometry(1, 0),
   paper: new THREE.PlaneGeometry(1.6, 1),
 };
-/** Never more than this many particles alive, so a busy moment can't tank the frame rate. */
+// never more than this many particles alive, so a busy moment can't tank the frame rate
 const MAX_PARTICLES = 220;
 const CONFETTI = [PALETTE.jam, PALETTE.cheese, PALETTE.blueberry, PALETTE.leaf, PALETTE.gold, PALETTE.paper];
 const rand = (a: number, b: number): number => a + Math.random() * (b - a);
@@ -70,7 +65,7 @@ export class Effects {
     this.shape(ring, 0.05);
   }
 
-  /** A soft dust puff at the feet: footsteps, landings, drops. */
+  // a soft dust puff at the feet: footsteps, landings, drops
   dust(x: number, z: number, amount = 1, color: number = PALETTE.paper): void {
     const n = Math.round(4 * amount);
     for (let i = 0; i < n; i++) {
@@ -79,7 +74,7 @@ export class Effects {
     }
   }
 
-  /** Gold stars that pop up and fall: picking up loot, rescues, doors opening. */
+  // gold stars that pop up and fall: picking up loot, rescues, doors opening
   sparkle(x: number, y: number, z: number, color: number = PALETTE.gold, count = 10): void {
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2, sp = rand(0.6, 1.4);
@@ -87,7 +82,7 @@ export class Effects {
     }
   }
 
-  /** A sharp ring of ink flecks round the cat when it spots someone. */
+  // a sharp ring of ink flecks round the cat when it spots someone
   alarm(x: number, z: number): void {
     for (let i = 0; i < 14; i++) {
       const a = (i / 14) * Math.PI * 2;
@@ -96,7 +91,7 @@ export class Effects {
     this.noiseRing(x, z, 2.2, "squeak");
   }
 
-  /** Confetti raining down around a spot: the level is won. */
+  // confetti raining down around a spot: the level is won
   confetti(x: number, z: number, count = 90): void {
     for (let i = 0; i < count; i++) {
       const c = CONFETTI[i % CONFETTI.length];
@@ -160,7 +155,7 @@ export class Effects {
         this.pool.push(r);
         continue;
       }
-      // Ease out: grows fast, then slows near full size.
+      // ease out: grows fast, then slows near full size
       this.shape(r, 1 - (1 - k) * (1 - k));
       r.mesh.material.opacity = 0.85 * (1 - k);
     }
@@ -185,7 +180,7 @@ export class Effects {
     return { mesh, age: 0, radius: 1, width: 0.05, wobble: [0, 0, 0] };
   }
 
-  /** Rebuild the ring at a fraction of its full radius, keeping the line width constant. */
+  // rebuild the ring at a fraction of its full radius, keeping the line width constant
   private shape(r: Ring, frac: number): void {
     const pos = r.mesh.geometry.attributes.position as THREE.BufferAttribute;
     const base = Math.max(0.05, r.radius * frac);

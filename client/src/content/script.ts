@@ -1,5 +1,4 @@
-// Every line of dialogue in the game (PLAN.md Section 3), stored as data so
-// the blip voices (Phase 5) can read it. Lines are added as each phase needs them.
+// every line of dialogue in the game, stored as data so the blip voices can read it
 
 export type Speaker = "crow" | "kiwi" | "mochi" | "pip" | "crumbs";
 
@@ -11,7 +10,7 @@ export interface Line {
 }
 
 export const LINES: readonly Line[] = [
-  // Level intros (Section 3, "Level intros (tin-can telephone)").
+  // Level intros
   { id: "l1_crow_1", who: "crow", text: "Item one. Get in, don't get eaten. Sir Crumbs naps by the boots." },
   { id: "l1_pip_1", who: "pip", text: "Easy. Cats sleep, like, twenty hours a day." },
   { id: "l1_kiwi_1", who: "kiwi", text: "So he's awake for four of them. Which four?" },
@@ -48,7 +47,7 @@ export const LINES: readonly Line[] = [
   { id: "l8_kiwi_1", who: "kiwi", text: "It IS a croissant." },
   { id: "l8_crow_3", who: "crow", text: "Then you understand." },
 
-  // Wrong-role barks (Section 3).
+  // wrong-role barks
   { id: "wrong_mochi_item", who: "mochi", text: "Too big. My arms are decorative." },
   { id: "wrong_mochi_lock", who: "mochi", text: "I tried licking it. Didn't work." },
   { id: "wrong_kiwi_lock", who: "kiwi", text: "I don't do locks. I do worrying." },
@@ -63,7 +62,7 @@ export const LINES: readonly Line[] = [
   { id: "wrong_pip_stash", who: "pip", text: "I'd get stuck. Then I'm just a raccoon in a basket." },
   { id: "wrong_kiwi_wire", who: "kiwi", text: "Chew a wire? I'd rather not glow, thanks." },
 
-  // Ability barks (Section 3).
+  // ability barks
   { id: "ability_pip_lock", who: "pip", text: "Click... click... come on, sweetheart." },
   { id: "ability_mochi_vent_1", who: "mochi", text: "Into the tube!" },
   { id: "ability_mochi_vent_2", who: "mochi", text: "Smells like dust and adventure." },
@@ -71,7 +70,7 @@ export const LINES: readonly Line[] = [
   { id: "ability_mochi_bell_2", who: "mochi", text: "Yoo-hoo! Free samples over here!" },
 
 
-  // In-game barks (Section 3, "In-game barks"). Ids match shared/src/barks.ts.
+  // in-game barks. Ids match shared/src/barks.ts
   { id: "bark_spotted_kiwi_1", who: "kiwi", text: "He sees me. He SEES me." },
   { id: "bark_spotted_kiwi_2", who: "kiwi", text: "I'm a lamp. Just a lamp." },
   { id: "bark_spotted_mochi_1", who: "mochi", text: "Cute AND scary!" },
@@ -127,7 +126,7 @@ export const LINES: readonly Line[] = [
   { id: "ability_mochi_push_1", who: "mochi", text: "Oops. Gravity did it." },
   { id: "ability_mochi_roomba", who: "mochi", text: "WHEEE... wheee.", emote: "whispers" },
 
-  // Sir Crumbs's thought bubbles (Section 3). He never speaks.
+  // Sir Crumbs's thought bubbles. He never speaks
   { id: "cat_sleep_1", who: "crumbs", text: "zzz" },
   { id: "cat_sleep_2", who: "crumbs", text: "...tuna..." },
   { id: "cat_stir_1", who: "crumbs", text: "hm?" },
@@ -142,7 +141,7 @@ export const LINES: readonly Line[] = [
   { id: "cat_lightsout_1", who: "crumbs", text: "who turned off the moon" },
   { id: "cat_roomba_1", who: "crumbs", text: "THE ENEMY" },
   { id: "cat_croissant_1", who: "crumbs", text: "...do i smell BUTTER" },
-  // The sleeping-cat start screen (Start Screen Brief, Section 5).
+  // the sleeping-cat start screen
   { id: "start_wall_top", who: "crow", text: "Midnight" },
   { id: "start_wall_bottom", who: "crow", text: "Sneaky Snacks" },
   { id: "start_wall_byline", who: "crow", text: "by Maliha Nahiyan Srotosshini" },
@@ -165,8 +164,7 @@ export const LINES: readonly Line[] = [
   { id: "start_card_busy", who: "crow", text: "tiptoeing..." },
   { id: "results_finale", who: "crow", text: "THE GOLDEN CROISSANT. In my claws at last. You three are knighted. Sir Kiwi, Sir Mochi, Sir Pip. Now go away, I'm eating." },
 
-  // Opening cutscene "The Royal Errand" (Section 3).
-  // The opening, in story order: who they are, the job, the list, the cat, the rules, the croissant.
+  // opening cutscene "The Royal Errand"
   { id: "cut_crow_1", who: "crow", text: "Ahem. AHEM. Up, you lazy lumps!" },
   { id: "cut_crow_2", who: "crow", text: "Bow before Queen Corvina, ruler of this rooftop and keeper of ninety-nine bottle caps!" },
   { id: "cut_pip_1", who: "pip", text: "Ninety-eight. You swapped one for a gummy worm." },
@@ -193,7 +191,7 @@ export const LINES: readonly Line[] = [
   { id: "cut_crow_12", who: "crow", text: "It's at the very bottom of the list. Work your way up to it." },
   { id: "cut_crow_13", who: "crow", text: "Now go! And if you get caught... I have never met you." },
 
-  // Ending cutscene "The Croissant Ceremony" (Section 3).
+  // ending cutscene "The Croissant Ceremony"
   { id: "end_crow_1", who: "crow", text: "The Golden Croissant... it's... warm." },
   { id: "end_pip_1", who: "pip", text: "It got sat on a little." },
   { id: "end_crow_2", who: "crow", text: "Silence. Perfection." },
@@ -207,7 +205,7 @@ export const LINES: readonly Line[] = [
   { id: "end_crow_6", who: "crow", text: "...Ninety-nine and a HALF." },
   { id: "end_mochi_2", who: "mochi", text: "Wait, are the credits snacks too?" },
 
-  // Results lines (Section 3, "Results lines (Crow)").
+  // results lines
   { id: "results_3", who: "crow", text: "Flawless. I'm adding you to my collection. Of favourites." },
   { id: "results_2", who: "crow", text: "Everyone home! Mostly in one piece." },
   { id: "results_1", who: "crow", text: "You left one behind? Bold. Fetch them later." },

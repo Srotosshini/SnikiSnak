@@ -1,12 +1,4 @@
-// The moonlit rooftop (PLAN.md Sections 3 and 13): Queen Corvina on her throne
-// of tin cans, the three smugglers, string lights, the Big House behind with its
-// lit windows, and the yard below with the cat flap. Used behind the start
-// screen and lobby (the camera slowly circles) and for the opening cutscene.
-//
-// The cutscene is acted out here: content/cutscenes.ts lists "shot" beats
-// (camera set-ups) and "act" beats (somebody does something). Each act starts
-// a little track that runs for a while: walking into a line, bowing, the crown
-// slipping, the receipt unrolling, Kiwi going grey, the slide down the drainpipe.
+// the rooftop scene and the opening cutscene acting
 
 import * as THREE from "three";
 import type { Role } from "@snikisnak/shared";
@@ -20,14 +12,15 @@ import {
 import type { Renderer } from "../render/Renderer";
 import type { Act, Shot } from "../content/cutscenes";
 
-/** How far the Queen's wings hang out from her body at rest (radians). */
+// how far the Queen's wings hang out from her body at rest (radians)
 const REST_WING = 0.12;
 
 function ellipsoid(rx: number, ry: number, rz: number, seg = 10): THREE.BufferGeometry {
   return new THREE.SphereGeometry(1, seg, Math.round(seg * 0.75)).scale(rx, ry, rz);
 }
 
-/** Queen Corvina: a black crow with a bottle-cap crown, a tiny red cape and wings she flaps and points with. */
+// Queen Corvina: a black crow with a bottle-cap crown, a tiny red cape and wings she flaps and points
+// with
 export function buildCrow(): { root: THREE.Group; head: THREE.Group; crown: THREE.Object3D; wings: [THREE.Group, THREE.Group] } {
   const root = new THREE.Group();
   const body = toonMesh(ellipsoid(0.22, 0.26, 0.3), PALETTE.crow);
@@ -63,7 +56,7 @@ export function buildCrow(): { root: THREE.Group; head: THREE.Group; crown: THRE
   crown.position.set(0, 0.16, 0);
   head.add(crown);
   root.add(head);
-  // Wings hang at her sides from the shoulders: [0] on her +X side, [1] on her -X side.
+  // wings hang at her sides from the shoulders
   const wings = [1, -1].map((sx) => {
     const pivot = new THREE.Group();
     pivot.position.set(sx * 0.21, 0.52, -0.02);
@@ -81,23 +74,23 @@ export function buildCrow(): { root: THREE.Group; head: THREE.Group; crown: THRE
 
 type Track = { start: number; dur: number; tag?: string; run(k: number, t: number): void };
 
-/** Where the smugglers stand in line before the throne, and where they idle on the start screen. */
+// where the smugglers stand in line before the throne, and where they idle on the start screen
 const LINEUP: Record<Role, [number, number]> = { kiwi: [-0.95, 1.05], mochi: [0, 1.3], pip: [0.95, 1.05] };
 const IDLE: Record<Role, [number, number]> = { kiwi: [-1.4, 1.8], mochi: [0, 1.8], pip: [1.4, 1.8] };
 const ROLES_ON_ROOF: Role[] = ["kiwi", "mochi", "pip"];
-/** Speech bubble heights over each head. */
+// speech bubble heights over each head
 const BUBBLE_HEIGHT: Record<Role | "crow", number> = { kiwi: 0.7, mochi: 0.7, pip: 1.05, crow: 0.3 };
-/** The drainpipe at the back corner of the roof, the yard below, and the Big House's cat flap. */
+// the drainpipe at the back corner of the roof, the yard below, and the Big House's cat flap
 const PIPE = new THREE.Vector3(4.75, 0, -3.14);
 const GROUND = -5;
 const FLAP = new THREE.Vector3(-1.5, GROUND, -11.62);
-/** Where the receipt runs: off the throne, across the roof, over the parapet, down the wall. */
+// where the receipt runs
 const RECEIPT_PATH = [
   [0.3, 0.02, -0.2], [0.45, 0.02, 0.6], [0.5, 0.02, 1.9], [0.5, 0.02, 2.6], [0.5, 0.39, 2.78],
   [0.5, 0.41, 3.0], [0.5, 0.0, 3.08], [0.5, -4.8, 3.08],
 ].map(([x, y, z]) => new THREE.Vector3(x, y, z));
 const GREY = PALETTE.pip;
-/** Dawn colours for the ending (the coquette pastels from the bedroom). */
+// dawn colours for the ending (the coquette pastels from the bedroom)
 const DAWN_SKY = 0xf7c9d2;
 const DAWN_SUN = 0xffd9b0;
 const DAWN_GLASS = 0xe7d6ef;
@@ -105,7 +98,7 @@ const DAWN_GLASS = 0xe7d6ef;
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 const smooth = (v: number): number => { const t = clamp01(v); return t * t * (3 - 2 * t); };
 const span = (t: number, a: number, b: number): number => clamp01((t - a) / (b - a));
-/** Up, hold, down: 0 → 1 over the first `rise` of k, 1 until 1 - rise, then back to 0. */
+// up, hold, down
 const hold = (k: number, rise = 0.2): number => Math.min(smooth(k / rise), smooth((1 - k) / rise));
 
 export class Rooftop {
@@ -114,7 +107,7 @@ export class Rooftop {
   private readonly cast = new Map<Role, Character>();
   private readonly pos = new Map<Role, THREE.Vector3>();
   private readonly face = new Map<Role, number>();
-  /** How fast each smuggler is walking this frame (0 = standing still). */
+  // how fast each smuggler is walking this frame (0 = standing still)
   private readonly speed = new Map<Role, number>();
   private readonly catShadow: THREE.Mesh;
   private readonly bigCat = sittingCat();
@@ -124,14 +117,14 @@ export class Rooftop {
   private readonly croissant = goldenCroissant();
   private readonly beam: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private readonly flap: THREE.Group;
-  // The ending at dawn: a blush sky, a low peach sun, and lights that warm up.
+  // the ending at dawn: a blush sky, a low peach sun, and lights that warm up
   private readonly hemi: THREE.HemisphereLight;
   private readonly sun: THREE.DirectionalLight;
   private readonly dawnSky: THREE.Mesh;
   private readonly nightBits: THREE.Object3D[] = [];
-  /** Crumbs falling off the croissant when she bites it. */
+  // Crumbs falling off the croissant when she bites it
   private readonly crumbBits: THREE.Mesh[] = [];
-  /** Pip's bottle cap for the mid-credits payback. */
+  // Pip's bottle cap for the mid-credits payback
   private readonly cap: THREE.Mesh;
   private tracks: Track[] = [];
   private t = 0;
@@ -142,7 +135,7 @@ export class Rooftop {
   private readonly camPos = new THREE.Vector3(8, 4, 8);
   private snapCamera = false;
   private attachedTo: Renderer | null = null;
-  /** Plays a sound effect for an act (set by the cutscene overlay). */
+  // plays a sound effect for an act (set by the cutscene overlay)
   sfx: ((name: string, volume?: number) => void) | null = null;
 
   constructor() {
@@ -153,7 +146,7 @@ export class Rooftop {
     moonLight.position.set(-6, 10, -8);
     this.sun = moonLight;
     this.root.add(moonLight);
-    // Dawn: a sky dome and a sun disk, hidden until the ending.
+    // dawn: a sky dome and a sun disk, hidden until the ending
     this.dawnSky = new THREE.Mesh(new THREE.SphereGeometry(95, 24, 12), new THREE.MeshBasicMaterial({ color: DAWN_SKY, side: THREE.BackSide, fog: false }));
     const sunDisk = new THREE.Mesh(new THREE.CircleGeometry(5, 32), new THREE.MeshBasicMaterial({ color: DAWN_SUN, fog: false }));
     sunDisk.position.set(22, 3, -80);
@@ -171,12 +164,12 @@ export class Rooftop {
     this.cap.visible = false;
     this.root.add(this.cap);
 
-    // The flat roof (a plank deck on a brick building), a low parapet, a chimney, pots and a crate.
+    // the flat roof, a low parapet, a chimney, pots and a crate
     this.root.add(deck(10, 6), buildingBody(10, 6, 4.6), brickWall(-5, 5, 3, 2.87));
     const stack = chimney(0.8, 1.6);
     stack.position.set(-3.5, 0, -1.8);
     this.root.add(stack, rooftopProps());
-    // The drainpipe down the back corner, to the yard.
+    // the drainpipe down the back corner, to the yard
     const pipe = toonMesh(new THREE.CylinderGeometry(0.08, 0.08, 5.4, 7), PALETTE.pip);
     pipe.position.set(PIPE.x, -2.4, PIPE.z);
     const lip = toonMesh(new THREE.CylinderGeometry(0.14, 0.09, 0.18, 7), PALETTE.pip);
@@ -185,7 +178,7 @@ export class Rooftop {
     ground.position.y = GROUND;
     this.root.add(pipe, lip, ground);
 
-    // The throne of tin cans, and the Queen on top.
+    // the throne of tin cans, and the Queen on top
     const cans: Array<[number, number, number]> = [[-0.45, 0, 0], [0, 0, 0], [0.45, 0, 0], [-0.22, 0.42, 0], [0.22, 0.42, 0], [0, 0.84, 0]];
     for (const [x, y, z] of cans) {
       const can = toonMesh(new THREE.CylinderGeometry(0.2, 0.2, 0.4, 9), y > 0.5 ? PALETTE.jam : PALETTE.pip);
@@ -195,7 +188,7 @@ export class Rooftop {
     this.crow.root.position.set(0, 1.05, -0.5);
     this.root.add(this.crow.root);
 
-    // The three smugglers.
+    // the three smugglers
     for (const role of ROLES_ON_ROOF) {
       const c = new Character(role);
       c.setRing(false);
@@ -206,11 +199,10 @@ export class Rooftop {
       this.speed.set(role, 0);
     }
 
-    // String lights on a sagging wire between two poles.
+    // string lights on a sagging wire between two poles
     this.lights.push(...stringLights(-4.5, 4.5, 2.2, 0.6, -2.6, this.root));
 
-    // The Big House behind: clapboard, a shingled roof, lit windows, two pines, and a cat flap.
-    // Its front is at z = -12 and its base is down in the yard (y = -5).
+    // the Big House behind
     const house = bigHouse(12, 7, 4, [[-3.5, 5.5], [3.5, 5.5], [0, 2.8]]);
     house.position.set(0, GROUND, -12);
     this.panes = house.userData.panes as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[];
@@ -219,7 +211,7 @@ export class Rooftop {
     this.flap = door.flap;
     this.root.add(house, door.root);
 
-    // A cat silhouette that crosses the left window now and then (start screen)...
+    // a cat silhouette that crosses the left window now and then (start screen)...
     const cat = new THREE.Shape();
     cat.absellipse(0, 0, 0.55, 0.28, 0, Math.PI * 2, false, 0);
     this.catShadow = new THREE.Mesh(new THREE.ShapeGeometry(cat), new THREE.MeshBasicMaterial({ color: PALETTE.ink }));
@@ -234,13 +226,13 @@ export class Rooftop {
     this.catShadow.add(head);
     this.catShadow.position.set(-5, 0.2, -11.88); // between the window's glow and its crossbars
     this.catShadow.visible = false;
-    // ...and Sir Crumbs sitting in it, caught by headlights (cutscene).
+    // ...and Sir Crumbs sitting in it, caught by headlights (cutscene)
     this.bigCat.position.set(-3.5, 0.3, -11.88);
     this.bigCat.scale.setScalar(0.62);
     this.bigCat.visible = false;
     this.root.add(this.catShadow, this.bigCat);
 
-    // Headlights sweeping across the house, the receipt and the croissant vision.
+    // headlights sweeping across the house, the receipt and the croissant vision
     this.beam = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 9), new THREE.MeshBasicMaterial({
       color: PALETTE.lamp, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending,
     }));
@@ -249,7 +241,7 @@ export class Rooftop {
     this.croissant.visible = false;
     this.root.add(this.beam, this.list.root, this.croissant);
 
-    // Stars and the moon.
+    // stars and the moon
     const stars = new Float32Array(400 * 3);
     for (let i = 0; i < 400; i++) {
       const a = Math.random() * Math.PI * 2, e = 0.15 + Math.random() * 1.2;
@@ -269,7 +261,7 @@ export class Rooftop {
     this.resetScene();
   }
 
-  /** Show the rooftop and take over the camera. */
+  // show the rooftop and take over the camera
   attach(renderer: Renderer): void {
     if (this.attachedTo) return;
     this.attachedTo = renderer;
@@ -290,12 +282,12 @@ export class Rooftop {
     this.shotTime = 0;
   }
 
-  /** The cat silhouette walks across the left window (now and then on the start screen). */
+  // the cat silhouette walks across the left window
   catCrossing(): void {
     this.catWalk = 0;
   }
 
-  /** Where a speech bubble goes for this speaker: over their head. */
+  // where a speech bubble goes for this speaker: over their head
   anchorFor(who: string): { target: THREE.Object3D; height: number } | null {
     if (who === "crow") return { target: this.crow.head, height: BUBBLE_HEIGHT.crow };
     if (who === "crumbs") return { target: this.bigCat, height: 1.2 };
@@ -303,7 +295,7 @@ export class Rooftop {
     return c ? { target: c.root, height: BUBBLE_HEIGHT[who as Role] } : null;
   }
 
-  /** Back to the start-screen picture: everyone idling at the roof edge, lights on, props away. */
+  // back to the start-screen picture
   resetScene(): void {
     this.tracks = [];
     for (const role of ROLES_ON_ROOF) {
@@ -337,7 +329,7 @@ export class Rooftop {
     this.crow.head.rotation.x = 0;
   }
 
-  /** Night or dawn: the sky, the sun, the stars and the window glow. */
+  // night or dawn: the sky, the sun, the stars and the window glow
   private setDawn(on: boolean): void {
     this.dawnSky.visible = on;
     for (const b of this.nightBits) b.visible = !on;
@@ -347,7 +339,7 @@ export class Rooftop {
     this.sun.position.set(on ? 8 : -6, on ? 4 : 10, on ? -8 : -8);
   }
 
-  /** Where the croissant sits while the three carry it: between them, a little above. */
+  // where the croissant sits while the three carry it: between them, a little above
   private carried(): THREE.Vector3 {
     const c = new THREE.Vector3();
     for (const r of ROLES_ON_ROOF) c.add(this.pos.get(r)!);
@@ -356,7 +348,7 @@ export class Rooftop {
     return c;
   }
 
-  /** The model inside a character (spin and tumble it without fighting its facing). */
+  // the model inside a character (spin and tumble it without fighting its facing)
   private holder(role: Role): THREE.Object3D {
     return this.cast.get(role)!.root.children[0];
   }
@@ -369,7 +361,7 @@ export class Rooftop {
     this.tracks = this.tracks.filter((tr) => tr.tag !== tag);
   }
 
-  /** Walk a smuggler from `from` to (x, z) during the window [a, b] of a track's time. */
+  // walk a smuggler from `from` to (x, z) during the window [a, b] of a track's time
   private walkTo(role: Role, x: number, z: number, t: number, a: number, b: number, from: THREE.Vector3, y = 0): void {
     const k = span(t, a, b);
     if (k <= 0) return;
@@ -382,18 +374,18 @@ export class Rooftop {
     }
   }
 
-  /** Where everyone is when an act starts (for walks that begin later in it). */
+  // where everyone is when an act starts (for walks that begin later in it)
   private snapshot(): Record<Role, THREE.Vector3> {
     return { kiwi: this.pos.get("kiwi")!.clone(), mochi: this.pos.get("mochi")!.clone(), pip: this.pos.get("pip")!.clone() };
   }
 
-  /** A cutscene act (content/cutscenes.ts). */
+  // a cutscene act (content/cutscenes.ts)
   act(name: Act): void {
     const sfx = (n: string, v = 0.8): void => this.sfx?.(n, v);
     switch (name) {
       case "lounge": {
         this.resetScene();
-        // Pip leans on the chimney, Mochi nibbles by the crate, Kiwi paces by the parapet.
+        // Pip leans on the chimney, Mochi nibbles by the crate, Kiwi paces by the parapet
         this.pos.get("pip")!.set(-2.85, 0, -1.15); this.face.set("pip", 0.9);
         this.pos.get("mochi")!.set(-2.7, 0, 1.25); this.face.set("mochi", -2.3);
         this.pos.get("kiwi")!.set(1.8, 0, 2.2);
@@ -429,7 +421,7 @@ export class Rooftop {
         break;
       }
       case "bow":
-        // Kiwi and Mochi bow low. Pip looks the other way.
+        // Kiwi and Mochi bow low. Pip looks the other way
         this.track(2.2, (k) => {
           const b = hold(k, 0.25);
           this.cast.get("kiwi")!.root.rotation.x = 0.5 * b;
@@ -455,7 +447,7 @@ export class Rooftop {
           this.face.set(role, k < 0.95 ? 0 : Math.PI);
           this.pos.get(role)!.y = Math.abs(Math.sin(span(t, 0.1, 0.9) * Math.PI * 2)) * 0.14;
           if (role === "kiwi") {
-            // Kiwi flickers through colours.
+            // Kiwi flickers through colours
             const i = Math.min(tints.length - 1, Math.floor(k * tints.length));
             this.cast.get("kiwi")!.setTint(tints[i], k < 0.95 ? 0.85 : 0);
           } else if (role === "mochi") {
@@ -467,13 +459,13 @@ export class Rooftop {
         break;
       }
       case "lightsOut":
-        // The humans go to bed: windows go dark one by one.
+        // the humans go to bed: windows go dark one by one
         this.track(2.6, (_k, t) => {
           this.panes.forEach((p, i) => { if (t > 0.6 + i * 0.6) p.material.color.setHex(0x283050); });
         });
         break;
       case "scroll": {
-        // She kicks the list off the throne; it unrolls across the roof and over the edge.
+        // she kicks the list off the throne, it unrolls across the roof and over the edge
         let plipped = false;
         this.track(3.0, (_k, t) => {
           this.crow.root.rotation.x = -0.25 * hold(span(t, 0, 0.45), 0.4);
@@ -484,7 +476,7 @@ export class Rooftop {
         break;
       }
       case "crayon": {
-        // Mochi trots to the list and scribbles on it.
+        // Mochi trots to the list and scribbles on it
         const from = this.snapshot();
         const spot = new THREE.Vector3(0.28, 0, 1.75);
         this.track(2.4, (_k, t) => {
@@ -498,7 +490,7 @@ export class Rooftop {
         break;
       }
       case "headlights":
-        // A car's headlights sweep the house and catch Sir Crumbs sitting in a window.
+        // a car's headlights sweep the house and catch Sir Crumbs sitting in a window
         this.track(1.8, (k) => {
           this.beam.visible = k < 1;
           this.beam.position.x = -9 + 18 * k;
@@ -517,7 +509,7 @@ export class Rooftop {
         this.track(2.0, (k) => this.cast.get("kiwi")!.setTint(GREY, 1 - smooth(k)));
         break;
       case "croissant":
-        // The Golden Croissant rises behind her like a vision.
+        // the Golden Croissant rises behind her like a vision
         this.track(3.8, (k, t) => {
           this.croissant.visible = k < 1;
           const up = smooth(span(t, 0, 1.4)), away = smooth(span(t, 3.2, 3.8));
@@ -531,7 +523,7 @@ export class Rooftop {
         sfx("breadboxDing", 0.6);
         break;
       case "point":
-        // "Now go!" One wing points at the house; everyone looks.
+        // "Now go!" One wing points at the house, everyone looks
         this.track(3.0, (k) => {
           const p = hold(k, 0.15);
           this.crow.wings[0].rotation.set(0, -0.5 * p, REST_WING + 1.45 * p);
@@ -549,11 +541,11 @@ export class Rooftop {
         this.resetScene();
         this.setDawn(true);
         for (const pane of this.panes) pane.material.color.setHex(DAWN_GLASS);
-        // Everyone starts down the drainpipe, out of sight.
+        // everyone starts down the drainpipe, out of sight
         for (const r of ROLES_ON_ROOF) { this.pos.get(r)!.set(PIPE.x, -1.6, PIPE.z); this.cast.get(r)!.root.visible = false; }
         break;
       case "haul": {
-        // Up the drainpipe one by one, then drag the croissant to the throne together.
+        // up the drainpipe one by one, then drag the croissant to the throne together
         const order: Role[] = ["pip", "mochi", "kiwi"];
         const spot: Record<Role, [number, number]> = { pip: [3.9, -2.2], mochi: [4.2, -1.7], kiwi: [3.6, -1.6] };
         this.croissant.visible = true;
@@ -574,7 +566,7 @@ export class Rooftop {
               if (t >= 2.6 && t < 5.6) this.speed.set(r, 1.2); // a slow, heavy drag
             }
           });
-          // The croissant comes up last and rides between them.
+          // the croissant comes up last and rides between them
           const up = smooth(span(t, 1.6, 2.4));
           const c = this.carried();
           this.croissant.position.set(t < 2.4 ? PIPE.x : c.x, t < 2.4 ? -1 + up * 1.6 : 0.55 + Math.abs(Math.sin(t * 6)) * 0.05, t < 2.4 ? PIPE.z : c.z);
@@ -585,7 +577,7 @@ export class Rooftop {
         break;
       }
       case "present":
-        // The croissant floats up to the Queen. She leans in.
+        // the croissant floats up to the Queen. She leans in
         this.track(1.6, (k) => {
           const from = this.carried();
           const e = smooth(k);
@@ -597,7 +589,7 @@ export class Rooftop {
         sfx("breadboxDing", 0.5);
         break;
       case "bite": {
-        // One tiny royal bite. Crumbs everywhere.
+        // one tiny royal bite. Crumbs everywhere
         this.track(2.6, (_k, t) => {
           const dip = hold(span(t, 0, 0.6), 0.4);
           this.crow.head.rotation.x = 0.5 * dip;
@@ -614,7 +606,7 @@ export class Rooftop {
         break;
       }
       case "innocent":
-        // Mochi looks left, looks right, cheeks puffed, whistling at the sky.
+        // Mochi looks left, looks right, cheeks puffed, whistling at the sky
         this.track(4.0, (k, t) => {
           this.face.set("mochi", Math.PI + Math.sin(t * 2.2) * 0.8 * hold(k, 0.1));
           this.holder("mochi").scale.set(1 + 0.15 * hold(k, 0.1), 1, 1);
@@ -628,7 +620,7 @@ export class Rooftop {
             this.pos.get(r)!.y = Math.abs(Math.sin(t * 7 + i)) * 0.22 * (1 - k * 0.3);
             this.face.set(r, Math.PI + Math.sin(t * 3 + i) * 0.4);
           });
-          // Kiwi cycles through every colour at once.
+          // Kiwi cycles through every colour at once
           this.cast.get("kiwi")!.setTint(tints[Math.floor(t * 9) % tints.length], k < 0.97 ? 0.85 : 0);
           const f = 0.4 + 0.9 * Math.abs(Math.sin(t * 14));
           this.crow.wings[0].rotation.z = REST_WING + f;
@@ -637,13 +629,13 @@ export class Rooftop {
         break;
       }
       case "crumbsWindow":
-        // Back at the house: Sir Crumbs sulks in the window, staring at the roof.
+        // back at the house: Sir Crumbs sulks in the window, staring at the roof
         this.bigCat.visible = true;
         this.panes[0].material.color.setHex(DAWN_SUN);
         sfx("bell", 0.7);
         break;
       case "bottlecap": {
-        // Pip strolls up and hands over one bottle cap. Debt paid. Nearly.
+        // Pip strolls up and hands over one bottle cap. Debt paid
         const from = this.snapshot().pip;
         this.track(5.5, (_k, t) => {
           this.walkTo("pip", 0.45, 0.35, t, 0, 1.4, from);
@@ -660,11 +652,7 @@ export class Rooftop {
     }
   }
 
-  /**
-   * Off they go: run to the drainpipe, slide down one by one (Pip smoothly,
-   * Mochi tumbling, Kiwi clinging), then scurry across the yard and in
-   * through the cat flap.
-   */
+  // everyone slides down the drainpipe and runs in through the cat flap
   private slide(sfx: (n: string, v?: number) => void): void {
     const from = this.snapshot();
     const queue: Record<Role, [number, number, number, number]> = {
@@ -686,9 +674,9 @@ export class Rooftop {
         const p = this.pos.get(role)!;
         const [qx, qz, q0, q1] = queue[role];
         const [d0, d1] = down[role];
-        // 1. Run to the queue by the pipe.
+        // 1. Run to the queue by the pipe
         if (t < d0 - 0.15) this.walkTo(role, qx, qz, t, q0, q1, from[role]);
-        // 2. Hop onto the pipe, then down it.
+        // 2. Hop onto the pipe, then down it
         if (t >= d0 - 0.15 && t < d1) {
           const k = span(t, d0, d1);
           const y = role === "kiwi" ? -5 * ((Math.floor(k * 6) + smooth((k * 6) % 1)) / 6) : -5 * k * k;
@@ -699,7 +687,7 @@ export class Rooftop {
           c.root.rotation.z = role === "kiwi" ? Math.sin(t * 25) * 0.1 : 0;
           cue(`${role}-down`, t, d0, role === "kiwi" ? "hup" : "whoosh", 0.6);
         }
-        // 3. Land and step off.
+        // 3. Land and step off
         const [a, b] = dash[role];
         if (t >= d1 && t < a) {
           this.holder(role).rotation.x = 0;
@@ -710,13 +698,13 @@ export class Rooftop {
           else p.set(off[role][0], GROUND, off[role][1]);
           this.face.set(role, Math.atan2(FLAP.x - p.x, FLAP.z - p.z));
         }
-        // 4. Scurry to the cat flap and in.
+        // 4. Scurry to the cat flap and in
         if (t >= a) {
           this.walkTo(role, FLAP.x, FLAP.z, t, a, b, new THREE.Vector3(off[role][0], GROUND, off[role][1]), GROUND);
           if (t >= b && c.root.visible) { c.root.visible = false; entered.push(t); sfx("pap", 0.7); }
         }
       }
-      // The flap swings each time someone goes through.
+      // the flap swings each time someone goes through
       this.flap.rotation.x = entered.reduce((sum, at) => sum - Math.sin((t - at) * 14) * Math.exp(-(t - at) * 4) * 0.9, 0);
     });
   }
@@ -725,13 +713,13 @@ export class Rooftop {
     this.t += dt;
     this.shotTime += dt;
 
-    // The Queen tilts her head and her crown wobbles (acts can take over after this).
+    // the Queen tilts her head and her crown wobbles (acts can take over after this)
     this.crow.head.rotation.z = Math.sin(this.t * 0.9) * 0.15;
     this.crow.head.rotation.y = Math.sin(this.t * 0.4) * 0.3;
     this.crow.crown.rotation.z = Math.sin(this.t * 5) * 0.08;
     this.lights.forEach((b, i) => b.scale.setScalar(0.8 + 0.25 * Math.sin(this.t * 2 + i)));
 
-    // Run the acts, then pose everyone.
+    // run the acts, then pose everyone
     for (const r of ROLES_ON_ROOF) this.speed.set(r, 0);
     for (const tr of this.tracks) {
       const t = this.t - tr.start;
@@ -759,7 +747,7 @@ export class Rooftop {
     this.placeCamera(camera, dt);
   }
 
-  /** Camera set-ups for each shot. Shots cut (no swoop); some drift a little within the shot. */
+  // camera set-ups for each shot
   private placeCamera(camera: THREE.PerspectiveCamera, dt: number): void {
     const st = this.shotTime;
     const at = (r: Role): THREE.Vector3 => this.pos.get(r)!;
@@ -786,7 +774,7 @@ export class Rooftop {
         break;
       case "line":
       case "roof":
-        // Over the Queen's shoulder (in front of the string lights), looking at the three.
+        // over the Queen's shoulder (in front of the string lights), looking at the three
         pos.set(1.55, 1.3, -2.15);
         look.set(-0.5, 0.42, 1.05);
         fov = 50;
@@ -816,7 +804,7 @@ export class Rooftop {
         fov = 44;
         break;
       case "crumbs":
-        // Past the chimney, at the window where Sir Crumbs sits.
+        // past the chimney, at the window where Sir Crumbs sits
         pos.set(-1.4, 1.1, 1.2);
         look.set(-3.5, 0.45, -12);
         fov = 15 - Math.min(st, 4) * 0.5;
@@ -843,7 +831,7 @@ export class Rooftop {
         fov = 50;
         break;
       case "dawn": {
-        // From the yard side, up at the roof edge as they climb over it.
+        // from the yard side, up at the roof edge as they climb over it
         pos.set(7.6, 1.2, 1.8);
         look.set(PIPE.x - 1.2, 0.1, PIPE.z + 1);
         fov = 42;
@@ -855,7 +843,7 @@ export class Rooftop {
         fov = 44;
         break;
       case "bite":
-        // The throne close-up, a little lower so the croissant is in it too.
+        // the throne close-up, a little lower so the croissant is in it too
         pos.set(0.7, 1.6, 2.3);
         look.set(0.1, 1.2, -0.3);
         fov = 36;

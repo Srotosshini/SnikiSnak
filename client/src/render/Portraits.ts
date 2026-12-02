@@ -1,12 +1,4 @@
-// Portrait "photos" of the cast, taken from their real 3D models (no image
-// files): the three smugglers, Queen Corvina and Sir Crumbs.
-//
-// A small separate WebGL renderer takes every photo once, the first time one
-// is asked for, then shuts down; the photos are kept as PNG data URLs. Each
-// character gets two shots:
-//   "face"  a close-up of the head, for round icons (HUD, intro lines)
-//   "full"  the whole character, for the lobby cards and cutscene name cards
-// The background is see-through, so the page's colour shows behind them.
+// portraits, rendered from the actual 3D models
 
 import * as THREE from "three";
 import type { Role } from "@snikisnak/shared";
@@ -20,11 +12,11 @@ export type PortraitShot = "face" | "full";
 
 const SIZE = 256;
 const FOV = 26;
-/** The camera looks from a little to the right and a little above. */
+// the camera looks from a little to the right and a little above
 const YAW = 0.42;
 const PITCH = 0.14;
 
-/** Where each face close-up looks, and how tall the view is (model units, before CHARACTER_SCALE for the smugglers). */
+// where each face close-up looks, and how tall the view is
 const FACE: Record<PortraitId, { at: [number, number, number]; size: number }> = {
   kiwi: { at: [0, 0.22, 0.17], size: 0.36 },
   mochi: { at: [0, 0.18, 0.04], size: 0.4 },
@@ -59,7 +51,7 @@ function takeAll(): void {
   try {
     renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
   } catch {
-    return; // No WebGL: callers fall back to the initial letter.
+    return; // no WebGL: callers fall back to the initial letter
   }
   renderer.setPixelRatio(1);
   renderer.setSize(SIZE, SIZE, false);
@@ -85,7 +77,7 @@ function takeAll(): void {
     renderer.render(scene, camera);
     cache.set(`${id}:face`, canvas.toDataURL("image/png"));
 
-    // Whole body: fit the model's bounds (ignoring its flat ground shadow and the hidden ring and arrow).
+    // whole body: fit the model's bounds
     const box = new THREE.Box3();
     s.root.traverse((o) => { if (o instanceof THREE.Mesh && o.visible && o.geometry.type !== "PlaneGeometry") box.expandByObject(o); });
     const centre = box.getCenter(new THREE.Vector3());
@@ -101,13 +93,13 @@ function takeAll(): void {
   renderer.forceContextLoss();
 }
 
-/** The photo of a character as a data URL, or "" if it couldn't be taken. */
+// the photo of a character as a data URL, or "" if it couldn't be taken
 export function portraitUrl(id: PortraitId, shot: PortraitShot = "face"): string {
   if (!cache.size) takeAll();
   return cache.get(`${id}:${shot}`) ?? "";
 }
 
-/** An <img> of a character's photo, with their name as the alt text. */
+// an <img> of a character's photo, with their name as the alt text
 export function portraitImg(id: PortraitId, shot: PortraitShot, alt: string, className = "portrait-img"): HTMLImageElement {
   const img = document.createElement("img");
   img.className = className;

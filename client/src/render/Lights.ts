@@ -1,21 +1,10 @@
-// Lights for a level (PLAN.md Section 11, "Shading and lighting" and "Effects").
-//
-// - a hemisphere light and the moon (one directional light with soft shadows),
-// - a point light for each lamp or moon pool in the level file, plus a pool
-//   decal on the floor (an additive plane with a radial gradient),
-// - soft moon shafts (additive cones at 8% opacity) over each moon pool,
-// - about 200 dust motes, visible only inside the light pools,
-// - lights out: lamps flicker and fade to 0, ambient drops to 0.35 (Phase 6 uses it).
-//
-// Section 11 gives the hemisphere intensity as 0.6. Current Three.js uses
-// physical light units, where that reads almost black with toon materials, so
-// the intensities here are scaled up to give the same mood.
+// lights for a level
 
 import * as THREE from "three";
 import type { LightDef } from "@snikisnak/shared";
 import { PALETTE } from "./palette";
 
-// A cosy bakery at night: warm fill from the lamps, cool moonlight through the window.
+// a cosy bakery at night
 const HEMI_INTENSITY = 1.35;
 const HEMI_SKY = 0xc9b8d8;     // soft lavender night sky
 const HEMI_GROUND = 0x5e3b26;  // warm wood bounce
@@ -23,7 +12,7 @@ const MOON_INTENSITY = 1.5;
 const LAMP_INTENSITY = 10;
 const MOON_POOL_INTENSITY = 3;
 const DUST_COUNT = 200;
-/** How strong the light-pool decals on the floor are. */
+// how strong the light-pool decals on the floor are
 const LAMP_POOL = 0.18;
 const MOON_POOL = 0.1;
 
@@ -61,7 +50,7 @@ export class LightRig {
     this.hemi = new THREE.HemisphereLight(HEMI_SKY, HEMI_GROUND, HEMI_INTENSITY);
     this.root.add(this.hemi);
 
-    // The moon: high in the north-east, casting soft shadows over the whole room.
+    // the moon: high in the north-east, casting soft shadows over the whole room
     this.moon = new THREE.DirectionalLight(PALETTE.moon, MOON_INTENSITY);
     this.moon.position.set(width * 0.75, 14, -4);
     this.moon.target.position.set(width / 2, 0, depth / 2);
@@ -78,7 +67,7 @@ export class LightRig {
       const color = isLamp ? PALETTE.lamp : PALETTE.moon;
       const base = isLamp ? LAMP_INTENSITY : MOON_POOL_INTENSITY;
       const light = new THREE.PointLight(color, base, l.radius * 2.4, 1.4);
-      // Lamps hang high, so seen from the camera they sit north of what they light (and never cover it).
+      // lamps hang high, so seen from the camera they sit north of what they light
       light.position.set(l.x, isLamp ? 2.5 : 2.4, l.z);
       if (isLamp) {
         light.castShadow = true;
@@ -86,7 +75,7 @@ export class LightRig {
         light.shadow.radius = 6;
         light.shadow.bias = -0.002;
       }
-      // The pool on the floor.
+      // the pool on the floor
       const pool = new THREE.Mesh(
         new THREE.PlaneGeometry(l.radius * 2, l.radius * 2),
         new THREE.MeshBasicMaterial({
@@ -103,7 +92,7 @@ export class LightRig {
       if (isLamp) this.root.add(pendant(light.position));
     }
 
-    // Dust motes drifting in the light pools.
+    // dust motes drifting in the light pools
     const pos = new Float32Array(DUST_COUNT * 3);
     this.dustHome = new Float32Array(DUST_COUNT * 3);
     for (let i = 0; i < DUST_COUNT; i++) {
@@ -123,7 +112,7 @@ export class LightRig {
     this.root.add(this.dust);
   }
 
-  /** Lights out (Phase 6): lamps fade to 0 over 0.3 s; back on over 1 s. */
+  // lights out: lamps fade to 0 over 0.3 s, back on over 1 s
   setLightsOut(on: boolean): void {
     this.darkTarget = on ? 1 : 0;
   }
@@ -141,7 +130,7 @@ export class LightRig {
     }
     this.hemi.intensity = HEMI_INTENSITY * (1 - this.dark * 0.65);
 
-    // Drift the dust gently around where it started.
+    // drift the dust gently around where it started
     const pos = this.dust.geometry.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < DUST_COUNT; i++) {
       const hx = this.dustHome[i * 3], hy = this.dustHome[i * 3 + 1], hz = this.dustHome[i * 3 + 2];
@@ -157,7 +146,7 @@ export class LightRig {
 
 let shaftTexture: THREE.CanvasTexture | null = null;
 
-/** Fades from full at the floor to nothing at the top, so the shaft has no hard edge. */
+// fades from full at the floor to nothing at the top, so the shaft has no hard edge
 function shaftTex(): THREE.CanvasTexture {
   if (!shaftTexture) {
     const c = document.createElement("canvas");
@@ -173,7 +162,7 @@ function shaftTex(): THREE.CanvasTexture {
   return shaftTexture;
 }
 
-/** A soft cone of moonlight from above, at 8% opacity, fading out toward the ceiling. */
+// a soft cone of moonlight from above, at 8% opacity, fading out toward the ceiling
 function moonShaft(l: LightDef): THREE.Mesh {
   const h = 3;
   const cone = new THREE.Mesh(
@@ -188,7 +177,7 @@ function moonShaft(l: LightDef): THREE.Mesh {
   return cone;
 }
 
-/** A hanging enamel pendant lamp: a cord up out of view, a shade, a warm bulb. */
+// a hanging enamel pendant lamp: a cord up out of view, a shade, a warm bulb
 function pendant(at: THREE.Vector3): THREE.Group {
   const g = new THREE.Group();
   g.position.copy(at);

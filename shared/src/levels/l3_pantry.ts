@@ -1,6 +1,4 @@
-// Level 3 — The Bakery Shop (PLAN.md Section 6): the bakery's shop front, closed for the night.
-// The map is copied character for character from PLAN.md. Don't edit it by hand
-// without updating PLAN.md too: shared/test/levels.test.ts compares them.
+// Level 3, The Bakery Shop: the bakery's shop front, closed for the night
 
 import type { LevelDef } from "../types.js";
 
@@ -39,7 +37,7 @@ export const L3: LevelDef = {
   },
   intro: ["l3_crow_1", "l3_pip_1", "l3_kiwi_1", "l3_pip_2"],
   cards: ["heavy_loot", "cover", "bell"],
-  // The counter bell, on the west end of the display counter. Mochi rings it from (8, 6) or (8, 7).
+  // the counter bell, on the west end of the display counter
   bells: [{ x: 9.2, z: 7 }],
   music: "calm",
   ambience: "fridge",

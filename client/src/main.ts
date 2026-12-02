@@ -1,19 +1,11 @@
-// Boot and screen router (PLAN.md Section 13).
-//
-//   https://localhost:5173              the sleeping-cat start screen: host, join or settings
-//   https://localhost:5173/?join=ABCD   "Click to begin", then straight into heist ABCD's lobby
-//   ?dev=1                              solo dev mode: one browser controls all 3 characters
-//   ?dev=1&level=5                      dev mode, starting at that level
-//   ?debug=1                            allow the F1 overlay outside dev mode
-//   ?name=Ana                           your smuggler name
-//   ?server=wss://host:port             a different server
-//   ?nomic=1                            never ask for the microphone
-//   ?fakemic=1                          send a beeping test tone instead of the mic (testing voice chat)
-//   ?low=1                              start with Low graphics on
-//
-// The start screen is a live 3D diorama (startScreen/StartScene.ts). Behind the
-// lobby and the cutscenes is the 3D rooftop (game/Rooftop.ts). Esc opens the
-// menu in a room.
+// starts everything and picks the screen.
+// url options:
+// ?join=ABCD  go straight to that lobby
+// ?dev=1  solo, one browser plays all 3 (&level=5 to pick a level)
+// ?debug=1  debug stuff on window
+// ?fakemic=1  beeps instead of your mic
+// ?nomic=1  don't ask for the mic
+// ?low=1  low graphics
 
 import { TUNING } from "@snikisnak/shared";
 import "@fontsource/caveat-brush";
@@ -55,11 +47,11 @@ const net = new Net(serverUrl(params));
 const rooftop = new Rooftop();
 onSettings((s) => renderer.setLowGraphics(s.lowGraphics));
 
-// The boil: a new noise seed every 120 ms (8 frames per second).
+// the boil: a new noise seed every 120 ms (8 frames per second)
 const boilNoise = document.getElementById("boil-noise");
 window.setInterval(() => boilNoise?.setAttribute("seed", String(1 + Math.floor(Math.random() * 100))), 120);
 
-// A soft paper "pap" on every paper button.
+// a soft paper "pap" on every paper button
 document.addEventListener("click", (e) => {
   if (e.target instanceof HTMLElement && e.target.closest(".paper-button")) audio().sfx.play("pap", undefined, 1, "ui");
 });
@@ -70,7 +62,7 @@ function show(next: Screen | null): void {
   screen = next;
 }
 
-/** Turn a join error into one of the paper error cards. */
+// turn a join error into one of the paper error cards
 function joinError(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
   if (/not found/i.test(msg)) return "No heist with that code.";
@@ -89,11 +81,11 @@ function startScreen(error = ""): void {
     back: () => startScreen(),
   }, error);
   show(start);
-  // Handy in the browser console while debugging: __start.moments.shh()
+  // handy in the browser console while debugging: __start.moments.shh()
   if (debug) Object.assign(window, { __start: start.scene });
 }
 
-/** Browsers won't play sound before a click or a key press: wake it on the first one (the lullaby starts then). */
+// browsers won't play sound before a click or a key press
 function wakeSoundOnFirstTouch(): void {
   const wake = (): void => {
     window.removeEventListener("pointerdown", wake, true);
@@ -113,7 +105,7 @@ async function connect(make: () => Promise<HeistRoom>): Promise<void> {
   }
 }
 
-/** In a room: show the lobby or the game, following the server's phase. */
+// in a room: show the lobby or the game, following the server's phase
 function enter(room: HeistRoom): void {
   console.log(`joined room ${room.roomId} as ${room.sessionId}`);
   show(null);
@@ -121,7 +113,7 @@ function enter(room: HeistRoom): void {
   let lobby: LobbyScreen | null = null;
   let scene: GameScene | null = null;
   let cutscene: CutsceneOverlay | null = null;
-  // Keep the cutscene's speech bubbles over the speakers every frame.
+  // keep the cutscene's speech bubbles over the speakers every frame
   const removeCutFrame = renderer.addFrameCallback(() => cutscene?.frame(renderer.camera));
   const menu = new Menu(ui, null, () => void room.leave());
   const devCard = dev ? el("div", "card dev-card", ui) : null;
@@ -139,7 +131,7 @@ function enter(room: HeistRoom): void {
   room.onStateChange((state) => {
     if (!state.players) return;
     if (voice) {
-      // One voice connection to each other player; jarred players sound muffled.
+      // one voice connection to each other player, jarred players sound muffled
       const ids: string[] = [];
       state.players.forEach((p) => { ids.push(p.owner); if (p.owner !== room.sessionId) voice.setPeerJarred(p.owner, p.jarred); });
       voice.syncPeers(ids);
@@ -171,7 +163,7 @@ function enter(room: HeistRoom): void {
         scene = new GameScene(renderer, room, { debug, uiRoot: ui });
         console.log(`level ${state.level}: ${scene.level.name}`);
         scene.setVoiceState(voiceState(), voice?.settings.pushToTalk ?? true);
-        // Handy in the browser console while debugging: __sniki.room.state
+        // handy in the browser console while debugging: __sniki.room.state
         if (debug) Object.assign(window, { __sniki: { room, scene, renderer } });
       } else {
         scene?.sync(state);
@@ -193,7 +185,7 @@ function enter(room: HeistRoom): void {
   });
 }
 
-/** Voice chat for a room: push-to-talk on V, M mutes (Section 10). */
+// voice chat for a room: push-to-talk on V, M mutes
 function startVoice(room: HeistRoom): Voice {
   const voice = new Voice(audioBus());
   voice.settings = loadVoiceSettings();
@@ -206,7 +198,7 @@ function startVoice(room: HeistRoom): Voice {
   const onKey = (e: KeyboardEvent, down: boolean): void => {
     if (typing(e) || e.repeat) return;
     if (e.code === "KeyV") {
-      // The first V asks for the mic if the lobby's Test mic wasn't used.
+      // the first V asks for the mic if the lobby's Test mic wasn't used
       if (down && !voice.hasMic && !voice.micError) void voice.askMic(settings().micDevice || undefined);
       voice.setPushToTalk(down);
     }
@@ -224,7 +216,7 @@ function startVoice(room: HeistRoom): Voice {
   return voice;
 }
 
-/** A test tone that beeps on and off, standing in for a microphone. */
+// a test tone that beeps on and off, standing in for a microphone
 function fakeMic(): MediaStream {
   const bus = audioBus();
   const ctx = bus.ctx;
@@ -242,10 +234,7 @@ function fakeMic(): MediaStream {
   return dest.stream;
 }
 
-/**
- * ?cutscene=1: watch the opening cutscene on your own (no room needed), on a
- * local clock. Holding Space skips it, as in a real room. Then the start screen.
- */
+// ?cutscene=1: watch the opening cutscene on your own, on a local clock
 function previewCutscene(which: "opening" | "ending" = "opening"): void {
   rooftop.attach(renderer);
   const total = which === "ending" ? TUNING.flow.ending : TUNING.flow.cutscene;
@@ -271,8 +260,7 @@ function previewCutscene(which: "opening" | "ending" = "opening"): void {
   });
 }
 
-// Boot. Dev mode goes straight in. Join links and the cutscene previews start
-// with "Click to begin" (it unlocks the audio); everyone else meets the sleeping cat.
+// Boot. Dev mode goes straight in
 const joinCode = params.get("join");
 const name = params.get("name") ?? savedName();
 if (dev) {

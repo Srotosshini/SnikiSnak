@@ -1,14 +1,4 @@
-// HUD basics (PLAN.md Section 13, "HUD during play"):
-//   top centre   the Sir Crumbs meter: a cat face whose eyes open as he gets suspicious
-//   top right    the level name and the list item, crossed out when it reaches the exit
-//   bottom left  three teammate portraits with status (yours bigger, with your detection meter)
-//   bottom centre the interaction prompt with its hold progress
-//   bottom right your two ability cards for this level, plus Kiwi's colour or Mochi's pouch
-//   left         callouts: what the team just did ("Pip picked the lock!")
-//   above the prompt  your status: hidden, blended, covered, noticed, chased
-// plus toasts, and the results: "Level complete" prints as a receipt line by
-// line with the stars stamped on one at a time; "Caught!" is a big ink stamp
-// over a sketch of two jars. The Crow's line is spoken with her blip voice.
+// the HUD
 
 import { LEVELS, ROLES, type Role } from "@snikisnak/shared";
 import { line } from "../content/script";
@@ -20,9 +10,9 @@ import type { GameAudio } from "../audio";
 
 export interface Prompt {
   text: string;
-  /** Greyed out: your role can't do it. */
+  // greyed out: your role can't do it
   disabled?: boolean;
-  /** Hold progress 0..1, or undefined for no bar. */
+  // hold progress 0..1, or undefined for no bar
   progress?: number;
 }
 
@@ -44,16 +34,16 @@ export interface TeamMember {
   me: boolean;
   seen: number;
   status: string[];
-  /** Kiwi's food colour ("" = leaf green) and its seconds left. */
+  // Kiwi's food colour ("" = leaf green) and its seconds left
   color?: string;
   colorLeft?: number;
-  /** Mochi's pouch, oldest first. */
+  // Mochi's pouch, oldest first
   pouch?: string[];
 }
 
 export interface StatusChip { text: string; kind: "safe" | "warn" | "danger"; }
 
-/** Kiwi's live colour or Mochi's pouch, shown as a third ability card. */
+// Kiwi's live colour or Mochi's pouch, shown as a third ability card
 export interface AbilityState { color?: string; colorLeft?: number; pouch?: string[]; }
 
 const FOOD_SHORT: Record<string, string> = { strawberry: "strawberry", cheese: "cheese", blueberry: "blueberry" };
@@ -78,7 +68,7 @@ function starSvg(filled: boolean): SVGSVGElement {
   return s;
 }
 
-/** The Sir Crumbs face: ears, head, and eyes that change with his mood. */
+// the Sir Crumbs face: ears, head, and eyes that change with his mood
 function catFace(): { root: SVGSVGElement; setMood(m: CatMood): void } {
   const root = svg("svg", { viewBox: "0 0 64 52", class: "cat-face" });
   svg("polygon", { points: "8,22 14,2 26,14", class: "ear" }, root);
@@ -145,7 +135,7 @@ export class Hud {
     this.status.hidden = true;
   }
 
-  /** A line about what the team just did, with the face of whoever did it. Shown for a few seconds. */
+  // a line about what the team just did, with the face of whoever did it
   callout(text: string, role: Role | null = null): void {
     const c = el("div", "card hud-callout", this.callouts);
     if (role) {
@@ -162,13 +152,13 @@ export class Hud {
 
   private lookHint: HTMLDivElement | null = null;
 
-  /** A small note while the mouse is free: click (or walk) to look around with it. */
+  // a small note while the mouse is free: click (or walk) to look around with it
   setLookHint(show: boolean): void {
     if (show && !this.lookHint) this.lookHint = el("div", "card hud-look-hint", this.root, "Click to look around with the mouse");
     else if (!show && this.lookHint) { this.lookHint.remove(); this.lookHint = null; }
   }
 
-  /** Lights out (Section 13): a chalk timer at the top and darker screen edges. */
+  // lights out: a chalk timer at the top and darker screen edges
   setLightsOut(left: number): void {
     const on = left > 0;
     this.root.classList.toggle("lights-out", on);
@@ -179,7 +169,7 @@ export class Hud {
     if (this.dark.textContent !== text) this.dark.textContent = text;
   }
 
-  /** Your own situation in a word or two, just above the prompt. */
+  // your own situation in a word or two, just above the prompt
   setStatus(s: StatusChip | null): void {
     this.status.hidden = !s;
     if (!s) return;
@@ -187,7 +177,7 @@ export class Hud {
     this.status.dataset.kind = s.kind;
   }
 
-  /** The push-to-talk indicator: "talking", "idle", "muted" or "nomic". */
+  // the push-to-talk indicator: "talking", "idle", "muted" or "nomic"
   setVoice(state: "talking" | "idle" | "muted" | "nomic" | "off", pushToTalk: boolean): void {
     this.voice.hidden = state === "off";
     this.voice.dataset.state = state;
@@ -207,12 +197,12 @@ export class Hud {
     this.label.classList.toggle("done", done);
   }
 
-  /** Hide the whole HUD while a cutscene plays (the jar scene). */
+  // hide the whole HUD while a cutscene plays (the jar scene)
   setCutscene(on: boolean): void {
     this.root.classList.toggle("in-cutscene", on);
   }
 
-  /** Show or hide the in-play parts (hidden during the intro, briefing and results). */
+  // show or hide the in-play parts (hidden during the intro, briefing and results)
   setPlaying(playing: boolean): void {
     this.root.classList.toggle("not-playing", !playing);
   }
@@ -225,7 +215,7 @@ export class Hud {
   setPrompt(p: Prompt | null): void {
     this.prompt.hidden = !p;
     if (!p) return;
-    // "Hold E — Pick the lock": the key is drawn as a little keycap.
+    // "Hold E, Pick the lock": the key is drawn as a little keycap
     const m = /^(.*?)\b([A-Z])( — .*)$/.exec(p.text);
     if (m) {
       this.promptText.replaceChildren(m[1], el("span", "keycap", undefined, m[2]), m[3].replace(/^ — /, ""));
@@ -266,14 +256,14 @@ export class Hud {
         }
       }
     }
-    // Kiwi's seconds left tick down without a rebuild.
+    // Kiwi's seconds left tick down without a rebuild
     for (const m of members) {
       if (!m.color) continue;
       const t = this.team.querySelector<HTMLSpanElement>(`.portrait-card[data-role="${m.role}"] .color-time`);
       const text = `${Math.ceil(m.colorLeft ?? 0)}`;
       if (t && t.textContent !== text) t.textContent = text;
     }
-    // The detection meter changes every frame: update it without rebuilding.
+    // the detection meter changes every frame: update it without rebuilding
     const mine = members.find((m) => m.me);
     const fill = this.team.querySelector<HTMLDivElement>(".portrait-card.me .meter-fill");
     if (mine && fill) {
@@ -282,7 +272,7 @@ export class Hud {
     }
   }
 
-  /** Your two ability cards: what your role does in this level (or its usual two). */
+  // your two ability cards: what your role does in this level (or its usual two)
   setAbilities(role: Role | "", cards?: ReadonlyArray<{ key: string; name: string }>): void {
     const list = role ? cards ?? CHARACTERS[role].abilities : [];
     const key = role + JSON.stringify(list);
@@ -297,7 +287,7 @@ export class Hud {
     this.stateKey = "";
   }
 
-  /** A third card for what you're holding on to: Kiwi's colour (and seconds left) or Mochi's pouch. */
+  // a third card for what you're holding on to: Kiwi's colour or Mochi's pouch
   setAbilityState(st: AbilityState | null): void {
     const pouch = st?.pouch ?? [];
     const show = !!st && (!!st.color || pouch.length > 0);
@@ -385,7 +375,7 @@ export class Hud {
           if (i <= info.stars) this.sound?.sfx.play("stamp", undefined, 0.8, "ui");
         });
       }
-      // The last level: the Crow's finale line, and the end.
+      // the last level: the Crow's finale line, and the end
       const finale = info.level === LEVELS.length;
       crow(finale ? "results_finale" : `results_${Math.max(1, Math.min(3, info.stars))}`, card, starAt + 1400);
       if (finale) el("div", "finale-note", card, "The end! The Golden Croissant is home. Thanks for playing.");

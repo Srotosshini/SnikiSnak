@@ -1,5 +1,4 @@
 // Kiwi's colour and blending, Mochi's pouch, and food as a thing E can act on
-// (PLAN.md Sections 2 and 4.3).
 
 import { describe, expect, it } from "vitest";
 import {
@@ -22,7 +21,7 @@ describe("Kiwi's colour", () => {
     expect(onMatchingSurface(g5, blueRug, "blue")).toBe(true);
     expect(onMatchingSurface(g5, blueRug, "red")).toBe(false);
     expect(onMatchingSurface(g5, blueRug, "")).toBe(false);
-    // The button's tile is part of the blue rug.
+    // the button's tile is part of the blue rug
     expect(onMatchingSurface(g5, tileCenter({ x: 14, y: 7 }), "blue")).toBe(true);
     expect(onMatchingSurface(g5, tileCenter({ x: 6, y: 6 }), "red")).toBe(true);
     expect(onMatchingSurface(g5, tileCenter({ x: 10, y: 6 }), "blue")).toBe(false); // plain floor
@@ -72,9 +71,9 @@ describe("food as an interaction target", () => {
       { id: "food-1,1", kind: "blueberry", x: 1.5, z: 1.5, ready: true },
       { id: "food-2,1", kind: "blueberry", x: 2.5, z: 1.5, ready: true },
     ];
-    // Between the berries and the vent: the berries.
+    // between the berries and the vent: the berries
     expect(interactTarget(g5, ALL_CLOSED, [], "mochi", { x: 1.83, z: 2.24 }, { food: closet })!.kind).toBe("food");
-    // On the grate: the vent.
+    // on the grate: the vent
     expect(interactTarget(g5, ALL_CLOSED, [], "mochi", tileCenter({ x: 2, y: 2 }), { food: closet })!.kind).toBe("vent");
   });
 
@@ -90,7 +89,7 @@ describe("food as an interaction target", () => {
     expect(give.kind).toBe("friend");
     expect(give.action).toBe("giveFood");
     expect(give.id).toBe("k");
-    // Nobody else gets a "give" target next to Kiwi.
+    // nobody else gets a "give" target next to Kiwi
     expect(interactTarget(g5, ALL_CLOSED, [], "pip", near, { friends: [kiwi], pouch: 1 })).toBeNull();
   });
 });

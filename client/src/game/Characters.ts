@@ -1,9 +1,4 @@
-// The three smugglers as primitive "toys" (PLAN.md Section 11, Route B), with
-// procedural animation instead of rigging: breathing, blinking, walk bounce,
-// roll and squash, and a low lean while sneaking.
-//
-// Each model is built facing +Z with its feet at y = 0. Sizes: Kiwi about 0.5
-// long, Mochi 0.35 tall, Pip 0.7 tall.
+// the three smugglers, built from primitives and animated in code (no rigs)
 
 import * as THREE from "three";
 import { type Role, TUNING } from "@snikisnak/shared";
@@ -11,12 +6,12 @@ import { PALETTE } from "../render/palette";
 import { toonMesh } from "../render/Toon";
 import { blobShadowTexture } from "../render/textures";
 
-/** Mochi's pink nose and ears: a tint between jam red and paper (Section 2 asks for pink). */
+// Mochi's pink nose and ears: a tint between jam red and paper
 const MOCHI_PINK = new THREE.Color(PALETTE.jam).lerp(new THREE.Color(PALETTE.paper), 0.45).getHex();
 
-// --- geometry helpers: scale the geometry itself, so outlines keep an even thickness ---
+// geometry helpers: scale the geometry itself, so outlines keep an even thickness
 
-/** Low-poly on purpose (10 segments): with flat shading the facets show, like the room. */
+// low-poly on purpose (10 segments)
 function ellipsoid(rx: number, ry: number, rz: number, seg = 10): THREE.BufferGeometry {
   return new THREE.SphereGeometry(1, seg, Math.max(4, Math.round(seg * 0.75))).scale(rx, ry, rz);
 }
@@ -28,13 +23,13 @@ function part(geo: THREE.BufferGeometry, color: number, x: number, y: number, z:
 }
 
 interface Model {
-  /** Everything that bounces and squashes. */
+  // everything that bounces and squashes
   body: THREE.Group;
-  /** Eye meshes to scale for blinking. */
+  // eye meshes to scale for blinking
   eyes: THREE.Object3D[];
-  /** Optional tail that swishes. */
+  // optional tail that swishes
   tail?: THREE.Object3D;
-  /** Mochi's cheeks, which puff up with each food in her pouch. */
+  // Mochi's cheeks, which puff up with each food in her pouch
   cheeks?: THREE.Object3D[];
 }
 
@@ -98,7 +93,7 @@ function buildPip(): Model {
   body.add(part(ellipsoid(0.14, 0.125, 0.13), PALETTE.pip, 0, 0.53, 0.01));         // head
   body.add(part(ellipsoid(0.05, 0.04, 0.06, 7), PALETTE.paper, 0, 0.5, 0.13));     // muzzle
   body.add(part(ellipsoid(0.02, 0.016, 0.016, 6), PALETTE.ink, 0, 0.515, 0.19, false)); // nose
-  // The black mask: a band across the eyes.
+  // the black mask: a band across the eyes
   const mask = part(ellipsoid(0.145, 0.04, 0.13, 10), PALETTE.ink, 0, 0.56, 0.015, false);
   body.add(mask);
   const eyes: THREE.Object3D[] = [];
@@ -113,12 +108,12 @@ function buildPip(): Model {
     ear.rotation.z = -sx * 0.35;
     body.add(ear);
   }
-  // Striped scarf.
+  // striped scarf
   const scarf = part(new THREE.TorusGeometry(0.11, 0.038, 5, 10), PALETTE.jam, 0, 0.41, 0);
   scarf.rotation.x = Math.PI / 2;
   body.add(scarf);
   for (const sx of [-1, 1]) body.add(part(ellipsoid(0.045, 0.06, 0.045, 6), PALETTE.pip, sx * 0.07, 0.04, 0.02));
-  // Ringed tail.
+  // ringed tail
   const tail = new THREE.Group();
   tail.position.set(0, 0.18, -0.12);
   tail.rotation.x = -0.9;
@@ -134,25 +129,22 @@ const BUILDERS: Record<Role, () => Model> = { kiwi: buildKiwi, mochi: buildMochi
 const SHADOW_SIZE: Record<Role, number> = { kiwi: 0.55, mochi: 0.45, pip: 0.55 };
 export const ROLE_COLOR: Record<Role, number> = { kiwi: PALETTE.leaf, mochi: PALETTE.mochi, pip: PALETTE.pip };
 
-/**
- * How much bigger the smugglers are drawn than PLAN.md's sizes. Small enough
- * that Pip still fits under a hide-spot table (0.7 × 1.1 < 0.78).
- */
+// how much bigger the smugglers are drawn than their real sizes
 export const CHARACTER_SCALE = 1.1;
 
 export interface AnimInput {
   moving: boolean;
   sneaking: boolean;
-  /** Tiles per second, for the walk cycle speed. */
+  // tiles per second, for the walk cycle speed
   speed: number;
 }
 
-/** Walk-cycle frequency per tile/s of speed: at walk speed a footfall lands about every 0.38 s. */
+// walk-cycle frequency per tile/s of speed
 const STRIDE = Math.PI / (TUNING.noise.stepEvery * TUNING.player.walk);
 const SQUASH_TIME = 0.06;
-/** Where the "you" arrow floats. */
+// where the "you" arrow floats
 const ARROW_HEIGHT: Record<Role, number> = { kiwi: 0.85, mochi: 0.85, pip: 1.3 };
-/** How fast a character turns to face where it moves (1/seconds). */
+// how fast a character turns to face where it moves (1/seconds)
 const TURN_RATE = 18;
 
 export class Character {
@@ -165,9 +157,9 @@ export class Character {
   private blink = 0;
   private lowered = 0;
   private lastSin = 0;
-  /** True for the one frame a foot lands (the scene puffs dust there). */
+  // true for the one frame a foot lands (the scene puffs dust there)
   stepped = false;
-  /** Squash-and-stretch kick for a landing or a happy hop (0–1). */
+  // squash-and-stretch kick for a landing or a happy hop (0–1)
   private pop = 0;
   private readonly ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   private readonly arrow: THREE.Mesh;
@@ -181,7 +173,7 @@ export class Character {
 
   constructor(readonly role: Role) {
     this.model = BUILDERS[role]();
-    // Drawn a bit bigger than their collision circle, so they read on a laptop screen.
+    // drawn a bit bigger than their collision circle, so they read on a laptop screen
     const holder = new THREE.Group();
     holder.scale.setScalar(CHARACTER_SCALE);
     holder.add(this.model.body);
@@ -196,7 +188,7 @@ export class Character {
     shadow.renderOrder = 1;
     this.root.add(shadow);
 
-    // A ring in the character's colour, so everyone is easy to spot and tell apart.
+    // a ring in the character's colour, so everyone is easy to spot and tell apart
     this.ring = new THREE.Mesh(
       new THREE.RingGeometry(0.3, 0.36, 40),
       new THREE.MeshBasicMaterial({ color: ROLE_COLOR[role], transparent: true, opacity: 0.8, depthWrite: false }),
@@ -206,7 +198,7 @@ export class Character {
     this.ring.renderOrder = 2;
     this.root.add(this.ring);
 
-    // Your own character also gets a bobbing gold arrow overhead.
+    // your own character also gets a bobbing gold arrow overhead
     this.arrow = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.2, 4), new THREE.MeshBasicMaterial({ color: PALETTE.gold }));
     this.arrow.rotation.x = Math.PI;
     this.arrow.position.y = ARROW_HEIGHT[role];
@@ -221,11 +213,7 @@ export class Character {
     this.ring.scale.setScalar(local ? 1.15 : 1);
   }
 
-  /**
-   * Tint the body colour toward another colour (0 = normal, 1 = fully tinted):
-   * Kiwi turning grey with fright in the opening cutscene. The first call gives
-   * this character its own copies of its body materials, so nobody else changes.
-   */
+  // tint toward another colour, 0 to 1 (Kiwi goes grey in the opening)
   setTint(color: number, amount: number): void {
     if (!this.tinted) {
       this.tinted = [];
@@ -243,10 +231,7 @@ export class Character {
     for (const m of this.tinted) m.color.copy(from).lerp(to, Math.min(1, Math.max(0, amount)));
   }
 
-  /**
-   * Kiwi's food colour (Section 2): her body blends to it, flashes for the last
-   * few seconds, then blends back to leaf green. `hex` is null when she has none.
-   */
+  // Kiwi's food colour
   setFoodColor(hex: number | null, flashing: boolean, dt: number): void {
     if (hex !== null) this.foodHex = hex;
     const want = hex === null || (flashing && Math.sin(this.t * Math.PI * 8) < 0) ? 0 : 1;
@@ -256,7 +241,7 @@ export class Character {
     this.setTint(this.foodHex, this.foodAmount);
   }
 
-  /** Mochi's cheeks puff up a little with each food in her pouch (1 + 0.15 per item). */
+  // Mochi's cheeks puff up a little with each food in her pouch (1 + 0.15 per item)
   setCheeks(count: number, dt: number): void {
     const cheeks = this.model.cheeks;
     if (!cheeks) return;
@@ -264,13 +249,13 @@ export class Character {
     for (const c of cheeks) c.scale.setScalar(this.cheekScale);
   }
 
-  /** The gold "you" arrow: on in the overview, off behind the third-person camera. */
+  // the gold "you" arrow: on in the overview, off behind the third-person camera
   setMarker(on: boolean): void {
     this.marker = on;
     this.arrow.visible = this.local && on;
   }
 
-  /** Hide the ground ring (the rooftop scenes don't need it). */
+  // hide the ground ring (the rooftop scenes don't need it)
   setRing(visible: boolean): void {
     this.ring.visible = visible;
   }
@@ -286,12 +271,12 @@ export class Character {
       this.arrow.position.y = ARROW_HEIGHT[this.role] + Math.abs(Math.sin(this.t * 3)) * 0.12;
       this.arrow.rotation.y += dt * 2;
     }
-    // Turn smoothly toward the facing direction, the short way round.
+    // turn smoothly toward the facing direction, the short way round
     const diff = Math.atan2(Math.sin(this.targetFacing - this.root.rotation.y), Math.cos(this.targetFacing - this.root.rotation.y));
     this.root.rotation.y += diff * Math.min(1, dt * TURN_RATE);
     const body = this.model.body;
 
-    // Sneaking: lower the body and lean forward.
+    // sneaking: lower the body and lean forward
     this.lowered += ((a.sneaking ? 1 : 0) - this.lowered) * Math.min(1, dt * 10);
     const lean = THREE.MathUtils.degToRad(10) * this.lowered;
     const low = 1 - 0.15 * this.lowered;
@@ -303,12 +288,12 @@ export class Character {
       const s = Math.sin(this.phase);
       bounce = Math.abs(s) * 0.06 * low;
       roll = THREE.MathUtils.degToRad(6) * s;
-      // A footfall lands each time the bounce touches the ground.
+      // a footfall lands each time the bounce touches the ground
       if (Math.sign(s) !== Math.sign(this.lastSin)) { this.squash = SQUASH_TIME; this.stepped = true; }
       this.lastSin = s;
     } else {
       this.phase = 0;
-      // Idle breathing.
+      // idle breathing
       sy = 1 + 0.03 * Math.sin(this.t * Math.PI * 2 * 1.2);
     }
     if (this.squash > 0) {
@@ -316,7 +301,7 @@ export class Character {
       sy *= 0.92; sxz *= 1.04;
     }
     if (this.pop > 0) {
-      // A springy wobble: stretch up, squash down, settle.
+      // a springy wobble: stretch up, squash down, settle
       const w = Math.sin((1 - this.pop) * Math.PI * 3) * this.pop * 0.25;
       sy *= 1 + w; sxz *= 1 - w * 0.5;
       this.pop = Math.max(0, this.pop - dt * 2.2);
@@ -325,7 +310,7 @@ export class Character {
     body.rotation.set(lean, 0, roll);
     body.scale.set(sxz, sy * low, sxz);
 
-    // Blink every 3–6 s.
+    // blink every 3–6 s
     this.nextBlink -= dt;
     if (this.nextBlink <= 0) { this.blink = 0.12; this.nextBlink = 3 + Math.random() * 3; }
     const eyeY = this.blink > 0 ? 0.15 : 1;
@@ -335,7 +320,7 @@ export class Character {
     if (this.model.tail) this.model.tail.rotation.y = Math.sin(this.t * (a.moving ? 6 : 2)) * 0.35;
   }
 
-  /** Play a springy squash-and-stretch (picking something up, landing, cheering). */
+  // play a springy squash-and-stretch (picking something up, landing, cheering)
   boing(strength = 1): void { this.pop = Math.min(1, strength); }
 
   dispose(): void {

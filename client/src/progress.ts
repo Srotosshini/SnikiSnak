@@ -1,6 +1,4 @@
-// Saved progress in this browser (PLAN.md Section 8): best stars per level and
-// the highest unlocked level. Every player's browser saves its own wins, so
-// whoever hosts next time has their levels open. The rules are in shared/progress.
+// saved progress in this browser
 
 import { LEVELS, type Progress, readProgress, recordWin, unlockAll } from "@snikisnak/shared";
 
@@ -33,7 +31,7 @@ export function unlockAllLevels(): void {
   save();
 }
 
-/** Fill a level <select>: stars on finished levels, locked ones greyed out and not pickable. */
+// fill a level <select>
 export function fillLevelOptions(select: HTMLSelectElement, current: number | null): void {
   const p = progress();
   for (const l of LEVELS) {

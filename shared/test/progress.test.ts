@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { freshProgress, isUnlocked, readProgress, recordWin, unlockAll } from "../src/progress";
+import { freshProgress, isUnlocked, readProgress, recordWin, unlockAll } from "../src/progress.js";
 
 describe("saved progress: stars and unlocked levels", () => {
   it("starts with only Level 1 open and no stars", () => {

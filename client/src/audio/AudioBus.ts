@@ -1,7 +1,4 @@
-// One AudioContext and the mixer buses (PLAN.md Section 12, "Setup").
-// master → music, sfx, blips (character voices), voice (chat), ui.
-// Browsers only start audio after a click or key press, so unlock() is called
-// on the first one. Phase 5 adds the volume sliders, music and sounds.
+// one AudioContext and the mixer buses. master → music, sfx, blips, voice (chat), ui
 
 export type BusName = "music" | "sfx" | "blips" | "voice" | "ui";
 
@@ -21,7 +18,7 @@ export class AudioBus {
     };
     this.buses = { music: make(), sfx: make(), blips: make(), voice: make(), ui: make() };
 
-    // Unlock on the first click or key press.
+    // unlock on the first click or key press
     const unlock = (): void => { void this.unlock(); };
     window.addEventListener("pointerdown", unlock, { once: true });
     window.addEventListener("keydown", unlock, { once: true });
@@ -43,7 +40,7 @@ export class AudioBus {
 
 let shared: AudioBus | null = null;
 
-/** The one AudioBus for the page. */
+// the one AudioBus for the page
 export function audioBus(): AudioBus {
   shared ??= new AudioBus();
   return shared;

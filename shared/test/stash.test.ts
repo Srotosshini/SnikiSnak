@@ -1,4 +1,4 @@
-// Level 2's sewing basket: the thimble starts inside, and only Mochi can nudge it out.
+// Level 2's sewing basket
 
 import { describe, expect, it } from "vitest";
 import { ALL_CLOSED, LEVELS, getLevel, interactTarget, levelGrid, tileCenter, validateStash } from "../src/index.js";

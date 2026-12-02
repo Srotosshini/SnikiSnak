@@ -1,5 +1,4 @@
-// "Click to begin" (PLAN.md Section 13): a paper note taped to dark wood.
-// The click unlocks audio (browsers won't play sound before one).
+// "Click to begin": a paper note taped to dark wood
 
 import { type Screen, el } from "../dom";
 import { nightSky } from "../NightSky";

@@ -1,27 +1,22 @@
-// Animalese-style blip voices (PLAN.md Section 12, "Blip voices").
-//
-// Each letter of a line plays one short tone; the letter picks the pitch
-// (semitone = charCode % range, added to the speaker's base note). Spaces,
-// commas and full stops are pauses. A word in CAPITALS is shouted: 3 semitones
-// higher and 30% louder. Text can be revealed letter by letter in time.
+// animalese-style blip voices
 
 import type { Speaker } from "../content/script";
 import type { AudioBus } from "./AudioBus";
 
 interface VoiceDef {
-  base: number;      // Hz
+  base: number;      // hz
   range: number;     // semitones
   waves: OscillatorType[];
   noteMs: number;
   gapMs: number;
-  lowpass: number;   // Hz
+  lowpass: number;   // hz
   gain: number;
   vibrato?: { hz: number; cents: number };
   dip?: boolean;     // each note dips slightly in pitch
   caw?: boolean;     // a "caw" on every "!"
 }
 
-/** Section 12's table. */
+// how each character sounds
 const VOICES: Record<Exclude<Speaker, "crumbs">, VoiceDef> = {
   kiwi: { base: 330, range: 7, waves: ["triangle"], noteMs: 55, gapMs: 25, lowpass: 2500, gain: 0.12, vibrato: { hz: 6, cents: 15 } },
   mochi: { base: 620, range: 9, waves: ["square"], noteMs: 38, gapMs: 15, lowpass: 3500, gain: 0.06 },
@@ -32,7 +27,7 @@ const VOICES: Record<Exclude<Speaker, "crumbs">, VoiceDef> = {
 const PAUSE_MS: Record<string, number> = { " ": 60, ",": 150, ".": 250, "!": 250, "?": 250 };
 
 export interface Speech {
-  /** Total length in seconds. */
+  // total length in seconds
   duration: number;
   stop(): void;
 }
@@ -46,11 +41,7 @@ export class Blips {
     this.enabled = on;
   }
 
-  /**
-   * Speak a line. `onReveal(n)` is called as the first n characters become
-   * visible, in time with the blips. With maxSeconds, a long line is spoken a bit
-   * faster so it fits. Sir Crumbs never speaks (thought bubbles only).
-   */
+  // speak a line
   speak(who: Speaker, text: string, onReveal?: (n: number) => void, maxSeconds?: number): Speech {
     const timers: number[] = [];
     const nodes: AudioScheduledSourceNode[] = [];
@@ -61,7 +52,7 @@ export class Blips {
     out.frequency.value = def?.lowpass ?? 2000;
     out.connect(this.bus.bus("blips"));
 
-    // First lay out the line (ms from now), then squeeze it if it must fit in maxSeconds.
+    // first lay out the line (ms from now), then squeeze it if it must fit in maxSeconds
     type Ev = { at: number; n: number; note?: { semitone: number; loud: number }; caw?: boolean };
     const events: Ev[] = [];
     let t = 0;
@@ -139,7 +130,7 @@ export class Blips {
     return made;
   }
 
-  /** The Crow's short "caw" on exclamations. */
+  // the Crow's short "caw" on exclamations
   private caw(out: AudioNode, offset: number): void {
     const ctx = this.bus.ctx;
     const start = ctx.currentTime + offset;

@@ -1,9 +1,4 @@
-// "What would E do here?" (PLAN.md Sections 2 and 4.8). One rule used by the
-// server (to act) and the client (to show the prompt), so they always agree.
-//
-// The nearest thing within reach wins: an item to pick up or lift, food to eat
-// or pouch, Kiwi (for Mochi to hand her food), a vent, a latch, a locked door, or
-// a bell to ring, or a basket to nudge the item out of. `allowed` says whether this role can do it.
+// "What would E do here?"
 
 import { TUNING } from "./tuning.js";
 import type { Role } from "./types.js";
@@ -22,41 +17,41 @@ export interface InteractItem {
   visible: boolean;
 }
 
-/** A food spot (Level 5): strawberry, cheese or blueberries. */
+// a food spot (Level 5): strawberry, cheese or blueberries
 export interface InteractFood { id: string; kind: string; x: number; z: number; ready: boolean; }
 
-/** Another player (Mochi hands food to Kiwi). */
+// another player (Mochi hands food to Kiwi)
 export interface InteractFriend { id: string; role: string; x: number; z: number; }
 
-/** What else is around: food spots, the other players, and how much food Mochi carries. */
+// what else is around
 export interface InteractExtra {
   food?: Iterable<InteractFood>;
   friends?: Iterable<InteractFriend>;
   pouch?: number;
-  /** The list item is still hidden in the level's stash (Level 2's sewing basket). */
+  // the list item is still hidden in the level's stash (Level 2's sewing basket)
   stashFull?: boolean;
-  /** Wires already chewed ("x,y"): each works once (Level 6). */
+  // wires already chewed ("x,y"): each works once (Level 6)
   chewed?: ReadonlySet<string>;
-  /** The Roomba, when nobody is riding it (Level 7). */
+  // the Roomba, when nobody is riding it (Level 7)
   roomba?: Vec2 | null;
 }
 
 export interface InteractTarget {
   kind: TargetKind;
-  /** Item id, door id, "x,y" of the vent or latch tile, or the bell's index. */
+  // item id, door id, "x,y" of the vent or latch tile, or the bell's index
   id: string;
   action: Action;
   allowed: boolean;
-  /** Roles that can do it (for "Pip can do this"). */
+  // roles that can do it (for "Pip can do this")
   canBeDoneBy: Role[];
-  /** Where the target is. */
+  // where the target is
   at: Vec2;
   dist: number;
-  /** The door a latch opens. */
+  // the door a latch opens
   doorId?: string;
-  /** The vent tile this vent leads to. */
+  // the vent tile this vent leads to
   ventTo?: Tile;
-  /** The food at a food spot. */
+  // the food at a food spot
   food?: string;
 }
 
@@ -70,7 +65,7 @@ function make(kind: TargetKind, id: string, action: Action, role: Role, at: Vec2
   return { kind, id, action, allowed: canDo(role, action), canBeDoneBy: whoCan(action), at, dist };
 }
 
-/** Every target within reach of a player, nearest first. */
+// every target within reach of a player, nearest first
 export function interactTargets(
   grid: Grid, open: OpenSet, items: Iterable<InteractItem>, role: Role, pos: Vec2, extra: InteractExtra = {},
 ): InteractTarget[] {
@@ -83,7 +78,7 @@ export function interactTargets(
     const d = near(item);
     if (d <= reach) out.push(make("item", item.id, itemAction(item.kind), role, { x: item.x, z: item.z }, d));
   }
-  // Food: Kiwi eats it on the spot, Mochi stuffs it in her cheeks. Pip leaves it alone.
+  // food: Kiwi eats it on the spot, Mochi stuffs it in her cheeks. Pip leaves it alone
   for (const f of extra.food ?? []) {
     if (!f.ready) continue;
     const d = near(f);
@@ -91,7 +86,7 @@ export function interactTargets(
     const action: Action = role === "mochi" ? "pouchFood" : "eatFood";
     out.push({ ...make("food", f.id, action, role, { x: f.x, z: f.z }, d), canBeDoneBy: ["kiwi", "mochi"], food: f.kind });
   }
-  // Mochi with food in her cheeks can hand Kiwi one.
+  // Mochi with food in her cheeks can hand Kiwi one
   if (role === "mochi" && (extra.pouch ?? 0) > 0) {
     for (const friend of extra.friends ?? []) {
       if (friend.role !== "kiwi") continue;
@@ -99,8 +94,7 @@ export function interactTargets(
       if (d <= reach) out.push(make("friend", friend.id, "giveFood", role, { x: friend.x, z: friend.z }, d));
     }
   }
-  // You crawl into a vent by standing on its grate: a shorter reach, so grabbing food or an
-  // item next to a vent (Level 5's closet) doesn't send you back down the tube.
+  // shorter reach for vents, or grabbing food next to one sends you back down it
   for (const [a, b] of grid.ventPairs) {
     for (const [from, to] of [[a, b], [b, a]] as const) {
       const c = tileCenter(from);
@@ -115,7 +109,7 @@ export function interactTargets(
       const d = near(c);
       if (d <= reach) out.push({ ...make("latch", `${door.latch.x},${door.latch.y}`, "latch", role, c, d), doorId: door.id });
     }
-    // A locked door is picked from a tile right next to it.
+    // a locked door is picked from a tile right next to it
     let best = Infinity, at: Vec2 = { x: 0, z: 0 };
     for (const t of door.tiles) {
       const c = tileCenter(t);
@@ -128,17 +122,17 @@ export function interactTargets(
     const d = near(b);
     if (d <= TUNING.bell.reach) out.push(make("bell", String(i), "ringBell", role, b, d));
   });
-  // Level 2: the thimble is still in the sewing basket, and Mochi can climb in and nudge it out.
+  // Level 2: the thimble is still in the sewing basket, and Mochi can climb in and nudge it out
   if (grid.stash && extra.stashFull) {
     const d = near(grid.stash);
     if (d <= TUNING.stash.reach) out.push(make("stash", "stash", "nudgeOut", role, grid.stash, d));
   }
-  // Level 7: hop on the Roomba (anyone).
+  // Level 7: hop on the Roomba (anyone)
   if (extra.roomba) {
     const d = near(extra.roomba);
     if (d <= TUNING.roomba.rideReach) out.push(make("roomba", "roomba", "rideRoomba", role, extra.roomba, d));
   }
-  // Level 6: a wire in its wall outlet, chewed from the tile beside it. Each one works once.
+  // Level 6: a wire in its wall outlet, chewed from the tile beside it
   for (const w of grid.wires) {
     const id = `${w.x},${w.y}`;
     if (extra.chewed?.has(id)) continue;
@@ -149,7 +143,7 @@ export function interactTargets(
   return out.sort((x, y) => x.dist - y.dist || PRIORITY[x.kind] - PRIORITY[y.kind]);
 }
 
-/** The single target E acts on: the nearest one. */
+// the single target E acts on: the nearest one
 export function interactTarget(
   grid: Grid, open: OpenSet, items: Iterable<InteractItem>, role: Role, pos: Vec2, extra: InteractExtra = {},
 ): InteractTarget | null {

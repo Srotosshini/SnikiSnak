@@ -1,16 +1,4 @@
-// The server tick (PLAN.md Section 9, "Server tick order"). Runs at TUNING.tickHz.
-//
-//  1. Apply accepted positions; advance vent travel; carried items follow;
-//     Kiwi's colour fades and eaten food grows back.
-//  2. Hold actions: lock picking, latches, cover, rescue (call it a night is in step 9).
-//  3. Status: who is hidden (hide spots, cover, vents, Kiwi blending); ducking
-//     into a hide spot in front of the cat.
-//  4. Noise: footsteps, squeaky boards and queued action noises.
-//  6. The cat: hearing, vision, state machine, movement.
-//  7. Catch: put a jar over whoever he caught.
-//  9. Win and lose.
-// 10. Barks: rate-limited speech bubbles.
-// Steps 5 (Roomba) and 8 (plates) arrive in Phase 7.
+// the server tick. Runs at TUNING.tickHz. 1
 
 import {
   type AbilityBark, type Carry, type FoodKind, type Grid, type InteractExtra, type LevelDef, type NoiseEvent, type Role, type Tile,
@@ -24,37 +12,37 @@ import {
 import { type HeistState, type PlayerState, CatState, DoorState, FoodState, ItemState } from "../rooms/schema/HeistState.js";
 import { type CatTarget, CatBrain } from "./CatBrain.js";
 
-/** A position update a client sent with its `pos` message. */
+// a position update a client sent with its `pos` message
 export interface PosInput {
   x: number; z: number; facing: number; moving: boolean; sneaking: boolean; seq: number;
 }
 
-/** Things the simulation tells the room about. */
+// things the simulation tells the room about
 export interface SimEvents {
   noise(n: NoiseEvent): void;
-  /** A short message for one player's screen. */
+  // a short message for one player's screen
   toast(playerId: string, text: string): void;
   sfx(name: string, at?: Vec2): void;
   bark(who: Role, lineId: string): void;
-  /** A tutorial card, the first time its situation happens. */
+  // a tutorial card, the first time its situation happens
   card(cardId: string): void;
   complete(stars: number, leftBehind: string[], home: string[], time: number): void;
   caught(): void;
 }
 
-/** A timed action a player started with E. */
+// a timed action a player started with E
 type Action =
   | { kind: "pick"; doorId: string }
   | { kind: "latch"; doorId: string; latch: Tile; t: number }
   | { kind: "chew"; wireId: string; t: number };
 
-/** Server-only data about each player (not synced). */
+// server-only data about each player (not synced)
 interface PlayerRuntime {
-  /** Last accepted position and when it was accepted (seconds, sim clock). */
+  // last accepted position and when it was accepted (seconds, sim clock)
   x: number; z: number; acceptedAt: number;
-  /** Newest accepted input, applied on the next tick. */
+  // newest accepted input, applied on the next tick
   pending: PosInput | null;
-  /** Sim time of the last tick the player actually moved. */
+  // sim time of the last tick the player actually moved
   lastMovedAt: number;
   tileX: number; tileY: number;
   steps: StepTimer;
@@ -63,24 +51,24 @@ interface PlayerRuntime {
   holdF: boolean;
   holdQ: boolean;
   action: Action | null;
-  /** Crawling through a vent: where to, and how long until arrival. */
+  // crawling through a vent: where to, and how long until arrival
   vent: { to: Tile; left: number } | null;
   wobbleReadyAt: number;
   invulnerableUntil: number;
   wasInHide: boolean;
-  /** Already told "Need one more friend!" during this hold. */
+  // already told "Need one more friend!" during this hold
   toldNeedFriend: boolean;
-  /** Id of the Kiwi covering this player, if any. */
+  // id of the Kiwi covering this player, if any
   coveredBy: string;
   wasHidden: boolean;
-  /** Sim time of the last move (for the idle bark). */
+  // sim time of the last move (for the idle bark)
   idleSince: number;
-  /** Sim time of the last tick the player counted as moving (for Kiwi's blend). */
+  // sim time of the last tick the player counted as moving (for Kiwi's blend)
   movingAt: number;
   wasBlended: boolean;
-  /** Kiwi already said her colour is fading (once per colour). */
+  // Kiwi already said her colour is fading (once per colour)
   faded: boolean;
-  /** The ledge this player was boosted onto (Level 6). */
+  // the ledge this player was boosted onto (Level 6)
   ledge: Tile | null;
 }
 
@@ -88,17 +76,18 @@ interface DoorRuntime { lastHeldAt: number; clickIn: number; }
 
 export type PosResult = { ok: true } | { ok: false; x: number; z: number; notify: boolean };
 
-/** How long after the last real movement a player still counts as moving. */
+// how long after the last real movement a player still counts as moving
 const MOVING_GRACE = 0.12;
-/** Don't send more than one correction per player in this many seconds. */
+// don't send more than one correction per player in this many seconds
 const CORRECTION_COOLDOWN = 0.2;
-/** Positions are checked against walls with a slightly smaller circle, to forgive rounding. */
+// positions are checked against walls with a slightly smaller circle, to forgive rounding
 const SOLID_CHECK_SLACK = 0.02;
-/** The longest gap (seconds) the movement check credits; 3 ticks keeps any single jump well under a wall's thickness. */
+// the longest gap (seconds) the movement check credits, 3 ticks keeps any single jump well under a
+// wall's thickness
 const MAX_MOVE_DT = 0.15;
-/** Section 4.6: a jarred player can wobble the jar every 3 s. */
+// a jarred player can wobble the jar every 3 s
 const WOBBLE_COOLDOWN = 3;
-/** How long a queued bark may wait for the cooldowns before it is dropped. */
+// how long a queued bark may wait for the cooldowns before it is dropped
 const BARK_MAX_WAIT = TUNING.bark.perCharacter + 1;
 
 export const TOASTS = {
@@ -108,7 +97,7 @@ export const TOASTS = {
 export class Simulation {
   readonly grid: Grid;
   readonly brain: CatBrain;
-  /** Ids of open doors (and later the breadbox). */
+  // ids of open doors (and later the breadbox)
   readonly open = new Set<string>();
   time = 0;
   finished = false;
@@ -120,12 +109,12 @@ export class Simulation {
   private loseFor = 0;
   private readonly barkAt = new Map<string, number>();
   private lastBarkAt = -Infinity;
-  /** Barks waiting for the cooldowns (Section 9, tick step 10). */
+  // barks waiting for the cooldowns
   private barkQueue: Array<{ who: Role; lineId: string; at: number }> = [];
   private prevCatState = "";
   private lastBubbleAt = -Infinity;
   private readonly cardsShown = new Set<string>();
-  /** Seconds until each eaten food spot grows back. */
+  // seconds until each eaten food spot grows back
   private readonly foodBack = new Map<string, number>();
 
   constructor(
@@ -142,12 +131,12 @@ export class Simulation {
     this.syncCat();
     state.items.clear();
     const kind = level.listItem?.kind;
-    // Level 6's sparkly sock sits on the ledge: a small item once it's down.
+    // Level 6's sparkly sock sits on the ledge: a small item once it's down
     const tiles = kind === "small" ? this.grid.smallItems : kind === "heavy" ? this.grid.heavyItems : kind === "ledge" ? this.grid.ledges : kind === "croissant" ? this.grid.smallItems : [];
     tiles.forEach((t, i) => {
       const c = tileCenter(t);
       const id = i === 0 ? "item" : `item${i}`;
-      // Level 2: the thimble starts in the sewing basket (hidden) until Mochi nudges it out.
+      // Level 2: the thimble starts in the sewing basket (hidden) until Mochi nudges it out
       state.items.set(id, new ItemState().assign({
         id, kind: kind === "ledge" ? "small" : kind ?? "small", x: c.x, z: c.z,
         visible: !(this.grid.stash && i === 0), onLedge: kind === "ledge",
@@ -182,28 +171,25 @@ export class Simulation {
     this.state.items.forEach((item) => { if (item.carriedBy === id) item.carriedBy = ""; });
   }
 
-  /** What a player carries, as far as speed, noise and detection care. */
+  // what a player carries, as far as speed, noise and detection care
   carryOf(p: PlayerState): Carry {
     const item = p.carrying ? this.state.items.get(p.carrying) : undefined;
     return item?.kind === "heavy" ? "heavy" : item?.kind === "croissant" ? "croissant" : "none";
   }
 
-  // -------------------------------------------------------------------------
-  // Messages from players
-  // -------------------------------------------------------------------------
+  // messages from players
 
-  /** Check a `pos` message. Accepted input is applied on the next tick. */
+  // check a `pos` message. Accepted input is applied on the next tick
   receivePos(id: string, input: PosInput): PosResult {
     const rt = this.runtimes.get(id);
     const p = this.state.players.get(id);
     if (!rt || !p) return { ok: false, x: 0, z: 0, notify: false };
-    // The server moves jarred players and players in vents itself.
+    // the server moves jarred players and players in vents itself
     if (p.jarred || p.mode === "vent" || p.mode === "ledge" || p.mode === "roomba") return { ok: false, x: rt.x, z: rt.z, notify: false };
 
     const valid = [input.x, input.z, input.facing].every(Number.isFinite);
-    // Time since the last accepted position, at least one tick (messages can
-    // arrive in bursts) and at most a few ticks (so standing still for a while
-    // doesn't allow one long jump).
+    // at least one tick (messages come in bursts), but capped so standing still doesn't save up a long
+    // jump
     const dt = Math.min(Math.max(this.time - rt.acceptedAt, 1 / TUNING.tickHz), MAX_MOVE_DT);
     const solid = playerSolid(this.grid, this.open);
     const allowed = valid
@@ -221,7 +207,7 @@ export class Simulation {
     return { ok: true };
   }
 
-  /** E pressed: wobble the jar, put down what you carry, or use the nearest thing. */
+  // E pressed: wobble the jar, put down what you carry, or use the nearest thing
   interact(id: string): void {
     const p = this.state.players.get(id);
     const rt = this.runtimes.get(id);
@@ -236,21 +222,20 @@ export class Simulation {
       return;
     }
 
-    // Up on a ledge, E takes or pushes the item, or hops back down.
+    // up on a ledge, E takes or pushes the item, or hops back down
     if (p.mode === "ledge") { this.ledgeAction(p, rt); return; }
-    // Riding the Roomba, E hops off where it is.
+    // riding the Roomba, E hops off where it is
     if (p.mode === "roomba") { this.hopOffRoomba(p, rt); return; }
 
     if (p.carrying) {
-      // Put it down gently: silent.
+      // put it down gently: silent
       const item = this.state.items.get(p.carrying);
       if (item) { item.carriedBy = ""; item.x = p.x; item.z = p.z; this.events.sfx("putdown", p); }
       p.carrying = "";
       return;
     }
 
-    // Use the newest position the player sent (it lands on the next tick), so pressing E the moment
-    // you arrive works even if the last move hasn't been applied yet.
+    // use the newest position so pressing E right as you arrive works
     const at = rt.pending ? { x: rt.pending.x, z: rt.pending.z } : { x: p.x, z: p.z };
     const target = interactTarget(this.grid, this.open, this.state.items.values(), role, at, this.interactExtra(p));
     if (!target) return;
@@ -269,7 +254,7 @@ export class Simulation {
           this.events.sfx("pickup", item);
           if (item.id === "item") this.eventBark(role, "grab");
           if (item.kind === "croissant" && !this.brain.hunting) {
-            // "...do i smell BUTTER": he hunts the croissant for the rest of the level.
+            // "...do i smell BUTTER": he hunts the croissant for the rest of the level
             this.brain.startHunt();
             this.state.cat.bubble = CAT_MOMENT_BUBBLES.croissant;
             this.state.cat.bubbleSeq += 1;
@@ -318,12 +303,13 @@ export class Simulation {
     }
   }
 
-  /** Level 2: the thimble is still in the sewing basket. */
+  // Level 2: the thimble is still in the sewing basket
   private stashFull(): boolean {
     return !!this.grid.stash && this.state.items.get("item")?.visible === false;
   }
 
-  /** Mochi climbs into the sewing basket (Level 2) and nudges the thimble out onto the floor: a small clink. */
+  // Mochi climbs into the sewing basket (Level 2) and nudges the thimble out onto the floor: a small
+  // clink
   private nudgeOut(p: PlayerState): void {
     const item = this.state.items.get("item");
     if (!item || item.visible) return;
@@ -333,7 +319,7 @@ export class Simulation {
     this.abilityBark(p.role as Role, "nudge");
   }
 
-  /** Food spots and the other players, for the interaction rule (Level 5). */
+  // food spots and the other players, for the interaction rule (Level 5)
   private interactExtra(p: PlayerState): InteractExtra {
     const friends = [...this.state.players.values()].filter((o) => o.id !== p.id && !o.jarred && o.connected && o.mode !== "vent");
     return { food: this.state.food.values(), friends, pouch: pouchList(p.pouch).length, stashFull: this.stashFull(), chewed: this.chewed,
@@ -353,9 +339,7 @@ export class Simulation {
     }
   }
 
-  // -------------------------------------------------------------------------
-  // The tick
-  // -------------------------------------------------------------------------
+  // the tick
 
   tick(dt: number): void {
     if (this.finished) return;
@@ -365,7 +349,7 @@ export class Simulation {
     this.updateRoomba(dt);
     const players = [...this.state.players.values()];
 
-    // 1. Positions, vents, carried items.
+    // 1. Positions, vents, carried items
     for (const p of players) {
       const rt = this.runtimes.get(p.id);
       if (!rt) continue;
@@ -379,7 +363,7 @@ export class Simulation {
     this.updateColors(players, dt);
     this.updateFood(dt);
 
-    // 2. Holds.
+    // 2. Holds
     for (const p of players) {
       p.holdKind = "";
       p.hold = 0;
@@ -394,7 +378,7 @@ export class Simulation {
     this.updateChews(players, dt);
     this.updateBoosts(players, dt);
 
-    // 3. Status.
+    // 3. Status
     for (const p of players) {
       const rt = this.runtimes.get(p.id);
       if (!rt) continue;
@@ -409,13 +393,13 @@ export class Simulation {
       if (this.isMoving(rt) || p.jarred) rt.idleSince = this.time;
       else if (this.time - rt.idleSince >= TUNING.flow.idleBark) { rt.idleSince = this.time; this.eventBark(p.role as Role, "idle"); }
       if (inHide && !rt.wasInHide && p.seen >= TUNING.detect.question) {
-        // Ducked into a hide spot while he was looking: he'll come and paw at it.
+        // ducked into a hide spot while he was looking: he'll come and paw at it
         this.brain.rememberHide(tileCenter(worldToTile(p.x, p.z)));
       }
       rt.wasInHide = inHide;
     }
 
-    // 4. Noise.
+    // 4. Noise
     for (const p of players) {
       const rt = this.runtimes.get(p.id);
       if (rt && !p.jarred && p.mode !== "vent" && p.mode !== "roomba") this.makeMovementNoise(p, rt, dt);
@@ -425,7 +409,7 @@ export class Simulation {
       this.brain.hear(n);
     }
 
-    // 6. The cat.
+    // 6. The cat
     const targets: CatTarget[] = players.map((p) => {
       const rt = this.runtimes.get(p.id);
       return {
@@ -446,16 +430,16 @@ export class Simulation {
     this.catMoments(players);
     this.syncCat();
 
-    // 7. Catch.
+    // 7. Catch
     if (ev.caught) {
       const victim = this.state.players.get(ev.caught);
       if (victim) this.putInJar(victim);
     }
 
-    // 9. Win and lose.
+    // 9. Win and lose
     this.checkEnd(players, dt);
 
-    // 10. Barks.
+    // 10. Barks
     this.processBarks();
   }
 
@@ -463,7 +447,7 @@ export class Simulation {
     return !!rt && this.time - rt.lastMovedAt <= MOVING_GRACE;
   }
 
-  /** Section 4.3: hide spots, Kiwi's cover, vents, Kiwi blending. (Ledges come with Level 6.) */
+  // hide spots, Kiwi's cover, vents, Kiwi blending. (Ledges come with Level 6.)
   private isHidden(p: PlayerState, rt: PlayerRuntime): boolean {
     if (p.jarred || !p.connected) return false;
     if (p.mode === "vent" || p.mode === "ledge") return true;
@@ -477,17 +461,15 @@ export class Simulation {
     return false;
   }
 
-  /** Kiwi standing still for a moment on a rug of her own colour (Section 4.3, rule 2). */
+  // Kiwi standing still for a moment on a rug of her own colour
   private isBlended(p: PlayerState, rt: PlayerRuntime): boolean {
     return p.role === "kiwi" && !p.jarred && p.connected && p.mode !== "vent"
       && isBlended(onMatchingSurface(this.grid, p, p.color), this.time - rt.movingAt);
   }
 
-  // -------------------------------------------------------------------------
-  // Food (Level 5): Kiwi eats it, Mochi pouches it and hands it over
-  // -------------------------------------------------------------------------
+  // food (Level 5): Kiwi eats it, Mochi pouches it and hands it over
 
-  /** Kiwi eats food on the spot; Mochi stuffs it in her cheeks (up to 3). It grows back after a while. */
+  // Kiwi eats food on the spot, Mochi stuffs it in her cheeks (up to 3)
   private takeFood(p: PlayerState, foodId: string): void {
     const food = this.state.food.get(foodId);
     if (!food?.ready) return;
@@ -505,7 +487,7 @@ export class Simulation {
     this.foodBack.set(food.id, TUNING.food.respawn);
   }
 
-  /** Mochi hands Kiwi the oldest food in her cheeks, and Kiwi eats it at once. */
+  // Mochi hands Kiwi the oldest food in her cheeks, and Kiwi eats it at once
   private giveFood(mochi: PlayerState, kiwiId: string): void {
     const kiwi = this.state.players.get(kiwiId);
     const pouch = pouchList(mochi.pouch);
@@ -516,7 +498,7 @@ export class Simulation {
     this.eat(kiwi, kind, false);
   }
 
-  /** Kiwi turns the food's colour for TUNING.kiwi.colorTime seconds. */
+  // Kiwi turns the food's colour for TUNING.kiwi.colorTime seconds
   private eat(kiwi: PlayerState, kind: FoodKind, bark = true): void {
     kiwi.color = FOOD_COLOR[kind];
     kiwi.colorLeft = TUNING.kiwi.colorTime;
@@ -526,7 +508,7 @@ export class Simulation {
     if (bark) this.abilityBark("kiwi", "eat");
   }
 
-  /** Kiwi's colour runs down, flashes for its last 3 s (she says so), then she's leaf green again. */
+  // Kiwi's colour runs down, flashes for its last 3 s (she says so), then she's leaf green again
   private updateColors(players: PlayerState[], dt: number): void {
     for (const p of players) {
       if (p.colorLeft <= 0) continue;
@@ -537,7 +519,7 @@ export class Simulation {
     }
   }
 
-  /** Eaten food grows back after TUNING.food.respawn seconds. */
+  // eaten food grows back after TUNING.food.respawn seconds
   private updateFood(dt: number): void {
     for (const [id, left] of this.foodBack) {
       if (left - dt > 0) { this.foodBack.set(id, left - dt); continue; }
@@ -553,8 +535,7 @@ export class Simulation {
     rt.pending = null;
     if (p.jarred || p.mode === "vent" || p.mode === "ledge" || p.mode === "roomba") return;
     if (input.x !== p.x || input.z !== p.z) rt.lastMovedAt = this.time;
-    // The client says it stopped: no more footsteps, even within the grace time
-    // (otherwise letting go of Shift and the arrow key together makes one loud step).
+    // stopped, so no more footsteps (letting go of Shift and the arrow together made one loud step)
     if (!input.moving) rt.lastMovedAt = -Infinity;
     p.x = input.x;
     p.z = input.z;
@@ -563,7 +544,7 @@ export class Simulation {
     p.sneaking = input.sneaking;
   }
 
-  /** Mochi crawls to the paired vent in TUNING.mochi.ventTime seconds, invisible and silent. */
+  // Mochi crawls to the paired vent in TUNING.mochi.ventTime seconds, invisible and silent
   private advanceVent(p: PlayerState, rt: PlayerRuntime, dt: number): void {
     if (!rt.vent) return;
     rt.vent.left -= dt;
@@ -578,10 +559,10 @@ export class Simulation {
     this.events.sfx("ventScurry", c);
   }
 
-  /** Footsteps from distance moved, squeaks from entering ~ tiles. Cover makes them smaller. */
+  // footsteps from distance moved, squeaks from entering ~ tiles
   private makeMovementNoise(p: PlayerState, rt: PlayerRuntime, dt: number): void {
     const isCovered = rt.coveredBy !== "";
-    // Kiwi moves at sneak speed while covering, so her steps are sneaking steps.
+    // Kiwi moves at sneak speed while covering, so her steps are sneaking steps
     const sneaking = p.sneaking || p.mode === "covering";
     if (rt.steps.update(dt, this.isMoving(rt), sneaking)) {
       const n = covered(footstepNoise(sneaking, this.carryOf(p)), isCovered);
@@ -604,11 +585,9 @@ export class Simulation {
     this.queuedNoise.push({ x: at.x, z: at.z, ...n, kind });
   }
 
-  // -------------------------------------------------------------------------
-  // Doors: lock picking (Pip) and latches (Mochi) (Sections 2 and 4.8)
-  // -------------------------------------------------------------------------
+  // doors: lock picking (Pip) and latches (Mochi)
 
-  /** Is the player still standing where they can work on this door? */
+  // is the player still standing where they can work on this door?
   private stillAt(p: PlayerState, kind: "door" | "latch", doorId: string): boolean {
     const t = interactTarget(this.grid, this.open, [], p.role as Role, p);
     if (!t) return false;
@@ -629,7 +608,7 @@ export class Simulation {
       if (pickers.length) {
         drt.lastHeldAt = this.time;
         door.pick = Math.min(1, door.pick + dt / TUNING.pip.pickTime);
-        // A click every 0.8 s while picking (quieter if Kiwi covers the picker).
+        // a click every 0.8 s while picking (quieter if Kiwi covers the picker)
         drt.clickIn -= dt;
         if (drt.clickIn <= 0) {
           drt.clickIn += TUNING.pip.clickEvery;
@@ -641,7 +620,7 @@ export class Simulation {
         if (door.pick >= 1) this.openDoor(door.id);
       } else {
         drt.clickIn = 0;
-        // Letting go keeps the progress for 2 s, then it drains at 10% per second.
+        // letting go keeps the progress for 2 s, then it drains at 10% per second
         if (this.time - drt.lastHeldAt > TUNING.pip.pickHold) {
           door.pick = Math.max(0, door.pick - TUNING.pip.pickDrain * dt);
         }
@@ -681,9 +660,7 @@ export class Simulation {
     }
   }
 
-  // -------------------------------------------------------------------------
-  // Kiwi's cover (Section 2)
-  // -------------------------------------------------------------------------
+  // Kiwi's cover
 
   private updateCover(players: PlayerState[]): void {
     const free = (p: PlayerState): boolean => !p.jarred && p.connected && p.mode !== "vent" && p.mode !== "ledge";
@@ -691,7 +668,7 @@ export class Simulation {
       const rt = this.runtimes.get(kiwi.id);
       if (!rt?.holdQ || kiwi.role !== "kiwi" || !free(kiwi)) continue;
       kiwi.mode = "covering";
-      // The nearest teammate within 1.2 tiles; one at a time.
+      // the nearest teammate within 1.2 tiles, one at a time
       let best: PlayerState | null = null, bestD: number = TUNING.kiwi.coverRange;
       for (const p of players) {
         if (p.id === kiwi.id || !free(p)) continue;
@@ -706,14 +683,12 @@ export class Simulation {
     }
   }
 
-  // -------------------------------------------------------------------------
-  // Jars and rescue (Section 4.6)
-  // -------------------------------------------------------------------------
+  // jars and rescue
 
   private putInJar(p: PlayerState): void {
     const rt = this.runtimes.get(p.id);
     let spot: Vec2 = { x: p.x, z: p.z };
-    // A jar can't sit inside a hide spot: move it to the nearest walkable tile outside.
+    // a jar can't sit inside a hide spot: move it to the nearest walkable tile outside
     if (inHideSpot(this.grid, spot)) spot = this.nearestOpenTile(spot, (x, y) => charAt(this.grid, x, y) !== "T");
     p.x = spot.x; p.z = spot.z;
     if (this.roomba?.rider === p.id) this.roomba.rider = "";
@@ -725,7 +700,7 @@ export class Simulation {
     this.state.anyoneJarred = true;
     if (rt) { rt.x = spot.x; rt.z = spot.z; rt.pending = null; rt.lastMovedAt = -Infinity; rt.action = null; }
 
-    // A carried item drops next to the jar, with a crash.
+    // a carried item drops next to the jar, with a crash
     if (p.carrying) {
       const item = this.state.items.get(p.carrying);
       if (item) {
@@ -769,7 +744,7 @@ export class Simulation {
     }
   }
 
-  /** Centre of the nearest player-walkable tile that passes `ok`. */
+  // centre of the nearest player-walkable tile that passes `ok`
   private nearestOpenTile(from: Vec2, ok: (x: number, y: number) => boolean): Vec2 {
     let best = from, bestD = Infinity;
     for (let y = 0; y < this.grid.height; y++) {
@@ -782,7 +757,7 @@ export class Simulation {
     return best;
   }
 
-  /** A walkable spot about half a tile from the jar for a dropped item. */
+  // a walkable spot about half a tile from the jar for a dropped item
   private dropSpotNear(at: Vec2): Vec2 {
     const solid = playerSolid(this.grid, this.open);
     for (let i = 0; i < 8; i++) {
@@ -793,17 +768,15 @@ export class Simulation {
     return { ...at };
   }
 
-  // -------------------------------------------------------------------------
-  // Barks (Section 3): one per character every 4 s, one anywhere every 1.5 s.
-  // -------------------------------------------------------------------------
+  // barks: one per character every 4 s, one anywhere every 1.5 s
 
-  /** Queue a bark; it plays when the cooldowns allow (one per character every 4 s, one anywhere every 1.5 s). */
-  /** When the counter bell can ring again (simulation time). */
+  // queue a bark, it plays when the cooldowns allow
+  // when the counter bell can ring again (simulation time)
   private bellReadyAt = 0;
-  /** The Roomba (Level 7): where it is, its heading, who rides it, and a pause between bumps. */
+  // the Roomba (Level 7)
   private roomba: { x: number; z: number; dir: number; rider: string; bumpWait: number } | null = null;
 
-  /** Section 4.8: it drives straight; when it hits something it bumps (loud), turns 90-180 degrees and goes on. */
+  // it drives straight, when it hits something it bumps (loud), turns 90-180 degrees and goes on
   private updateRoomba(dt: number): void {
     if (!this.roomba && this.grid.roombaDock) {
       const c = tileCenter(this.grid.roombaDock);
@@ -811,7 +784,7 @@ export class Simulation {
     }
     const r = this.roomba;
     if (!r) return;
-    // While the croissant hunt hasn't started, keep the scent where the croissant lies.
+    // while the croissant hunt hasn't started, keep the scent where the croissant lies
     const item = this.state.items.get("item");
     if (item) {
       const carrier = item.carriedBy ? this.state.players.get(item.carriedBy) : undefined;
@@ -823,7 +796,7 @@ export class Simulation {
     const nx = r.x + Math.sin(r.dir) * step, nz = r.z + Math.cos(r.dir) * step;
     const solid = (x: number, y: number): boolean => playerSolid(this.grid, this.open)(x, y) || charAt(this.grid, x, y) === "T";
     let blocked = circleOverlapsSolid(nx, nz, TUNING.roomba.radius, solid);
-    // Bumping into a player (not its rider) shoves them aside.
+    // bumping into a player (not its rider) shoves them aside
     for (const p of this.state.players.values()) {
       if (p.id === r.rider || p.jarred || p.mode === "vent" || p.mode === "ledge") continue;
       const d = Math.hypot(p.x - nx, p.z - nz);
@@ -844,7 +817,7 @@ export class Simulation {
         r.bumpWait = TUNING.roomba.bumpGap;
         this.queueNoise(r, TUNING.noise.roomba, "roomba");
         this.events.sfx("bump", r);
-        // He HATES it: he walks over to glare at every bump.
+        // he HATES it: he walks over to glare at every bump
         this.brain.lure(this.nearestOpenTile(r, (x, y) => isWalkableForCat(this.grid, x, y, this.open)));
         if (this.state.cat.bubble !== CAT_MOMENT_BUBBLES.roomba && Math.random() < 0.3) {
           this.state.cat.bubble = CAT_MOMENT_BUBBLES.roomba;
@@ -870,7 +843,7 @@ export class Simulation {
     this.state.roombaX = r.x; this.state.roombaZ = r.z; this.state.roombaYaw = r.dir;
   }
 
-  /** Hop on: your footsteps are silent, you can't steer (Section 4.8). */
+  // hop on: your footsteps are silent, you can't steer
   private rideRoomba(p: PlayerState, rt: PlayerRuntime): void {
     const r = this.roomba;
     if (!r || r.rider) return;
@@ -889,13 +862,13 @@ export class Simulation {
     rt.x = p.x; rt.z = p.z; rt.acceptedAt = this.time; rt.lastMovedAt = -Infinity; rt.tileX = t.x; rt.tileY = t.y;
     this.events.sfx("hup", p);
   }
-  /** Wires chewed so far ("x,y"), and seconds of lights out left (Level 6). */
+  // wires chewed so far ("x,y"), and seconds of lights out left (Level 6)
   private readonly chewed = new Set<string>();
   private lightsOutLeft = 0;
-  /** How long Pip and a friend have been holding F together at a ledge. */
+  // how long Pip and a friend have been holding F together at a ledge
   private boostFor = 0;
 
-  /** Lights out counts down; the cat sees less and hears more while it lasts (Section 4.8). */
+  // lights out counts down, the cat sees less and hears more while it lasts
   private updateLightsOut(dt: number): void {
     if (this.lightsOutLeft > 0) {
       this.lightsOutLeft = Math.max(0, this.lightsOutLeft - dt);
@@ -905,7 +878,7 @@ export class Simulation {
     this.state.lightsOut = Math.ceil(this.lightsOutLeft * 10) / 10;
   }
 
-  /** Mochi holds E on a wire for TUNING.mochi.chewTime; then it's lights out. */
+  // Mochi holds E on a wire for TUNING.mochi.chewTime, then it's lights out
   private updateChews(players: PlayerState[], dt: number): void {
     for (const p of players) {
       const rt = this.runtimes.get(p.id);
@@ -923,7 +896,7 @@ export class Simulation {
     }
   }
 
-  /** Each wire works once: lights out for TUNING.lightsOut.time seconds. */
+  // each wire works once: lights out for TUNING.lightsOut.time seconds
   private chewWire(id: string, players: PlayerState[]): void {
     this.chewed.add(id);
     this.state.chewedWires = [...this.chewed].join(";");
@@ -938,7 +911,8 @@ export class Simulation {
     this.state.cat.bubbleSeq += 1;
   }
 
-  /** Pip beside a ledge and a friend close by, both holding F for TUNING.pip.boostTime: up goes the friend. */
+  // Pip beside a ledge and a friend close by, both holding F for TUNING.pip.boostTime: up goes the
+  // friend
   private updateBoosts(players: PlayerState[], dt: number): void {
     const ok = (p: PlayerState): boolean => !p.jarred && p.connected && p.mode !== "vent" && p.mode !== "ledge" && !!this.runtimes.get(p.id)?.holdF;
     const pip = players.find((p) => p.role === "pip" && ok(p));
@@ -961,7 +935,7 @@ export class Simulation {
     this.abilityBark("pip", "boost");
   }
 
-  /** On a ledge (Section 4.8): Kiwi takes the item quietly, Mochi pushes it off with a crash; otherwise E hops down. */
+  // on a ledge: Kiwi takes the item quietly, Mochi pushes it off with a crash, otherwise E hops down
   private ledgeAction(p: PlayerState, rt: PlayerRuntime): void {
     const ledge = rt.ledge;
     const onIt = ledge ? [...this.state.items.values()].find((i) => {
@@ -978,7 +952,7 @@ export class Simulation {
       return;
     }
     if (ledge && onIt && p.role === "mochi") {
-      // Over the edge it goes, landing by Pip with a crash.
+      // over the edge it goes, landing by Pip with a crash
       const pip = [...this.state.players.values()].find((o) => o.role === "pip");
       const land = hopDownSpot(this.grid, ledge, pip ?? p);
       onIt.onLedge = false;
@@ -997,10 +971,7 @@ export class Simulation {
     this.events.sfx("hup", spot);
   }
 
-  /**
-   * Mochi rings the counter bell (Level 3): a ding everyone hears, and Sir
-   * Crumbs comes over to the tile beside the bell to look. Then it rests.
-   */
+  // Mochi rings the counter bell (Level 3)
   private ringBell(p: PlayerState, at: Vec2): void {
     if (this.time < this.bellReadyAt) return;
     this.bellReadyAt = this.time + TUNING.bell.cooldown;
@@ -1010,21 +981,21 @@ export class Simulation {
     this.abilityBark(p.role as Role, "bellRing");
   }
 
-  /** Dev mode only: jar a player right now, as if the cat had caught them. */
+  // dev mode only: jar a player right now, as if the cat had caught them
   devJar(id: string): void {
     const p = this.state.players.get(id);
     if (p && !p.jarred && this.state.phase === "playing") this.putInJar(p);
   }
 
   bark(who: Role, lineId: string): void {
-    // One waiting bark per character is enough; a newer one replaces it.
+    // one waiting bark per character is enough, a newer one replaces it
     this.barkQueue = this.barkQueue.filter((b) => b.who !== who);
     this.barkQueue.push({ who, lineId, at: this.time });
     this.processBarks();
   }
 
   private processBarks(): void {
-    // A bark that has waited longer than the per-character cooldown plus a moment is no longer news.
+    // a bark that has waited longer than the per-character cooldown plus a moment is no longer news
     this.barkQueue = this.barkQueue.filter((b) => this.time - b.at <= BARK_MAX_WAIT);
     if (this.time - this.lastBarkAt < TUNING.bark.global) return;
     const i = this.barkQueue.findIndex((b) => this.time - (this.barkAt.get(b.who) ?? -Infinity) >= TUNING.bark.perCharacter);
@@ -1040,14 +1011,14 @@ export class Simulation {
     if (lines?.length) this.bark(who, pick(lines));
   }
 
-  /** Send a tutorial card the first time its situation happens in this run. */
+  // send a tutorial card the first time its situation happens in this run
   private situationCard(cardId: string): void {
     if (this.cardsShown.has(cardId)) return;
     this.cardsShown.add(cardId);
     this.events.card(cardId);
   }
 
-  /** Thought bubbles and barks when the cat changes state (Section 3). */
+  // thought bubbles and barks when the cat changes state
   private catMoments(players: PlayerState[]): void {
     const state = this.brain.state;
     if (state === this.prevCatState) return;
@@ -1076,20 +1047,18 @@ export class Simulation {
     if (lines?.length) this.bark(who, lines[Math.floor(Math.random() * lines.length)]);
   }
 
-  // -------------------------------------------------------------------------
-  // Exit, stars, win and lose (Sections 1, 4.6 and 4.9)
-  // -------------------------------------------------------------------------
+  // exit, stars, win and lose
 
   private itemDelivered(): boolean {
     if (!this.level.listItem) return true; // Level 1: just escape
     const item = this.state.items.get("item");
-    // Item kinds that aren't in the game yet don't block the exit.
+    // item kinds that aren't in the game yet don't block the exit
     if (!item) return true;
     return inZone(this.grid, this.zone, item.x, item.z);
   }
 
   private checkEnd(players: PlayerState[], dt: number): void {
-    // Lose: 2 players jarred at the same moment means no rescue is possible.
+    // lose: 2 players jarred at the same moment means no rescue is possible
     const jarred = players.filter((p) => p.jarred).length;
     if (jarred >= 2) {
       this.state.exitReady = false;
@@ -1116,7 +1085,7 @@ export class Simulation {
     }
     this.allHomeFor = 0;
 
-    // Two or more home: they can all hold F to call it a night.
+    // two or more home: they can all hold F to call it a night
     const ready = itemOk && home.length >= 2;
     this.state.exitReady = ready;
     if (!ready) { this.state.exitHold = 0; return; }

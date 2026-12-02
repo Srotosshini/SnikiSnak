@@ -1,13 +1,8 @@
-// What each level asks of the team (PLAN.md Sections 5–7, "Intended route"),
-// written as a short plan: the goal, then the steps and who does them, a few
-// tips, and the two ability cards each role sees in this level. It's shown in
-// the briefing, as the Plan panel during play (ticking steps off as the team
-// gets there), and in full while Tab is held. On-screen text only: spoken
-// lines live in script.ts.
+// the to-do steps, tips and ability cards for each level
 
 import { type Role, TUNING } from "@snikisnak/shared";
 
-/** Something the game can check to tick a step off ("none" = a tip that never ticks). */
+// something the game can check to tick a step off
 export type GoalCheck =
   | "past_cat"            // someone has reached the exit zone
   | "item_out"            // Mochi has nudged the list item out of its hiding place (Level 2)
@@ -24,7 +19,7 @@ export type GoalCheck =
   | "none";
 
 export interface GoalStep {
-  /** Who does it: those roles, or everyone. */
+  // who does it: those roles, or everyone
   who: Role[] | "all";
   text: string;
   check: GoalCheck;
@@ -36,7 +31,7 @@ export interface LevelGoal {
   goal: string;
   steps: GoalStep[];
   tips: string[];
-  /** The two ability cards each role sees in this level: what *you* do here. */
+  // the two ability cards each role sees in this level: what *you* do here
   abilities: Record<Role, [AbilityHint, AbilityHint]>;
 }
 
@@ -172,7 +167,7 @@ export const GOALS: Readonly<Record<number, LevelGoal>> = {
   },
 };
 
-/** The keys, for the Plan panel and the Tab overlay. */
+// the keys, for the Plan panel and the Tab overlay
 export const CONTROLS: ReadonlyArray<[string, string]> = [
   ["WASD", "move (the mouse turns the camera)"],
   ["Shift", "sneak: slower, much quieter"],

@@ -1,8 +1,4 @@
-// Little labels over the things you can use (PLAN.md Section 13, "In the world"):
-// a vent, a latch, a locked door, the bell, the list item, food and the exit,
-// each with the faces of whoever can use it. Tags for your own role are bigger and
-// show the key to press; the others are smaller, so everyone can see whose job
-// is where. The exit and teammates who are off screen get an arrow at the edge.
+// labels over things you can use, with the faces of who can use them
 
 import * as THREE from "three";
 import type { Role } from "@snikisnak/shared";
@@ -12,19 +8,19 @@ import { el } from "./dom";
 
 export interface WorldTag {
   id: string;
-  /** Where it is in the world (y is the height above the floor). */
+  // where it is in the world (y is the height above the floor)
   x: number; y: number; z: number;
-  /** Who can use it. */
+  // who can use it
   roles: Role[] | "all";
   label: string;
-  /** The key, shown on tags for your own role ("E", "Hold E"). */
+  // the key, shown on tags for your own role ("E", "Hold E")
   key?: string;
   visible: boolean;
-  /** Off screen it waits at the screen edge with an arrow (the exit, teammates). */
+  // off screen it waits at the screen edge with an arrow (the exit, teammates)
   edge?: boolean;
-  /** Only shown while off screen (teammates: on screen you can see them). */
+  // only shown while off screen (teammates: on screen you can see them)
   offOnly?: boolean;
-  /** Extra style, e.g. "ping ping-2". */
+  // extra style, e.g. "ping ping-2"
   className?: string;
 }
 
@@ -40,7 +36,7 @@ export class WorldTags {
 
   constructor(parent: HTMLElement) {
     this.root = el("div", "world-tags");
-    // First in the UI root, so every panel (the plan, the HUD, bubbles) draws on top of the tags.
+    // first in the UI root, so every panel draws on top of the tags
     parent.prepend(this.root);
   }
 
@@ -49,17 +45,14 @@ export class WorldTags {
     this.root.hidden = !on;
   }
 
-  /**
-   * Place every tag. `from` is where you are: ordinary tags only show within
-   * `range` of it (Infinity in the overview, where everything is in view).
-   */
+  // place every tag
   update(
     tags: readonly WorldTag[], camera: THREE.Camera, role: Role | "", from: { x: number; z: number }, range: number,
     avoid: readonly DOMRect[] = [],
   ): void {
     if (!this.shown) return;
     if (role !== this.role) {
-      // Your role changed (dev mode): rebuild, since which tags are "yours" changed.
+      // your role changed (dev mode): rebuild, since which tags are "yours" changed
       this.role = role;
       for (const d of this.divs.values()) d.remove();
       this.divs.clear();
@@ -73,8 +66,7 @@ export class WorldTags {
       if (!div) { div = this.build(t); this.divs.set(t.id, div); }
       const dist = Math.hypot(t.x - from.x, t.z - from.z);
       if (!t.visible || (!t.edge && dist > range)) { div.hidden = true; continue; }
-      // In camera space: in front is -Z. Behind the camera, the projection flips, so use the
-      // sideways direction instead (a friend behind you to the left gets an arrow on the left).
+      // in camera space: in front is -Z
       this.c.set(t.x, t.y, t.z).applyMatrix4(camera.matrixWorldInverse);
       const behind = this.c.z > -0.05;
       this.v.set(t.x, t.y, t.z).project(camera);
@@ -90,7 +82,7 @@ export class WorldTags {
       div.hidden = false;
       div.classList.toggle("docked", off);
       if (off) {
-        // Waits at the edge, clear of the HUD corners, pointing the way.
+        // waits at the edge, clear of the HUD corners, pointing the way
         const angle = Math.atan2(-ny, nx);
         const m = Math.max(Math.abs(nx) / 0.88, Math.abs(ny) / 0.62, 1e-6);
         nx = Math.min(0.88, Math.max(-0.88, nx / m));
@@ -99,7 +91,7 @@ export class WorldTags {
       }
       let x = (nx * 0.5 + 0.5) * w;
       const y = (-ny * 0.5 + 0.5) * h;
-      // Don't park on top of a panel (the plan): step round it, toward the middle of the screen.
+      // don't park on top of a panel (the plan)
       if (off) {
         for (const r of avoid) {
           if (y < r.top - 16 || y > r.bottom + 16 || x < r.left - 40 || x > r.right + 40) continue;
@@ -107,7 +99,7 @@ export class WorldTags {
         }
       }
       div.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${off ? "-50%" : "-100%"})`;
-      // Fade the far ones a little so the near ones read first.
+      // fade the far ones a little so the near ones read first
       div.style.opacity = off || range === Infinity ? "1" : String(Math.min(1, Math.max(0.45, 1.4 - dist / range)));
     }
     for (const [id, div] of this.divs) {

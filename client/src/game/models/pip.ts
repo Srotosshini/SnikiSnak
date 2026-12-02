@@ -1,7 +1,4 @@
-// Pip the raccoon as a cute figurine (Start Screen Brief, Section 3): pear body,
-// round head, round ears, the black mask band (eyes still shining through), a
-// ringed fluffy tail and a striped scarf. About 0.5 tall; origin at his feet.
-// Named parts: "body", "head", "tail".
+// Pip for the start screen
 
 import * as THREE from "three";
 import { COLORS } from "../../startScreen/startScreenConfig";
@@ -21,7 +18,7 @@ export function buildPip(): SmugglerModel {
   tummy.userData.noOutline = true;
   body.add(tummy);
   for (const side of [-1, 1]) body.add(part(ball(), C.grey, side * 0.07, 0.02, 0.04, 0.045, 0.025, 0.06));
-  // The ringed tail, curling up behind.
+  // the ringed tail, curling up behind
   const tail = new THREE.Group();
   tail.name = "tail";
   for (let i = 0; i < 5; i++) {
@@ -29,7 +26,7 @@ export function buildPip(): SmugglerModel {
     tail.add(part(ball(), i % 2 ? C.rings : C.grey, 0.1 + a * 0.06, 0.05 + a * 0.2, -0.1 - Math.sin(a * 2) * 0.04, 0.06 - a * 0.008, 0.05, 0.06 - a * 0.008));
   }
   body.add(tail);
-  // The scarf.
+  // the scarf
   const scarf = part(new THREE.TorusGeometry(0.085, 0.025, 6, 12), C.scarf, 0, 0.255, 0);
   scarf.rotation.x = Math.PI / 2;
   body.add(scarf);
@@ -37,7 +34,7 @@ export function buildPip(): SmugglerModel {
   stripe.rotation.x = Math.PI / 2;
   stripe.userData.noOutline = true;
   body.add(stripe);
-  // Head: round, with round ears, a mask band and a little black nose.
+  // head: round, with round ears, a mask band and a little black nose
   const R = 0.135;
   const head = new THREE.Group();
   head.name = "head";
@@ -59,11 +56,11 @@ export function buildPip(): SmugglerModel {
   const face = cuteFace({ radius: R * 1.03, eyeSize: 0.03, eyeX: 0.38, eyeY: 0.08, mouth: "w" });
   head.add(face);
   root.add(head);
-  // A paw out front where the sign goes.
+  // a paw out front where the sign goes
   const hand = new THREE.Object3D();
   hand.position.set(0.02, 0.17, 0.13);
   root.add(hand);
-  // A bottle cap he flips now and then (the Queen collects them).
+  // a bottle cap he flips now and then (the Queen collects them)
   const cap = part(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 10), C.scarf, -0.12, 0.13, 0.08);
   cap.name = "cap";
   root.add(cap);

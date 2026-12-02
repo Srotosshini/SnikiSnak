@@ -1,8 +1,4 @@
-// Kiwi the chameleon as a cute figurine (Start Screen Brief, Section 3): a soft
-// jelly-bean body, a curled spiral tail, four nub legs, big turret eyes with
-// glossy pupils, a pale belly stripe and a little crest. About 0.3 tall and
-// 0.45 long; origin at the feet, facing +Z.
-// Named parts: "body", "head", "eyeTurretL", "eyeTurretR", "tail".
+// Kiwi for the start screen
 
 import * as THREE from "three";
 import { COLORS } from "../../startScreen/startScreenConfig";
@@ -16,7 +12,7 @@ export function buildKiwi(): SmugglerModel & { turrets: [THREE.Object3D, THREE.O
   const body = new THREE.Group();
   body.name = "body";
   root.add(body);
-  // Jelly-bean body along Z (head at the front), with a pale belly stripe.
+  // jelly-bean body along Z (head at the front), with a pale belly stripe
   const bean = part(new THREE.CapsuleGeometry(0.085, 0.18, 4, 9), C.green, 0, 0.1, -0.04);
   bean.rotation.x = Math.PI / 2;
   body.add(bean);
@@ -25,7 +21,7 @@ export function buildKiwi(): SmugglerModel & { turrets: [THREE.Object3D, THREE.O
   belly.userData.noOutline = true;
   body.add(belly);
   for (const [x, z] of [[-0.07, 0.05], [0.07, 0.05], [-0.07, -0.12], [0.07, -0.12]]) body.add(part(ball(), C.green, x, 0.025, z, 0.03, 0.03, 0.035));
-  // The curled tail: a spiral of shrinking balls at the back.
+  // the curled tail: a spiral of shrinking balls at the back
   const tail = new THREE.Group();
   tail.name = "tail";
   for (let i = 0; i < 9; i++) {
@@ -33,7 +29,7 @@ export function buildKiwi(): SmugglerModel & { turrets: [THREE.Object3D, THREE.O
     tail.add(part(ball(), C.green, 0, 0.1 + Math.sin(a) * r, -0.2 - (1 - Math.cos(a)) * r * 0.6 - i * 0.004, 0.035 - i * 0.002, 0.035 - i * 0.002, 0.035 - i * 0.002));
   }
   body.add(tail);
-  // Head with a crest bump, turret eyes on the sides.
+  // head with a crest bump, turret eyes on the sides
   const R = 0.1;
   const head = new THREE.Group();
   head.name = "head";

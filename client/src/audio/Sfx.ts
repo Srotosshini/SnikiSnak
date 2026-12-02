@@ -1,9 +1,4 @@
-// Sound effects (PLAN.md Section 12, "Sound effects"), all made in code with
-// the Web Audio API: short shaped noise bursts and tones, in the spirit of
-// sfxr. Nothing is downloaded, so the LAN Party works offline.
-//
-// Positional sounds get quieter with distance from the local player
-// (refDistance 2, rolloff 1.5) and pan left or right.
+// sound effects, all made in code with the Web Audio API
 
 import type { AudioBus, BusName } from "./AudioBus";
 
@@ -24,7 +19,7 @@ export class Sfx {
 
   get ctx(): AudioContext { return this.bus.ctx; }
 
-  /** Where the local player is (the ears). */
+  // where the local player is (the ears)
   setListener(p: Pos | null): void {
     this.listener = p;
   }
@@ -37,7 +32,7 @@ export class Sfx {
     make(this, out, this.ctx.currentTime);
   }
 
-  /** A gain + pan for a position, or null if it's too far to hear. */
+  // a gain + pan for a position, or null if it's too far to hear
   spatial(at: Pos | undefined, volume: number, bus: BusName = "sfx"): AudioNode | null {
     const gain = this.ctx.createGain();
     const pan = this.ctx.createStereoPanner();
@@ -65,14 +60,14 @@ export class Sfx {
     return this.noiseBuf;
   }
 
-  /** The cat's collar bell while he walks (call every frame with his state). */
+  // the cat's collar bell while he walks (call every frame with his state)
   updateCat(at: Pos | null, moving: boolean, asleep: boolean): void {
     if (this.ctx.state !== "running") return;
     if (at && moving && !this.bellTimer) {
       this.play("bell", at, 0.7);
       this.bellTimer = window.setTimeout(() => { this.bellTimer = 0; }, 380);
     }
-    // A soft purr loop while he sleeps.
+    // a soft purr loop while he sleeps
     if (at && asleep) {
       if (!this.purr) {
         const src = this.ctx.createBufferSource();
@@ -109,11 +104,7 @@ export class Sfx {
     this.purr = null;
   }
 
-  /**
-   * A looping sound (room ambience, the Roomba's motor, a lamp's hum). Call it
-   * every frame: on = false fades it out. With `at` it's positional, like the
-   * other sounds; without, it's everywhere at the same volume.
-   */
+  // a looping sound (room ambience, the Roomba's motor, a lamp's hum)
   updateLoop(name: LoopName, on: boolean, at?: Pos, volume = 1): void {
     let live = this.loops.get(name);
     if (!on || this.ctx.state !== "running") {
@@ -151,7 +142,7 @@ export class Sfx {
     live.gain.gain.setTargetAtTime(g, this.ctx.currentTime, 0.15);
   }
 
-  /** Fade out every loop (leaving a level or a cutscene). */
+  // fade out every loop (leaving a level or a cutscene)
   stopLoops(): void {
     for (const [name, live] of this.loops) this.endLoop(name, live);
   }
@@ -169,10 +160,7 @@ export class Sfx {
   private readonly loopBufs = new Map<LoopName, AudioBuffer>();
 }
 
-// ---------------------------------------------------------------------------
-// Loops: each is drawn once into a short buffer that repeats seamlessly. Every
-// steady tone uses a whole number of cycles per buffer, so the seam is silent.
-// ---------------------------------------------------------------------------
+// loops: each is drawn once into a short buffer that repeats seamlessly
 
 export type LoopName = "crickets" | "clock" | "fridge" | "dryer" | "wind" | "roomba" | "lampHum";
 interface LiveLoop { src: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode }
@@ -183,7 +171,7 @@ interface LoopSpec {
   draw: (d: Float32Array, rate: number) => void;
 }
 
-/** Add a short decaying tone burst at time `at` (s). */
+// add a short decaying tone burst at time `at` (s)
 function burst(d: Float32Array, rate: number, at: number, freq: number, dur: number, amp: number): void {
   const i0 = Math.floor(at * rate), n = Math.floor(dur * rate);
   for (let i = 0; i < n && i0 + i < d.length; i++) {
@@ -193,7 +181,7 @@ function burst(d: Float32Array, rate: number, at: number, freq: number, dur: num
   }
 }
 
-/** A steady hum: the given whole-number frequencies and amplitudes. */
+// a steady hum: the given whole-number frequencies and amplitudes
 function hum(d: Float32Array, rate: number, parts: Array<[number, number]>): void {
   for (let i = 0; i < d.length; i++) {
     let v = 0;
@@ -207,36 +195,36 @@ function hiss(d: Float32Array, amp: number, shape: (k: number) => number = () =>
 }
 
 const LOOPS: Record<LoopName, LoopSpec> = {
-  // Two crickets chirping out of step, outside the window.
+  // two crickets chirping out of step, outside the window
   crickets: { seconds: 4, gain: 0.09, draw: (d, r) => {
     const chirp = (at: number, f: number, amp: number): void => { for (let p = 0; p < 3; p++) burst(d, r, at + p * 0.045, f, 0.03, amp); };
     for (const at of [0.2, 0.75, 1.3, 2.5, 3.05]) chirp(at, 4600, 0.5);
     for (const at of [0.5, 1.9, 2.8, 3.5]) chirp(at, 4100, 0.3);
   } },
-  // A wall clock: tick... tock...
+  // a wall clock: tick... tock...
   clock: { seconds: 2, gain: 0.12, draw: (d, r) => {
     burst(d, r, 0, 3100, 0.03, 0.6); burst(d, r, 0, 1200, 0.02, 0.3);
     burst(d, r, 1, 2300, 0.03, 0.5); burst(d, r, 1, 900, 0.02, 0.3);
   } },
-  // A shop fridge's low electric hum.
+  // a shop fridge's low electric hum
   fridge: { seconds: 1, gain: 0.05, draw: (d, r) => { hum(d, r, [[60, 0.5], [120, 0.35], [180, 0.12]]); hiss(d, 0.05); } },
-  // The dryer: a warm rumble, with the clothes thumping round every 1.2 s.
+  // the dryer: a warm rumble, with the clothes thumping round every 1.2 s
   dryer: { seconds: 2.4, gain: 0.14, filter: { type: "lowpass", freq: 420 }, draw: (d, r) => {
     hum(d, r, [[50, 0.25], [100, 0.1]]); hiss(d, 0.35);
     burst(d, r, 0.1, 70, 0.25, 0.8); burst(d, r, 1.3, 65, 0.25, 0.6);
   } },
-  // Night wind over the rooftop, swelling and settling every 8 s.
+  // night wind over the rooftop, swelling and settling every 8 s
   wind: { seconds: 8, gain: 0.12, filter: { type: "lowpass", freq: 520 }, draw: (d) => {
     hiss(d, 0.8, (k) => 0.45 + 0.4 * Math.sin(2 * Math.PI * k) + 0.15 * Math.sin(6 * Math.PI * k));
   } },
-  // The Roomba's whirring motor and brushes, wobbling 4 times a second.
+  // the Roomba's whirring motor and brushes, wobbling 4 times a second
   roomba: { seconds: 1, gain: 0.22, filter: { type: "lowpass", freq: 1400 }, draw: (d, r) => {
     const parts: Array<[number, number]> = [];
     for (let h = 1; h <= 8; h++) parts.push([150 * h, 0.3 / h]);
     hum(d, r, parts); hiss(d, 0.2);
     for (let i = 0; i < d.length; i++) d[i] *= 0.8 + 0.2 * Math.sin(2 * Math.PI * 4 * i / r);
   } },
-  // A lamp's faint electric buzz.
+  // a lamp's faint electric buzz
   lampHum: { seconds: 1, gain: 0.035, draw: (d, r) => hum(d, r, [[120, 0.6], [240, 0.3], [360, 0.1]]) },
 };
 
@@ -245,16 +233,14 @@ function renderLoop(ctx: AudioContext, spec: LoopSpec): AudioBuffer {
   const buf = ctx.createBuffer(1, Math.round(spec.seconds * rate), rate);
   const d = buf.getChannelData(0);
   spec.draw(d, rate);
-  // Keep it from clipping.
+  // keep it from clipping
   let peak = 0;
   for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
   if (peak > 1) for (let i = 0; i < d.length; i++) d[i] /= peak;
   return buf;
 }
 
-// ---------------------------------------------------------------------------
-// The sounds
-// ---------------------------------------------------------------------------
+// the sounds
 
 function tone(s: Sfx, out: AudioNode, t: number, o: {
   type?: OscillatorType; from: number; to?: number; dur: number; gain?: number; attack?: number; at?: number;
@@ -296,7 +282,7 @@ function noise(s: Sfx, out: AudioNode, t: number, o: {
 }
 
 const SOUNDS: Record<string, Maker> = {
-  // Movement
+  // movement
   step: (s, o, t) => noise(s, o, t, { dur: 0.05, gain: 0.12, freq: 700, q: 2 }),
   stepHeavy: (s, o, t) => { noise(s, o, t, { dur: 0.08, gain: 0.25, freq: 300, q: 1.5 }); tone(s, o, t, { from: 90, to: 60, dur: 0.08, gain: 0.15 }); },
   squeak: (s, o, t) => {
@@ -317,7 +303,7 @@ const SOUNDS: Record<string, Maker> = {
   hiss: (s, o, t) => noise(s, o, t, { dur: 0.45, gain: 0.18, type: "highpass", freq: 3500 }),
   whoosh: (s, o, t) => noise(s, o, t, { dur: 0.3, gain: 0.25, freq: 400, freqTo: 2500, q: 2 }),
   patpat: (s, o, t) => { for (const d of [0, 0.25, 0.9, 1.15]) noise(s, o, t, { dur: 0.06, gain: 0.25, type: "lowpass", freq: 400, at: d }); },
-  // Jars
+  // jars
   shopBell: (s, o, t) => {
     for (const at of [0, 0.2]) {
       tone(s, o, t, { type: "triangle", from: 1975, dur: 0.9, gain: 0.16, at });
@@ -331,7 +317,7 @@ const SOUNDS: Record<string, Maker> = {
     for (let i = 0; i < 6; i++) tone(s, o, t, { from: 2000 + Math.random() * 2500, dur: 0.2, gain: 0.05, at: 0.05 + i * 0.04 });
   },
   wobble: (s, o, t) => { tone(s, o, t, { from: 140, to: 90, dur: 0.15, gain: 0.25 }); tone(s, o, t, { from: 1800, dur: 0.15, gain: 0.03 }); },
-  // Items
+  // items
   pickup: (s, o, t) => tone(s, o, t, { from: 500, to: 1100, dur: 0.1, gain: 0.15 }),
   zap: (s, o, t) => { noise(s, o, t, { dur: 0.25, gain: 0.3, type: "highpass", freq: 2500 }); tone(s, o, t, { type: "square", from: 220, to: 60, dur: 0.35, gain: 0.12 }); },
   lightsOn: (s, o, t) => { for (const d of [0, 0.12, 0.2]) tone(s, o, t, { type: "square", from: 120, dur: 0.05, gain: 0.06, at: d }); },
@@ -344,7 +330,7 @@ const SOUNDS: Record<string, Maker> = {
   },
   pouch: (s, o, t) => { tone(s, o, t, { type: "triangle", from: 700, to: 1250, dur: 0.08, gain: 0.1 }); noise(s, o, t, { dur: 0.05, gain: 0.07, freq: 2200, q: 3, at: 0.06 }); },
   munch: (s, o, t) => { for (let i = 0; i < 3; i++) noise(s, o, t, { dur: 0.06, gain: 0.2, freq: 1500, q: 3, at: i * 0.11 }); },
-  // Doors and wires
+  // doors and wires
   lockClick: (s, o, t) => { noise(s, o, t, { dur: 0.02, gain: 0.3, type: "highpass", freq: 3000 }); tone(s, o, t, { from: 2200, dur: 0.03, gain: 0.08 }); },
   latchClack: (s, o, t) => { noise(s, o, t, { dur: 0.03, gain: 0.25, freq: 2000, q: 3 }); noise(s, o, t, { dur: 0.06, gain: 0.2, type: "lowpass", freq: 600, at: 0.06 }); },
   doorCreak: (s, o, t) => {
@@ -362,7 +348,7 @@ const SOUNDS: Record<string, Maker> = {
     osc.connect(f).connect(env).connect(o);
     osc.start(t); osc.stop(t + 0.72);
   },
-  // Pings (keys 1-4)
+  // pings (keys 1-4)
   ping1: (s, o, t) => tone(s, o, t, { type: "triangle", from: 880, dur: 0.15, gain: 0.15 }),
   ping2: (s, o, t) => { tone(s, o, t, { type: "square", from: 660, dur: 0.1, gain: 0.08 }); tone(s, o, t, { type: "square", from: 660, dur: 0.1, gain: 0.08, at: 0.14 }); },
   ping3: (s, o, t) => tone(s, o, t, { type: "triangle", from: 520, to: 400, dur: 0.25, gain: 0.15 }),
@@ -372,7 +358,7 @@ const SOUNDS: Record<string, Maker> = {
   cardFlip: (s, o, t) => noise(s, o, t, { dur: 0.12, gain: 0.15, freq: 800, freqTo: 3000, q: 1 }),
   scribble: (s, o, t) => { for (let i = 0; i < 5; i++) noise(s, o, t, { dur: 0.07, gain: 0.08, freq: 2500 + i * 200, q: 2, at: i * 0.07 }); },
   stamp: (s, o, t) => { tone(s, o, t, { from: 110, to: 55, dur: 0.2, gain: 0.35 }); noise(s, o, t, { dur: 0.1, gain: 0.25, type: "lowpass", freq: 900 }); },
-  // Level 8 (Phase 7)
+  // Level 8
   bump: (s, o, t) => { tone(s, o, t, { from: 120, to: 60, dur: 0.18, gain: 0.35 }); noise(s, o, t, { dur: 0.08, gain: 0.3, type: "lowpass", freq: 700 }); tone(s, o, t, { type: "square", from: 900, to: 500, dur: 0.06, gain: 0.04, at: 0.05 }); },
   thunk: (s, o, t) => { tone(s, o, t, { from: 90, to: 45, dur: 0.25, gain: 0.3 }); noise(s, o, t, { dur: 0.05, gain: 0.2, type: "lowpass", freq: 500 }); },
   unroll: (s, o, t) => { for (let i = 0; i < 14; i++) noise(s, o, t, { dur: 0.09, gain: 0.12 * (1 - i / 16), freq: 900 + i * 120, q: 0.8, at: i * 0.11 }); },

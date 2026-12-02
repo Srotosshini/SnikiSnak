@@ -1,7 +1,5 @@
-// Speech bubbles over characters' heads (PLAN.md Section 3, "In-game barks"),
-// and the little sound waves over whoever is talking on voice chat (Section 10).
-// Each bark shows for TUNING.bark.show seconds (longer if the line takes longer
-// to say), typed out in time with the blip voice.
+// speech bubbles over characters' heads, and the little sound waves over whoever is talking on voice
+// chat
 
 import * as THREE from "three";
 import { TUNING } from "@snikisnak/shared";
@@ -22,21 +20,17 @@ export class Bubbles {
     this.root = el("div", "bubbles", parent);
   }
 
-  /**
-   * Show a line over an object (one bubble per object at a time). With a voice,
-   * the text appears letter by letter in time with the blips.
-   */
+  // show a line over an object (one bubble per object at a time)
   say(target: THREE.Object3D, height: number, speaker: string, text: string, voice?: Speaker, slot?: number): void {
     for (const b of this.bubbles.filter((x) => x.target === target)) this.remove(b);
     const div = el("div", "bubble", this.root);
     el("span", "bubble-who", div, speaker);
     const body = el("span", "bubble-text", div, voice && this.blips ? "" : text);
     let speech: Speech | null = null;
-    // Barks show for about 2.2 s (Section 3); cutscene lines get their own slot.
+    // barks show for about 2.2 s, cutscene lines get their own slot
     let show: number = slot ?? TUNING.bark.show;
     if (voice && this.blips) {
-      // Long lines are said a little faster to fit. A cutscene line finishes typing in the
-      // first part of its slot (TUNING.read.typeShare), leaving time to read it whole.
+      // long lines are said a little faster to fit
       const fit = slot !== undefined ? slot * TUNING.read.typeShare : show + 0.3;
       speech = this.blips.speak(voice, text, (n) => { body.textContent = text.slice(0, n); }, fit);
       show = slot !== undefined ? slot + 0.15 : Math.max(show, speech.duration + 0.8);
@@ -44,7 +38,7 @@ export class Bubbles {
     this.bubbles.push({ div, target, height, until: performance.now() + show * 1000, speech });
   }
 
-  /** Sir Crumbs's thought bubble: a little cloud, no voice. */
+  // Sir Crumbs's thought bubble: a little cloud, no voice
   think(target: THREE.Object3D, height: number, text: string): void {
     for (const b of this.bubbles.filter((x) => x.target === target)) this.remove(b);
     const div = el("div", "bubble thought", this.root);
@@ -52,7 +46,7 @@ export class Bubbles {
     this.bubbles.push({ div, target, height, until: performance.now() + TUNING.bark.show * 1000, speech: null });
   }
 
-  /** Little sound waves over someone who is talking on voice chat (Section 10). */
+  // little sound waves over someone who is talking on voice chat
   setTalking(target: THREE.Object3D, height: number, on: boolean): void {
     const w = this.waves.get(target);
     if (on && !w) {
@@ -69,11 +63,11 @@ export class Bubbles {
     target.getWorldPosition(this.v);
     this.v.y += height;
     this.v.project(camera);
-    // Someone off screen still gets their bubble: it waits at the nearest edge (no tail).
+    // someone off screen still gets their bubble
     const behind = this.v.z > 1;
     let nx = behind ? -this.v.x : this.v.x, ny = behind ? -1 : this.v.y;
     const off = behind || Math.abs(nx) > 0.95 || ny > 0.95 || ny < -0.9;
-    // Parked bubbles stay clear of the HUD: off the team cards (bottom left) and the ability cards (bottom right).
+    // parked bubbles stay clear of the HUD
     nx = Math.min(off ? 0.7 : 0.8, Math.max(off ? -0.7 : -0.8, nx));
     ny = Math.min(0.55, Math.max(off ? -0.3 : -0.62, ny));
     div.classList.toggle("docked", off);

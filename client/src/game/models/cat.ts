@@ -1,10 +1,4 @@
-// Sir Crumbs as a cute sleeping figurine (Start Screen Brief, Section 3): a big
-// curled loaf with a round head on his paws, closed "∩" eyes, stripes, a red
-// collar with a bell, and a tail curling round the front. Built at the size the
-// start screen uses; the origin is the top of the cushion he sits on.
-//
-// Named parts for animation: "body", "head", "earL", "earR", "openEye", "tail",
-// "tailTip" (segments "tail0".."tail7").
+// sleeping Sir Crumbs for the start screen
 
 import * as THREE from "three";
 import { LAYOUT, COLORS } from "../../startScreen/startScreenConfig";
@@ -21,9 +15,9 @@ export interface CatModel {
   openEye: THREE.Object3D;
   tail: THREE.Group;
   tailTip: THREE.Object3D;
-  /** The end of the tail (last segments and the tip), pivoting where it joins: flick this. */
+  // the end of the tail, pivoting where it joins: flick this
   tailEnd: THREE.Group;
-  /** Where the nose is, in head space (the z's float up from here). */
+  // where the nose is, in head space (the z's float up from here)
   nose: THREE.Object3D;
 }
 
@@ -33,7 +27,7 @@ export function buildCat(): CatModel {
   const [sx, sy, sz] = L.bodyScale;
   const [bx, by, bz] = L.bodyCentre;
 
-  // The body loaf, with stripes across the back and a cream belly peeking out at the front.
+  // the body loaf, with stripes across the back and a cream belly peeking out at the front
   const body = new THREE.Group();
   body.name = "body";
   body.position.set(bx, 0, bz);
@@ -50,7 +44,7 @@ export function buildCat(): CatModel {
   body.add(belly);
   root.add(body);
 
-  // Front paws tucked under the chin.
+  // front paws tucked under the chin
   for (const [x, y, z] of L.paws) root.add(part(ball(), C.orange, x, y, z, 0.3, 0.16, 0.28));
   for (const [x, , z] of L.paws) {
     for (const dx of [-0.09, 0, 0.09]) {
@@ -60,26 +54,25 @@ export function buildCat(): CatModel {
     }
   }
 
-  // The head, turned a little toward the camera.
+  // the head, turned a little toward the camera
   const R = L.headRadius;
   const head = new THREE.Group();
   head.name = "head";
   head.position.set(...L.headCentre);
   head.rotation.y = L.headTurn;
   head.add(part(ball(R), C.orange));
-  // Cheek fluff and a cream muzzle.
+  // cheek fluff and a cream muzzle
   const muzzle = part(ball(), C.belly, 0, -R * 0.32, R * 0.72, R * 0.42, R * 0.28, R * 0.3);
   muzzle.userData.noOutline = true;
   head.add(muzzle);
   for (const side of [-1, 1]) head.add(part(ball(), C.orange, side * R * 0.78, -R * 0.25, R * 0.25, R * 0.32, R * 0.26, R * 0.3));
-  // Forehead stripes.
+  // forehead stripes
   [-0.22, 0, 0.22].forEach((x) => {
     const s = part(ball(), C.stripes, 0, 0, 0, R * 0.06, R * 0.18, R * 0.04);
     s.userData.noOutline = true;
     head.add(onSphere(s, R, x * R, R * 0.72, -0.01));
   });
-  // Ears: big soft cones with pink insides, one tilted a little more (hand-made feel).
-  // The cone is centred on its middle, so taller ears sit higher to keep their base on the head.
+  // ears: big soft cones with pink insides, one tilted a little more
   const E = L.ears;
   const ears: THREE.Object3D[] = [];
   ([-1, 1] as const).forEach((side) => {
@@ -94,7 +87,7 @@ export function buildCat(): CatModel {
     head.add(ear);
     ears.push(ear);
   });
-  // The sleeping face.
+  // the sleeping face
   const face = cuteFace({ radius: R, eyeSize: 0.085, eyeX: 0.36, eyeY: 0.02, mouth: "w", closed: true });
   head.add(face);
   const nose = part(new THREE.ConeGeometry(0.06, 0.06, 3), C.pink);
@@ -102,7 +95,7 @@ export function buildCat(): CatModel {
   nose.userData.noOutline = true;
   head.add(onSphere(nose, R, 0, -R * 0.17, 0.02));
   nose.name = "nose";
-  // The hidden open eye (right), scaled to 0 until he peeks.
+  // the hidden open eye (right), scaled to 0 until he peeks
   const openEye = glossyEye(0.13);
   openEye.name = "openEye";
   onSphere(openEye, R, R * 0.36, R * 0.04, 0.012);
@@ -110,14 +103,13 @@ export function buildCat(): CatModel {
   head.add(openEye);
   root.add(head);
 
-  // The collar and bell, at the neck between head and body.
-  // The ring sits round the neck, its axis pointing from the body toward the head.
+  // the collar and bell, at the neck between head and body
   const collar = part(new THREE.TorusGeometry(0.5, 0.065, 6, 14), C.collar, -0.78, 0.58, 0.38);
   collar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0.05, 0.55).normalize());
   root.add(collar);
   root.add(part(ball(0.08), C.bell, -0.6, 0.2, 0.78));
 
-  // The tail: 8 tapered segments along a curve round the front, then a round tip.
+  // the tail: 8 tapered segments along a curve round the front, then a round tip
   const tail = new THREE.Group();
   tail.name = "tail";
   const curve = new THREE.CatmullRomCurve3(L.tail.map(([x, y, z]) => new THREE.Vector3(x, y, z)));

@@ -1,10 +1,9 @@
 // 4-letter room codes made only of consonants, so they can't spell words
-// (PLAN.md Section 9, "Room and room codes").
 
 export const CODE_LETTERS = "BCDFGHJKLMNPQRSTVWXZ";
 export const CODE_LENGTH = 4;
 
-/** Codes of rooms that are currently open on this server. */
+// codes of rooms that are currently open on this server
 export const activeCodes = new Set<string>();
 
 export function makeRoomCode(taken: ReadonlySet<string> = activeCodes, rand: () => number = Math.random): string {
@@ -16,7 +15,7 @@ export function makeRoomCode(taken: ReadonlySet<string> = activeCodes, rand: () 
   throw new Error("Could not find a free room code");
 }
 
-/** Clean up what a player typed: upper case, letters only. */
+// clean up what a player typed: upper case, letters only
 export function normalizeCode(input: string): string {
   return input.toUpperCase().replace(/[^A-Z]/g, "");
 }

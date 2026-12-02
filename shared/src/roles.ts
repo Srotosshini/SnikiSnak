@@ -1,5 +1,4 @@
-// Who may do what (PLAN.md Section 2). One table, used by the server's role
-// checks and by the client's interaction prompts ("Pip can do this").
+// who may do what
 
 import type { Role } from "./types.js";
 
@@ -37,7 +36,7 @@ export function canDo(role: Role, action: Action): boolean {
   return ROLE_ACTIONS[role].includes(action);
 }
 
-/** Roles that can do an action, in the order kiwi, mochi, pip. */
+// roles that can do an action, in the order kiwi, mochi, pip
 export function whoCan(action: Action): Role[] {
   return (Object.keys(ROLE_ACTIONS) as Role[]).filter((r) => canDo(r, action));
 }

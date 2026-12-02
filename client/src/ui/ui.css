@@ -1,4 +1,4 @@
-/* Paper-and-ink basics (PLAN.md Section 11). Palette colours only. */
+/* paper-and-ink basics */
 :root {
   --ink: #2b1d16;
   --midnight: #1d2340;
@@ -41,7 +41,7 @@ html, body {
   pointer-events: none;
 }
 
-/* A taped paper card. */
+/* A taped paper card */
 .card {
   position: absolute;
   pointer-events: auto;
@@ -76,7 +76,7 @@ html, body {
 .net-card a { color: var(--ink); }
 .net-card .hint { font-size: 11px; margin-top: 4px; }
 
-/* --- HUD (Phase 2 basics) --- */
+/* HUD */
 .hud { position: fixed; inset: 0; pointer-events: none; }
 
 .hud-label { top: 20px; left: 20px; padding: 8px 14px; transform: rotate(-1.5deg); }

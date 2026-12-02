@@ -1,6 +1,4 @@
-// Level 8 — The Kitchen (PLAN.md Section 7).
-// The map is copied character for character from PLAN.md. Don't edit it by hand
-// without updating PLAN.md too: shared/test/levels.test.ts compares them.
+// Level 8, The Kitchen
 
 import type { LevelDef } from "../types.js";
 

@@ -1,4 +1,4 @@
-// The one palette (PLAN.md Section 11). Use these and nothing else.
+// the one palette. Use these and nothing else
 
 export const PALETTE = {
   ink: 0x2b1d16,
@@ -20,7 +20,7 @@ export const PALETTE = {
   crow: 0x1a1a24,
   crowSheen: 0x6b5b95,
   gold: 0xe8b923,
-  // Lighting colours given in Section 11 ("Shading and lighting").
+  // lighting colours given ("Shading and lighting")
   hemiSky: 0x6f86c9,
   hemiGround: 0x2a2233,
 } as const;

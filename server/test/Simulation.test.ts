@@ -1,5 +1,4 @@
-// The cat, jars, rescue, items, win and lose, tested by running the server
-// tick directly (no network). PLAN.md Sections 4.3–4.9 and the Phase 2 acceptance tests.
+// runs the server tick directly, no network
 
 import assert from "assert";
 import { type Role, TUNING, getLevel, pouchList, tileCenter } from "@snikisnak/shared";
@@ -31,7 +30,7 @@ function setup(levelId: number, roles: Role[] = ["kiwi", "mochi", "pip"]) {
     sim.addPlayer(p);
   });
   const player = (id: string): PlayerState => state.players.get(id)!;
-  /** Put a player somewhere directly (test setup). */
+  // put a player somewhere directly (test setup)
   const place = (id: string, x: number, z: number): void => {
     const p = player(id);
     p.x = x; p.z = z;
@@ -43,7 +42,7 @@ function setup(levelId: number, roles: Role[] = ["kiwi", "mochi", "pip"]) {
       sim.tick(DT);
     }
   };
-  /** Walk a player toward a point at a speed, sending real `pos` messages. */
+  // walk a player toward a point at a speed, sending real `pos` messages
   const walkTo = (id: string, x: number, z: number, sneaking = false): void => {
     const speed = sneaking ? TUNING.player.sneak : TUNING.player.walk;
     for (let i = 0; i < 400; i++) {
@@ -76,11 +75,11 @@ describe("the cat", () => {
     const t = setup(1);
     t.skipGrace();
     assert.strictEqual(t.state.cat.state, "SLEEP");
-    // Sneak around the left side.
+    // sneak around the left side
     t.walkTo("kiwi", 3.5, 1.5, true);
     t.walkTo("kiwi", 3.5, 3.5, true);
     assert.strictEqual(t.state.cat.state, "SLEEP");
-    // Now stomp back and forth across the squeaky boards at (4-5, 3-4).
+    // now stomp back and forth across the squeaky boards at (4-5, 3-4)
     for (let i = 0; i < 3 && t.state.cat.state === "SLEEP"; i++) {
       t.walkTo("kiwi", 6.5, 3.5);
       t.walkTo("kiwi", 3.5, 3.5);
@@ -94,7 +93,7 @@ describe("the cat", () => {
     t.skipGrace();
     t.walkTo("pip", 9.5, 6.5);
     let woke = false;
-    // Back and forth one tile from his nose (footsteps: radius 2.5, loudness 0.15).
+    // back and forth one tile from his nose (footsteps: radius 2.5, loudness 0.15)
     for (let i = 0; i < 12 && !woke; i++) {
       t.walkTo("pip", 9.5, 4.5);
       t.walkTo("pip", 9.5, 6.5);
@@ -105,7 +104,7 @@ describe("the cat", () => {
 
   it("Level 2: follows its waypoints in order", () => {
     const t = setup(2);
-    // Keep everyone out of the way at the spawns (bottom left, out of his loop).
+    // keep everyone out of the way at the spawns (bottom left, out of his loop)
     const wps = t.sim.grid.waypoints.map((w) => tileCenter(w.tile));
     const visits: number[] = [];
     t.run(60, () => {
@@ -145,7 +144,7 @@ describe("the cat", () => {
   it("paws at a hide spot it saw you duck into, then leaves", () => {
     const t = setup(2);
     t.skipGrace();
-    // Stand where he'll notice, then duck under the hall chair once he's suspicious.
+    // stand where he'll notice, then duck under the hall chair once he's suspicious
     t.place("kiwi", 10.5, 6.5);
     t.run(20, () => {
       const k = t.player("kiwi");
@@ -329,7 +328,7 @@ describe("Phase 3 abilities", () => {
     assert.strictEqual(clicks.length, 6); // at 0, 0.8, 1.6, 2.4, 3.2 and 4.0 s
     assert.strictEqual(clicks[0], "lockClick:5");
     assert.ok(t.log.barks.includes("pip:ability_pip_lock"));
-    // Doors stay open: walk through.
+    // doors stay open: walk through
     t.walkTo("pip", 13.5, 6.5);
     assert.ok(t.player("pip").x > 13);
   });
@@ -409,7 +408,7 @@ describe("Phase 3 abilities", () => {
     t.sim.interact("pip");
     assert.strictEqual(honey.carriedBy, "pip");
     assert.strictEqual(t.sim.carryOf(t.player("pip")), "heavy");
-    // Walking at heavy speed is allowed; walking at normal speed is not.
+    // walking at heavy speed is allowed, walking at normal speed isn't
     const p = t.player("pip");
     assert.ok(!t.sim.receivePos("pip", { x: p.x, z: p.z + 0.3, facing: 0, moving: true, sneaking: false, seq: 1 }).ok);
     t.walkTo("pip", 22.5, 2.5);
@@ -426,7 +425,7 @@ describe("Phase 3 abilities", () => {
     t.place("kiwi", honey.x - 0.6, honey.z + 0.8);
     t.sim.setHold("kiwi", "Q", true);
     t.log.noises.length = 0;
-    // Walk Pip a little at heavy speed; Kiwi stays within 1.2 tiles.
+    // walk Pip a little at heavy speed, Kiwi stays within 1.2 tiles
     const p = t.player("pip");
     for (let i = 0; i < 20; i++) {
       t.sim.receivePos("pip", { x: p.x, z: p.z + (i % 2 ? 0.1 : -0.1), facing: 0, moving: true, sneaking: false, seq: i });
@@ -538,16 +537,16 @@ describe("Level 3: the counter bell", () => {
     assert.strictEqual(t.state.cat.state, "INVESTIGATE", "he comes to look");
     assert.ok(t.log.barks.some((b) => b.startsWith("mochi:ability_mochi_bell")), "Mochi says something");
     assert.ok(t.state.bellWait > 0, "the bell needs a moment");
-    // Ringing again straight away does nothing.
+    // ringing again straight away does nothing
     t.sim.interact("mochi");
     t.run(0.1);
     assert.strictEqual(t.log.noises.filter((n) => n.startsWith("bell")).length, 1);
-    // Mochi hides under the café table while he walks over.
+    // Mochi hides under the café table while he walks over
     t.place("mochi", 3.5, 4.5);
     t.run(7);
     const cat = t.state.cat;
     assert.ok(Math.hypot(cat.x - 8.5, cat.z - 7) < 1.8, `he walked to the bell (at ${cat.x.toFixed(1)}, ${cat.z.toFixed(1)})`);
-    // After the rest, it rings again.
+    // after the rest, it rings again
     t.run(TUNING.bell.cooldown);
     assert.strictEqual(t.state.bellWait, 0);
     t.place("mochi", 8.5, 7.5);
@@ -583,7 +582,7 @@ describe("Level 5: food, Mochi's pouch and Kiwi's colours", () => {
     t.place("mochi", 1.5, 2.2);
     t.sim.interact("mochi");
     assert.strictEqual(pouchList(mochi.pouch).length, TUNING.mochi.pouchMax);
-    // A fourth doesn't fit, and she says so.
+    // a fourth doesn't fit, and she says so
     t.place("mochi", 2.5, 1.9);
     t.sim.interact("mochi");
     assert.strictEqual(pouchList(mochi.pouch).length, TUNING.mochi.pouchMax);
@@ -640,12 +639,12 @@ describe("Level 5: food, Mochi's pouch and Kiwi's colours", () => {
     t.place("kiwi", 12.5, 8.5); // the blue rug's corner
     t.run(TUNING.kiwi.stillToBlend + 0.2);
     assert.strictEqual(kiwi.hidden, true, "part of the rug");
-    // Walking across it breaks the blend.
+    // walking across it breaks the blend
     const r = t.sim.receivePos("kiwi", { x: 12.65, z: 8.5, facing: 0, moving: true, sneaking: false, seq: 1 });
     assert.ok(r.ok);
     t.run(DT * 2);
     assert.strictEqual(kiwi.hidden, false, "moving shows her");
-    // The wrong colour never blends.
+    // the wrong colour never blends
     kiwi.color = "red";
     t.place("kiwi", 12.5, 8.5);
     t.run(1);
@@ -668,24 +667,24 @@ describe("Level 5: food, Mochi's pouch and Kiwi's colours", () => {
     t.place("mochi", 2.5, 1.9);
     t.sim.interact("mochi");
     assert.strictEqual(t.player("mochi").pouch, "blueberry,blueberry");
-    // ...and crawls back out.
+    // ...and crawls back out
     t.place("mochi", 2.5, 2.5);
     t.sim.interact("mochi");
     t.run(TUNING.mochi.ventTime + 0.1);
     assert.deepStrictEqual([t.player("mochi").x, t.player("mochi").z], [6.5, 12.5], "back by the spawn");
-    // She hands Kiwi a blueberry: Kiwi is blue.
+    // she hands Kiwi a blueberry: Kiwi is blue
     t.place("mochi", 7.5, 11.6);
     t.place("kiwi", 7.5, 12.4);
     t.sim.interact("mochi");
     assert.strictEqual(t.player("kiwi").color, "blue");
-    // Kiwi stands on the blue rug right in front of Sir Crumbs. He looks straight at her and sees a rug.
+    // Kiwi stands on the blue rug right in front of Sir Crumbs
     t.place("kiwi", 14.5, 6.7);
     t.run(3);
     assert.strictEqual(t.player("kiwi").hidden, true);
     assert.ok(t.player("kiwi").seen < 0.05, `he didn't notice her (meter ${t.player("kiwi").seen.toFixed(2)})`);
     t.sim.interact("kiwi");
     assert.strictEqual(t.player("kiwi").carrying, "item", "she has the button");
-    // Pip picks the hook on the pet door, out of the cat's sight.
+    // Pip picks the hook on the pet door, out of the cat's sight
     const door = t.sim.grid.doors[0].id;
     t.place("pip", 23.5, 6.5);
     t.sim.interact("pip");
@@ -693,7 +692,7 @@ describe("Level 5: food, Mochi's pouch and Kiwi's colours", () => {
     t.run(TUNING.pip.pickTime + 0.2);
     assert.strictEqual(t.state.doors.get(door)!.open, true, "the pet door is open");
     t.sim.setHold("pip", "E", false);
-    // Everyone out with the button: three stars.
+    // everyone out with the button: three stars
     t.place("kiwi", 24.5, 6.5);
     t.place("mochi", 24.5, 7.5);
     t.place("pip", 25.4, 7.2);
@@ -708,19 +707,19 @@ describe("Level 2: the thimble in the sewing basket", () => {
     const t = setup(2, ["kiwi", "mochi"]);
     const item = t.state.items.get("item")!;
     assert.strictEqual(item.visible, false, "it starts in the basket");
-    // Kiwi can't get it out, and can't pick up what's still inside.
+    // Kiwi can't get it out, and can't pick up what's still inside
     t.place("kiwi", 15.5, 1.5);
     t.sim.interact("kiwi");
     assert.strictEqual(item.visible, false);
     assert.strictEqual(item.carriedBy, "");
     assert.ok(t.log.barks.includes("kiwi:wrong_kiwi_stash"), t.log.barks.join(", "));
-    // Mochi climbs in and nudges it out.
+    // Mochi climbs in and nudges it out
     t.place("mochi", 15.5, 2.2);
     t.sim.interact("mochi");
     t.run(0.1);
     assert.strictEqual(item.visible, true, "out on the floor");
     assert.ok(t.log.noises.includes(`nudge:${TUNING.noise.nudge[0]}`), "the cat can hear it");
-    // Now Kiwi can carry it.
+    // now Kiwi can carry it
     t.sim.interact("kiwi");
     assert.strictEqual(item.carriedBy, "kiwi");
   });
@@ -748,16 +747,16 @@ describe("Level 6: wires, lights out, the boost and the ledge", () => {
     assert.ok(t.state.lightsOut > TUNING.lightsOut.time - 1, `lights out (${t.state.lightsOut})`);
     assert.strictEqual(t.sim.brain.visionRange(), getLevel(6).cat.darkRange, "he can barely see");
     assert.ok(t.log.noises.some((n) => n.startsWith("chew")), "chewing makes a little noise");
-    // The same wire again does nothing.
+    // the same wire again does nothing
     holdE(t, "mochi", TUNING.mochi.chewTime + 0.2);
     assert.strictEqual(t.state.chewedWires.split(";").length, 1);
-    // Pip can't chew the other one.
+    // Pip can't chew the other one
     t.place("pip", 2.5, 11.5);
     t.sim.interact("pip");
     t.run(TUNING.bark.perCharacter + 0.5); // barks wait their turn
     assert.ok(t.log.barks.includes("pip:wrong_pip_wire"), t.log.barks.join(", "));
     assert.strictEqual(t.state.chewedWires.split(";").length, 1, "Pip didn't chew it");
-    // Lights come back on.
+    // lights come back on
     t.run(TUNING.lightsOut.time);
     assert.strictEqual(t.state.lightsOut, 0);
     assert.strictEqual(t.sim.brain.lightsOut, false);

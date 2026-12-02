@@ -1,24 +1,20 @@
-// The Colyseus connection (PLAN.md Sections 9 and 10).
-//
-// In development the game socket goes through Vite's HTTPS server at
-// /colyseus (see vite.config.ts). In production the server serves the client
-// itself, so it lives at the page's own origin. ?server=wss://host:port overrides both.
+// the Colyseus connection
 
 import { Client, type Room } from "@colyseus/sdk";
 import type { JoinOptions } from "@snikisnak/shared";
 
-/** What the client reads from the synced state (server/src/rooms/schema/HeistState.ts). */
+// what the client reads from the synced state
 export interface PlayerView {
   id: string; owner: string; name: string; role: string; ready: boolean; connected: boolean;
   x: number; z: number; facing: number; moving: boolean; sneaking: boolean;
   hidden: boolean; seen: number; jarred: boolean; rescue: number; carrying: string;
   mode: string; holdKind: string; hold: number; micOff: boolean;
-  /** Kiwi's food colour ("" = leaf green) and the seconds it has left. */
+  // Kiwi's food colour ("" = leaf green) and the seconds it has left
   color: string; colorLeft: number;
-  /** Mochi's cheek pouch: food kinds, oldest first, comma-separated. */
+  // Mochi's cheek pouch: food kinds, oldest first, comma-separated
   pouch: string;
 }
-/** A food spot (Level 5). */
+// a food spot (Level 5)
 export interface FoodView { id: string; kind: string; x: number; z: number; ready: boolean; }
 export interface DoorView { id: string; open: boolean; pick: number; }
 export interface CatView {
@@ -36,12 +32,12 @@ interface MapView<T> {
 export interface HeistView {
   phase: string; level: number; run: number; timer: number; skipping: number; hostId: string; code: string; solo: boolean;
   exitReady: boolean; exitHold: number; anyoneJarred: boolean; stars: number;
-  /** Seconds until the counter bell can ring again (Level 3). */
+  // seconds until the counter bell can ring again (Level 3)
   bellWait: number;
-  /** Seconds of lights out left, and the wires already chewed ("x,y" joined by ";") (Level 6). */
+  // seconds of lights out left, and the wires already chewed (Level 6)
   lightsOut?: number;
   chewedWires?: string;
-  /** The Roomba (Level 7). */
+  // the Roomba (Level 7)
   roombaOn?: boolean;
   roombaX?: number;
   roombaZ?: number;

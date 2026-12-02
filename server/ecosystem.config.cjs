@@ -1,9 +1,6 @@
 const os = require("os");
 
-/**
- * Colyseus Cloud Deployment Configuration.
- * See documentation: https://docs.colyseus.io/deployment/cloud
- */
+// Colyseus Cloud Deployment Configuration
 
 module.exports = {
   apps: [{

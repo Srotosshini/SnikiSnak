@@ -1,6 +1,4 @@
-// F1 debug overlay (PLAN.md Section 9, "Dev mode"): grid lines, frames per
-// second, each player's position, tile, detection meter and hide status, the
-// cat's state and alert, and recent noise radii.
+// F1 debug overlay
 
 import * as THREE from "three";
 import { type Grid, charAt, worldToTile } from "@snikisnak/shared";
@@ -40,7 +38,7 @@ export class DevPanel {
     window.addEventListener("keydown", this.onKey);
   }
 
-  /** Remember a noise for a few seconds so its radius shows in the overlay. */
+  // remember a noise for a few seconds so its radius shows in the overlay
   logNoise(kind: string, radius: number): void {
     this.noises.push({ kind, radius, at: performance.now() });
     if (this.noises.length > 8) this.noises.shift();

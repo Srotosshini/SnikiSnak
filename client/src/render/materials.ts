@@ -1,10 +1,4 @@
-// Materials for the rooms: the low-poly "cute realism" look.
-//
-// Solid colours and flat shading (every facet catches the light on its own),
-// on matte Lambert surfaces. No painted textures: variety comes from shape and
-// from vertex colours (each floor plank gets its own shade of honey). The one
-// pattern kept is the bakery's red gingham, drawn as big simple checks.
-// Every material is made once and shared.
+// materials for the rooms: the low-poly "cute realism" look
 
 import * as THREE from "three";
 
@@ -16,7 +10,7 @@ function cachedMat<T extends THREE.Material>(key: string, make: () => T): T {
   return m;
 }
 
-/** The colours of the bakery's back room. */
+// the colours of the bakery's back room
 export const ROOM = {
   floorShades: [0xc98d52, 0xbd8249, 0xd39a5d, 0xb57a43, 0xcf9455, 0xc4884e],
   floorGap: 0x4a2f1e,
@@ -37,14 +31,14 @@ export const ROOM = {
   flour: 0xf6efe2,
 } as const;
 
-/** A flat-shaded matte material in one colour. */
+// a flat-shaded matte material in one colour
 export function flat(color: number, opts: { side?: THREE.Side; vertexColors?: boolean } = {}): THREE.MeshLambertMaterial {
   return cachedMat(`flat-${color}-${opts.side ?? 0}-${opts.vertexColors ? 1 : 0}`, () => new THREE.MeshLambertMaterial({
     color, flatShading: true, side: opts.side ?? THREE.FrontSide, vertexColors: opts.vertexColors ?? false,
   }));
 }
 
-/** The plank floor: white, so each plank's vertex colour shows as it is. */
+// the plank floor: white, so each plank's vertex colour shows as it is
 export function floorMaterial(): THREE.MeshLambertMaterial {
   return flat(0xffffff, { vertexColors: true });
 }
@@ -52,7 +46,7 @@ export function floorMaterial(): THREE.MeshLambertMaterial {
 export function tileWallMaterial(): THREE.MeshLambertMaterial { return flat(ROOM.wainscot); }
 export function plasterMaterial(): THREE.MeshLambertMaterial { return flat(ROOM.plaster); }
 export function ceilingMaterial(): THREE.MeshLambertMaterial { return flat(ROOM.ceiling); }
-/** The dark top of a cut-away wall, like an architect's model (seen in the overview). */
+// the dark top of a cut-away wall, like an architect's model
 export function wallCapMaterial(): THREE.MeshLambertMaterial { return flat(ROOM.cap); }
 
 export function woodMaterial(kind: "oak" | "walnut" | "pine" | "painted" = "oak"): THREE.MeshLambertMaterial {
@@ -65,10 +59,10 @@ export function metalMaterial(): THREE.MeshLambertMaterial { return flat(ROOM.me
 export function breadMaterial(): THREE.MeshLambertMaterial { return flat(ROOM.bread); }
 export function flourMaterial(): THREE.MeshLambertMaterial { return flat(ROOM.flour); }
 export function rubberMaterial(color: number): THREE.MeshLambertMaterial { return flat(color); }
-/** A plain colour (the second argument is ignored: everything is matte now). */
+// a plain colour (the second argument is ignored: everything is matte now)
 export function plainMaterial(color: number, _roughness?: number): THREE.MeshLambertMaterial { return flat(color); }
 
-/** Red and cream gingham in big, simple checks. */
+// red and cream gingham in big, simple checks
 export function ginghamMaterial(side: THREE.Side = THREE.FrontSide): THREE.MeshLambertMaterial {
   return cachedMat(`gingham-${side}`, () => {
     const c = document.createElement("canvas");
@@ -91,7 +85,7 @@ export function glowMaterial(color: number): THREE.MeshBasicMaterial {
   return cachedMat(`glow-${color}`, () => new THREE.MeshBasicMaterial({ color }));
 }
 
-/** A soft dark blob for contact shadows under furniture (fakes ambient occlusion). */
+// a soft dark blob for contact shadows under furniture (fakes ambient occlusion)
 export function contactShadowMaterial(): THREE.MeshBasicMaterial {
   return cachedMat("contact", () => {
     const c = document.createElement("canvas");
@@ -107,7 +101,7 @@ export function contactShadowMaterial(): THREE.MeshBasicMaterial {
   });
 }
 
-/** Give every vertex of a geometry one colour (for merging into a vertex-coloured mesh). */
+// give every vertex of a geometry one colour
 export function paint(geo: THREE.BufferGeometry, color: number): THREE.BufferGeometry {
   const c = new THREE.Color(color);
   const n = geo.attributes.position.count;

@@ -1,13 +1,4 @@
-// The one room type, "heist" (PLAN.md Section 9).
-//
-// Phases: lobby → cutscene (first run of Level 1 only) → intro (tin-can call) →
-// briefing (up to 20 s) → playing → caught or complete → the next level's intro.
-// (The ending arrives in Phase 7.)
-//
-// Lobby: players claim roles (no two the same), tick Ready, and the host
-// presses GO once there are 3 players with 3 roles, all ready. The room locks
-// when it leaves the lobby. ?dev=1 makes a solo room where one client controls
-// all three characters and play starts at once.
+// the one room type, "heist"
 
 import { Room, type Client } from "colyseus";
 import {
@@ -26,9 +17,9 @@ export class HeistRoom extends Room<{ state: HeistState }> {
   maxClients = 3;
   state = new HeistState();
   sim!: Simulation;
-  /** The opening cutscene plays once per room, before Level 1. */
+  // the opening cutscene plays once per room, before Level 1
   private cutsceneDone = false;
-  /** When each client started holding Space during the cutscene. */
+  // when each client started holding Space during the cutscene
   private readonly skipHeld = new Map<string, number>();
   private elapsed = 0;
   private readonly lastPingAt = new Map<string, number>();
@@ -46,7 +37,7 @@ export class HeistRoom extends Room<{ state: HeistState }> {
     select: (client: Client, msg: ClientMessages["select"]) => {
       const level = Number(msg?.level);
       if (!this.isHost(client) || !LEVELS.some((l) => l.id === level)) return;
-      // Level select: from the lobby it picks the first level; after a level it starts that one.
+      // Level select: from the lobby it picks the first level, after a level it starts that one
       if (this.state.phase === "lobby") this.state.level = level;
       else if (this.levelOver()) this.startLevel(level);
     },
@@ -55,24 +46,24 @@ export class HeistRoom extends Room<{ state: HeistState }> {
     },
     next: (client: Client) => {
       if (!this.isHost(client) || !this.levelOver()) return;
-      // Finishing the last level plays the ending cutscene instead.
+      // finishing the last level plays the ending cutscene instead
       if (this.state.phase === "complete" && this.state.level >= LEVELS.length) { this.startEnding(); return; }
       const next = this.state.phase === "complete" ? Math.min(this.state.level + 1, LEVELS.length) : this.state.level;
       this.startLevel(next);
     },
     pos: (client: Client, msg: ClientMessages["pos"]) => this.onPos(client, msg),
-    // Dev mode only: J puts the character you control in a jar.
+    // dev mode only: J puts the character you control in a jar
     devJar: (client: Client, msg: ClientMessages["devJar"]) => {
       if (!this.state.solo) return;
       const p = this.ownedPlayer(client, msg?.who);
       if (p) this.sim.devJar(p.id);
     },
-    // Holding Space during the cutscene: everyone holding for 1 s skips it.
+    // holding Space during the cutscene: everyone holding for 1 s skips it
     skip: (client: Client, msg: ClientMessages["skip"]) => {
       if (msg?.holding === true) { if (!this.skipHeld.has(client.sessionId)) this.skipHeld.set(client.sessionId, this.elapsed); }
       else this.skipHeld.delete(client.sessionId);
     },
-    // Pings (keys 1-4): "Go here", "Cat!", "Wait", "Help". At most one per player every 0.5 s.
+    // pings (keys 1-4): "Go here", "Cat!", "Wait", "Help"
     ping: (client: Client, msg: ClientMessages["ping"]) => {
       const kind = Number(msg?.kind);
       const x = Number(msg?.x), z = Number(msg?.z);
@@ -84,8 +75,7 @@ export class HeistRoom extends Room<{ state: HeistState }> {
       const out: ServerMessages["ping"] = { from: p?.id ?? client.sessionId, kind: kind as 1 | 2 | 3 | 4, x, z };
       this.broadcast("ping", out);
     },
-    // Voice chat signalling (Section 10): forward offers, answers and ICE candidates
-    // only to the player named in `to`, adding `from`.
+    // voice chat signalling
     rtc: (client: Client, msg: ClientMessages["rtc"]) => {
       if (!msg || typeof msg.to !== "string" || msg.to === client.sessionId) return;
       const target = this.clients.find((c) => c.sessionId === msg.to);
@@ -113,7 +103,7 @@ export class HeistRoom extends Room<{ state: HeistState }> {
     this.state.solo = options.solo === true;
     if (this.state.solo) this.maxClients = 1;
 
-    // ?level=N picks the first level (the host can change it in the lobby).
+    // ?level=N picks the first level (the host can change it in the lobby)
     this.state.level = LEVELS.some((l) => l.id === options.level) ? options.level! : 1;
     this.sim = this.makeSim(this.state.level);
     this.state.phase = "lobby";
@@ -125,7 +115,7 @@ export class HeistRoom extends Room<{ state: HeistState }> {
 
   onJoin(client: Client, options: JoinOptions = {}): void {
     if (this.state.solo) {
-      // Dev mode: three characters, all controlled by this one client.
+      // dev mode: three characters, all controlled by this one client
       for (const role of ROLES) this.addPlayer(`solo-${role}`, client.sessionId, ROLE_NAMES[role], role);
     } else {
       const name = cleanName(options.name) || `Smuggler ${this.state.players.size + 1}`;
@@ -137,8 +127,7 @@ export class HeistRoom extends Room<{ state: HeistState }> {
 
   onDrop(client: Client): void {
     this.forOwned(client, (p) => { p.connected = false; p.moving = false; });
-    // Colyseus calls onLeave itself if the seat expires. The promise only
-    // rejects early when the room is shutting down, which is fine to ignore.
+    // Colyseus calls onLeave itself if the seat expires
     Promise.resolve(this.allowReconnection(client, RECONNECT_SECONDS)).catch(() => undefined);
   }
 
@@ -154,7 +143,7 @@ export class HeistRoom extends Room<{ state: HeistState }> {
       this.sim.removePlayer(id);
     }
     if (this.state.hostId === client.sessionId) {
-      // The next player becomes host.
+      // the next player becomes host
       const next = this.clients.find((c) => c.sessionId !== client.sessionId);
       this.state.hostId = next?.sessionId ?? "";
     }
@@ -166,9 +155,7 @@ export class HeistRoom extends Room<{ state: HeistState }> {
     console.log(`[heist ${this.state.code}] disposed`);
   }
 
-  // -------------------------------------------------------------------------
-  // Lobby
-  // -------------------------------------------------------------------------
+  // lobby
 
   private claimRole(client: Client, role: unknown): void {
     if (this.state.phase !== "lobby") return;
@@ -176,7 +163,7 @@ export class HeistRoom extends Room<{ state: HeistState }> {
     if (!p) return;
     if (role === "") { p.role = ""; p.ready = false; return; }
     if (!ROLES.includes(role as Role)) return;
-    // The server refuses a role someone else already has.
+    // the server refuses a role someone else already has
     let taken = false;
     this.state.players.forEach((o) => { if (o.id !== p.id && o.role === role) taken = true; });
     if (!taken) p.role = role as Role;
@@ -192,18 +179,16 @@ export class HeistRoom extends Room<{ state: HeistState }> {
     }
   }
 
-  /** 3 players, 3 different roles, everyone ready. */
+  // 3 players, 3 different roles, everyone ready
   canStart(): boolean {
     const players = [...this.state.players.values()];
     const roles = new Set(players.map((p) => p.role).filter((r) => r !== ""));
     return players.length === 3 && roles.size === 3 && players.every((p) => p.ready);
   }
 
-  // -------------------------------------------------------------------------
   // Level flow
-  // -------------------------------------------------------------------------
 
-  /** Start (or restart) a level: everyone back to the spawns, a fresh cat, then the intro. */
+  // start (or restart) a level
   startLevel(id: number): void {
     const level = getLevel(id);
     const spawns = parseMap(level.map).spawns;
@@ -215,7 +200,7 @@ export class HeistRoom extends Room<{ state: HeistState }> {
     this.state.stars = 0;
     this.sim = this.makeSim(id);
 
-    // Spawns go in role order: Kiwi, Mochi, Pip.
+    // spawns go in role order: Kiwi, Mochi, Pip
     const players = [...this.state.players.values()].sort((a, b) => ROLES.indexOf(a.role as Role) - ROLES.indexOf(b.role as Role));
     players.forEach((p, i) => {
       const s = tileCenter(spawns[i % spawns.length]);
@@ -226,7 +211,7 @@ export class HeistRoom extends Room<{ state: HeistState }> {
     });
 
     if (this.state.solo) {
-      // Dev mode skips the intro and briefing.
+      // dev mode skips the intro and briefing
       this.state.phase = "playing";
       this.state.timer = 0;
     } else {
@@ -235,14 +220,14 @@ export class HeistRoom extends Room<{ state: HeistState }> {
     }
   }
 
-  /** The opening cutscene "The Royal Errand" (Section 3). */
+  // the opening cutscene "The Royal Errand"
   private startCutscene(): void {
     this.state.phase = "cutscene";
     this.state.timer = TUNING.flow.cutscene;
     this.skipHeld.clear();
   }
 
-  /** The ending cutscene "The Croissant Ceremony" and the credits (Section 3). */
+  // the ending cutscene "The Croissant Ceremony" and the credits
   private startEnding(): void {
     this.state.phase = "ending";
     this.state.timer = TUNING.flow.ending;
@@ -250,7 +235,7 @@ export class HeistRoom extends Room<{ state: HeistState }> {
     this.skipHeld.clear();
   }
 
-  /** After the ending: back to the lobby, roles kept, ready to play any level again. */
+  // after the ending: back to the lobby, roles kept, ready to play any level again
   private endEnding(): void {
     this.state.skipping = 0;
     this.skipHeld.clear();
@@ -347,7 +332,7 @@ export class HeistRoom extends Room<{ state: HeistState }> {
     return client.sessionId === this.state.hostId;
   }
 
-  /** The player a message is about: the sender's own, or in dev mode the one named by `who`. */
+  // the player a message is about
   private ownedPlayer(client: Client, who: unknown): PlayerState | undefined {
     const id = typeof who === "string" ? who : client.sessionId;
     const p = this.state.players.get(id);
@@ -380,7 +365,7 @@ export class HeistRoom extends Room<{ state: HeistState }> {
     this.state.players.forEach((p) => { if (p.owner === client.sessionId) fn(p); });
   }
 
-  /** Spawn tiles come from the current level's map, in reading order. */
+  // spawn tiles come from the current level's map, in reading order
   private spawnFor(index: number): { x: number; z: number } {
     const spawns = parseMap(getLevel(this.state.level).map).spawns;
     return tileCenter(spawns[index % spawns.length]);

@@ -1,8 +1,4 @@
-// The "Midnight Sneaky Snacks" LED sign hanging on the back wall of the start
-// screen: glowing tube lettering (lilac "Midnight" with a little crescent moon,
-// strawberry-pink "Sneaky Snacks") on a clear acrylic plate, hung from a nail
-// by two strings, with its power cord dangling off one corner and a soft glow
-// spilling onto the wall behind. Origin at the centre of the plate; faces +Z.
+// the LED wall sign on the start screen
 
 import * as THREE from "three";
 import { COLORS, LAYOUT } from "../../startScreen/startScreenConfig";
@@ -14,16 +10,16 @@ const FONT = "'Shantell Sans', sans-serif";
 
 export interface LedSignModel {
   root: THREE.Group;
-  /** The glowing letters: fade their colour to dim or flicker the sign. */
+  // the glowing letters: fade their colour to dim or flicker the sign
   tubes: THREE.MeshBasicMaterial;
-  /** The soft glow on the wall behind. */
+  // the soft glow on the wall behind
   halo: THREE.MeshBasicMaterial;
 }
 
-/** Glowing tube text: a wide soft halo, the coloured tube, then a bright core. */
+// glowing tube text: a wide soft halo, the coloured tube, then a bright core
 function tubeText(g: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, maxWidth: number, tube: number, core: number): void {
   g.font = `700 ${size}px ${FONT}`;
-  // Shrink to fit (leaving room for the glow).
+  // shrink to fit (leaving room for the glow)
   const w = g.measureText(text).width;
   if (w > maxWidth) { size *= maxWidth / w; g.font = `700 ${size}px ${FONT}`; }
   g.textAlign = "center";
@@ -41,7 +37,7 @@ function tubeText(g: CanvasRenderingContext2D, text: string, x: number, y: numbe
   g.fillText(text, x, y);
 }
 
-/** A crescent moon and two tiny stars drawn as LED tubes. */
+// a crescent moon and two tiny stars drawn as LED tubes
 function moonAndStars(g: CanvasRenderingContext2D, x: number, y: number, r: number, tube: number, core: number): void {
   const crescent = (): void => {
     g.beginPath();
@@ -92,7 +88,7 @@ function letteringTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/** The maker's name under the sign: plain cream handwriting with a dark outline, no glow, so it reads clearly. */
+// the maker's name under the sign
 function bylineTexture(): THREE.CanvasTexture {
   const W = 1024, H = 112;
   const canvas = document.createElement("canvas");
@@ -126,7 +122,7 @@ function bylineTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/** A soft round glow for the wall behind the sign. */
+// a soft round glow for the wall behind the sign
 function haloTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
@@ -148,36 +144,36 @@ export function buildLedSign(): LedSignModel {
   const root = new THREE.Group();
   root.name = "ledSign";
 
-  // The glow spilling onto the wall.
+  // the glow spilling onto the wall
   const halo = new THREE.MeshBasicMaterial({ map: haloTexture(), color: L.halo, transparent: true, opacity: S.haloOpacity, blending: THREE.AdditiveBlending, depthWrite: false });
   const haloMesh = new THREE.Mesh(new THREE.PlaneGeometry(S.width * 1.9, S.height * 2.2), halo);
   haloMesh.position.z = -0.04;
   root.add(haloMesh);
 
-  // The clear acrylic plate with a faint edge.
+  // the clear acrylic plate with a faint edge
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(S.width, S.height), new THREE.MeshBasicMaterial({ color: L.plate, transparent: true, opacity: 0.32, depthWrite: false }));
   root.add(plate);
   const edge = new THREE.LineSegments(new THREE.EdgesGeometry(plate.geometry), new THREE.LineBasicMaterial({ color: L.plateEdge, transparent: true, opacity: 0.6 }));
   plate.add(edge);
 
-  // The glowing letters, unlit so they stay bright (and the bloom picks them up).
+  // the glowing letters, unlit so they stay bright (and the bloom picks them up)
   const tubes = new THREE.MeshBasicMaterial({ map: letteringTexture(), transparent: true, depthWrite: false, toneMapped: false });
   const letters = new THREE.Mesh(new THREE.PlaneGeometry(S.width * 0.96, S.width * 0.96 * (460 / 1024)), tubes);
   letters.position.z = 0.01;
   root.add(letters);
 
-  // The maker's name, smaller, glowing on the wall just under the plate.
+  // the maker's name, smaller, glowing on the wall just under the plate
   const bylineWidth = S.width * S.bylineWidth;
   const byline = new THREE.Mesh(
     new THREE.PlaneGeometry(bylineWidth, bylineWidth * (112 / 1024)),
-    // Toned down below white so the bloom pass leaves it crisp.
+    // toned down below white so the bloom pass leaves it crisp
     new THREE.MeshBasicMaterial({ map: bylineTexture(), color: 0xc8c8c8, transparent: true, depthWrite: false }),
   );
   byline.name = "byline";
   byline.position.set(0, -S.height / 2 - S.bylineGap, 0.01);
   root.add(byline);
 
-  // The nail and the two strings it hangs from.
+  // the nail and the two strings it hangs from
   const hang = new THREE.Group();
   const nailY = S.height / 2 + S.hangHeight;
   hang.add(part(new THREE.SphereGeometry(0.04, 8, 6), L.hardware, 0, nailY, 0.01));
@@ -189,7 +185,7 @@ export function buildLedSign(): LedSignModel {
     str.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
     hang.add(str);
   }
-  // The power cord curling down off the bottom-right corner.
+  // the power cord curling down off the bottom-right corner
   const cord = new THREE.CatmullRomCurve3([
     new THREE.Vector3(S.width * 0.44, -S.height / 2, 0.01),
     new THREE.Vector3(S.width * 0.47, -S.height / 2 - 0.3, 0.02),

@@ -1,10 +1,4 @@
-// The level intro and the briefing (PLAN.md Sections 1, 3 and 13).
-//
-// Intro: the tin-can phone panel with the Crow's lines, after a title card.
-// Briefing: a kitchen-timer countdown while the camera looks down at the room.
-// Both have a Ready button (or Enter); when everyone is ready, the server moves on.
-// Each line is spoken with its blip voice; when the lines are done, the level's
-// tutorial cards follow (onLinesDone).
+// the level intro and the briefing
 
 import { type LevelDef, type Role, TUNING } from "@snikisnak/shared";
 import { PlanPanel } from "./PlanPanel";
@@ -42,12 +36,12 @@ export class FlowOverlay {
     window.addEventListener("keydown", this.onKey);
   }
 
-  /** Whose job the briefing picks out (the character you control). */
+  // whose job the briefing picks out (the character you control)
   setRole(role: Role | ""): void {
     this.role = role;
   }
 
-  /** phase: "intro" | "briefing" | anything else (hidden). */
+  // phase: "intro" | "briefing" | anything else (hidden)
   update(phase: string, timer: number, ready: number, total: number, meReady: boolean): void {
     const visible = phase === "intro" || phase === "briefing";
     this.root.hidden = !visible;
@@ -87,14 +81,14 @@ export class FlowOverlay {
     }
   }
 
-  /** Reveal the Crow's lines one by one as the intro timer runs down. */
+  // reveal the Crow's lines one by one as the intro timer runs down
   private updateIntro(timer: number): void {
     const total = TUNING.flow.introTitle + this.level.intro.length * TUNING.flow.introPerLine;
     const elapsed = total - timer;
     const shown = Math.floor((elapsed - TUNING.flow.introTitle) / TUNING.flow.introPerLine) + 1;
     const rows = [...this.body.querySelectorAll<HTMLElement>(".phone-line")];
     rows.forEach((row, i) => { row.hidden = i >= shown; });
-    // Speak each line as it appears, typed out in time with the blips.
+    // speak each line as it appears, typed out in time with the blips
     while (this.spoken < Math.min(shown, rows.length)) {
       const row = rows[this.spoken++];
       const id = row.dataset.id ?? "";

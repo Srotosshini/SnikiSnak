@@ -1,11 +1,4 @@
-// Toon materials and ink outlines (PLAN.md Section 11, "Shading and lighting").
-//
-// Materials for characters and props: originally flat toon shading (Section 11);
-// now the low-poly "cute realism" finish: matte Lambert with flat shading, so
-// each facet of a low-segment shape shows, matching the rooms. The 3-step
-// gradient map is kept for the few things that still use MeshToonMaterial (rugs, vents).
-// Outlines: the "inverted hull" trick. Each mesh gets a slightly fatter copy
-// of itself that only draws its back faces in ink, so a dark rim shows around it.
+// toon materials and ink outlines
 
 import * as THREE from "three";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
@@ -15,7 +8,7 @@ export const OUTLINE_THICKNESS = 0.025;
 
 let gradient: THREE.DataTexture | null = null;
 
-/** The 3×1 gradient map shared by every toon material. */
+// the 3×1 gradient map shared by every toon material
 export function toonGradient(): THREE.DataTexture {
   if (!gradient) {
     const steps = [0.45, 0.75, 1.0].map((v) => Math.round(v * 255));
@@ -30,7 +23,7 @@ export function toonGradient(): THREE.DataTexture {
 
 const toonCache = new Map<string, THREE.MeshLambertMaterial>();
 
-/** A shared toon material for a palette colour. */
+// a shared toon material for a palette colour
 export function toon(color: number, opts: { emissive?: number } = {}): THREE.MeshLambertMaterial {
   const key = `${color}:${opts.emissive ?? 0}`;
   let m = toonCache.get(key);
@@ -44,10 +37,7 @@ export function toon(color: number, opts: { emissive?: number } = {}): THREE.Mes
 
 const outlineMaterial = new THREE.MeshBasicMaterial({ color: PALETTE.ink, side: THREE.BackSide });
 
-/**
- * Make an outline mesh for a mesh: vertices are welded so the normals are
- * smooth (no cracks at hard edges), then pushed out along those normals.
- */
+// outline mesh. vertices are welded first or the outline cracks at hard edges
 export function outlineFor(mesh: THREE.Mesh, thickness = OUTLINE_THICKNESS): THREE.Mesh {
   const src = mesh.geometry.clone();
   for (const name of Object.keys(src.attributes)) if (name !== "position") src.deleteAttribute(name);
@@ -55,7 +45,7 @@ export function outlineFor(mesh: THREE.Mesh, thickness = OUTLINE_THICKNESS): THR
   geo.computeVertexNormals();
   const pos = geo.attributes.position as THREE.BufferAttribute;
   const nor = geo.attributes.normal as THREE.BufferAttribute;
-  // Push out in world-size units even if the mesh is scaled.
+  // push out in world-size units even if the mesh is scaled
   const s = mesh.scale;
   for (let i = 0; i < pos.count; i++) {
     pos.setXYZ(
@@ -72,7 +62,7 @@ export function outlineFor(mesh: THREE.Mesh, thickness = OUTLINE_THICKNESS): THR
   return outline;
 }
 
-/** Create a toon mesh with an outline child. */
+// create a toon mesh with an outline child
 export function toonMesh(geometry: THREE.BufferGeometry, color: number, opts: { outline?: boolean; shadows?: boolean } = {}): THREE.Mesh {
   const mesh = new THREE.Mesh(geometry, toon(color));
   if (opts.shadows !== false) { mesh.castShadow = true; mesh.receiveShadow = true; }
@@ -80,7 +70,7 @@ export function toonMesh(geometry: THREE.BufferGeometry, color: number, opts: { 
   return mesh;
 }
 
-/** Add outlines to every mesh under an object (call after scaling meshes). */
+// add outlines to every mesh under an object (call after scaling meshes)
 export function addOutlines(root: THREE.Object3D, thickness = OUTLINE_THICKNESS): void {
   const meshes: THREE.Mesh[] = [];
   root.traverse((o) => { if (o instanceof THREE.Mesh && o.name !== "outline" && o.userData.noOutline !== true) meshes.push(o); });

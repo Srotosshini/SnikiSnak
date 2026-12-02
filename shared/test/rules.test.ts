@@ -5,7 +5,7 @@ import {
 } from "../src/index.js";
 
 describe("movement speeds", () => {
-  it("match Section 2", () => {
+  it("match the role table", () => {
     expect(moveSpeed({ sneaking: false, carry: "none" })).toBe(3.6);
     expect(moveSpeed({ sneaking: true, carry: "none" })).toBe(1.8);
     expect(moveSpeed({ sneaking: false, carry: "heavy" })).toBe(2.4);
@@ -57,13 +57,13 @@ describe("input", () => {
       expect(a.z).toBeCloseTo(b.z, 9);
     };
     const W = { x: 0, z: -1 }, D = { x: 1, z: 0 };
-    // Looking north (yaw PI) matches the old fixed camera.
+    // looking north (yaw PI) matches the old fixed camera
     close(cameraRelative(W, Math.PI), { x: 0, z: -1 });
     close(cameraRelative(D, Math.PI), { x: 1, z: 0 });
-    // Looking east (+X): W goes east, D goes south (+Z).
+    // looking east (+X): W goes east, D goes south (+Z)
     close(cameraRelative(W, Math.PI / 2), { x: 1, z: 0 });
     close(cameraRelative(D, Math.PI / 2), { x: 0, z: 1 });
-    // Walking forward faces the way the camera looks.
+    // walking forward faces the way the camera looks
     expect(facingFor(cameraRelative(W, 0.7))).toBeCloseTo(0.7, 9);
     const diag = cameraRelative(inputToDirection(true, false, true, false)!, 2.1);
     expect(Math.hypot(diag.x, diag.z)).toBeCloseTo(1, 9);
@@ -71,7 +71,7 @@ describe("input", () => {
 });
 
 describe("noise", () => {
-  it("footsteps match Section 4.2", () => {
+  it("footsteps", () => {
     expect(footstepNoise(false, "none")).toEqual({ radius: 2.5, loudness: 0.15 });
     expect(footstepNoise(true, "none")).toEqual({ radius: 0.8, loudness: 0.05 });
     expect(footstepNoise(false, "heavy").radius).toBe(4.0);
@@ -99,7 +99,7 @@ describe("noise", () => {
       for (let i = 0; i < seconds * 20; i++) if (t.update(0.05, true, sneaking)) steps++;
       return steps;
     };
-    // Measured off exact multiples of the interval, to avoid float edge cases.
+    // measured off exact multiples of the interval, to avoid float edge cases
     expect(count(false, 4.0)).toBe(10); // 10 × 0.38 = 3.8 s
     expect(count(true, 5.2)).toBe(10);  // 10 × 0.5 = 5.0 s
   });

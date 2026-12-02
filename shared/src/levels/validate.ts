@@ -1,5 +1,5 @@
-// Map checks from PLAN.md Section 5. Used by shared/test/levels.test.ts so a
-// broken map fails the build, and handy in dev tools too.
+// map checks Used by shared/test/levels.test.ts so a broken map fails the build, and handy in dev tools
+// too
 
 import {
   type Grid, type OpenSet, type Tile, ALL_CLOSED, BREADBOX_ID, LEGEND,
@@ -8,22 +8,22 @@ import {
 import { TUNING } from "../tuning.js";
 import type { LevelDef } from "../types.js";
 
-/** Open every door (and the breadbox) in a grid. */
+// open every door (and the breadbox) in a grid
 export function allOpen(g: Grid): OpenSet {
   return new Set<string>([...g.doors.map((d) => d.id), BREADBOX_ID]);
 }
 
 export interface ReachOptions { doorsOpen: boolean; vents: boolean; }
 
-/** Tiles a player can reach from the spawns. */
+// tiles a player can reach from the spawns
 export function playerReach(g: Grid, opts: ReachOptions): Set<number> {
   const open = opts.doorsOpen ? allOpen(g) : ALL_CLOSED;
-  // The breadbox only opens through the plates, so reachability never walks through it.
+  // the breadbox only opens through the plates, so reachability never walks through it
   const doorsOnly: OpenSet = new Set([...open].filter((id) => id !== BREADBOX_ID));
   return floodFill(g, g.spawns, (x, y) => isWalkableForPlayer(g, x, y, doorsOnly), { vents: opts.vents });
 }
 
-/** True if tile t is reachable, or 4-next to a reachable tile. */
+// true if tile t is reachable, or 4-next to a reachable tile
 export function reachableOrAdjacent(g: Grid, reach: ReadonlySet<number>, t: Tile): boolean {
   const near: Tile[] = [t, { x: t.x + 1, y: t.y }, { x: t.x - 1, y: t.y }, { x: t.x, y: t.y + 1 }, { x: t.x, y: t.y - 1 }];
   return near.some((n) => n.x >= 0 && n.y >= 0 && n.x < g.width && n.y < g.height && reach.has(tileIndex(g, n.x, n.y)));
@@ -31,11 +31,11 @@ export function reachableOrAdjacent(g: Grid, reach: ReadonlySet<number>, t: Tile
 
 const fmt = (t: Tile): string => `(${t.x}, ${t.y})`;
 
-/** Returns a list of problems; an empty list means the map is valid. */
+// returns a list of problems, an empty list means the map is valid
 export function validateMap(map: readonly string[]): string[] {
   const errors: string[] = [];
 
-  // 1. Every row has the same width.
+  // 1. Every row has the same width
   const width = map[0]?.length ?? 0;
   map.forEach((row, y) => {
     if (row.length !== width) errors.push(`row ${y} is ${row.length} wide, expected ${width}`);
@@ -44,20 +44,20 @@ export function validateMap(map: readonly string[]): string[] {
 
   const g = parseMap(map);
 
-  // Every character must be in the legend.
+  // every character must be in the legend
   for (let y = 0; y < g.height; y++) {
     for (let x = 0; x < g.width; x++) {
       if (!LEGEND.includes(charAt(g, x, y))) errors.push(`unknown symbol '${charAt(g, x, y)}' at ${fmt({ x, y })}`);
     }
   }
 
-  // 2. Exactly 3 S and exactly 1 Z; an even number of V.
+  // 2. Exactly 3 S and exactly 1 Z, an even number of V
   if (g.spawns.length !== 3) errors.push(`expected 3 spawns (S), found ${g.spawns.length}`);
   const zCount = map.join("").split("Z").length - 1;
   if (zCount !== 1) errors.push(`expected 1 cat start (Z), found ${zCount}`);
   if (g.vents.length % 2 !== 0) errors.push(`expected an even number of vents (V), found ${g.vents.length}`);
 
-  // 3. The outer border is only # and E, and every E is on the border.
+  // 3. The outer border is only # and E, and every E is on the border
   for (let y = 0; y < g.height; y++) {
     for (let x = 0; x < g.width; x++) {
       const border = x === 0 || y === 0 || x === g.width - 1 || y === g.height - 1;
@@ -68,14 +68,13 @@ export function validateMap(map: readonly string[]): string[] {
   }
   if (g.exits.length === 0) errors.push("no exit (E)");
 
-  // Latches must sit next to a door; waypoints must be numbered 1, 2, 3... with no gaps or repeats.
+  // latches must sit next to a door, waypoints must be numbered 1, 2, 3... with no gaps or repeats
   for (const l of g.orphanLatches) errors.push(`latch at ${fmt(l)} has no door next to it`);
   if (g.waypoints.some((w, i) => w.n !== i + 1)) {
     errors.push(`waypoints must be numbered 1..n without gaps; found ${g.waypoints.map((v) => v.n).join(",")}`);
   }
 
-  // 4. With doors open and vents usable, every spawn can reach an exit, and
-  //    every $ H ^ P W C l is reachable or next to a reachable tile.
+  // 4
   const open = allOpen(g);
   const doorsOnly: OpenSet = new Set([...open].filter((id) => id !== BREADBOX_ID));
   for (const s of g.spawns) {
@@ -93,7 +92,7 @@ export function validateMap(map: readonly string[]): string[] {
     }
   }
 
-  // 5. The cat can reach every waypoint from Z (doors closed: the cat stays in its room).
+  // 5. The cat can reach every waypoint from Z
   if (g.catStart) {
     const catReach = floodFill(g, [g.catStart], (x, y) => isWalkableForCat(g, x, y, ALL_CLOSED));
     for (const w of g.waypoints) {
@@ -104,10 +103,7 @@ export function validateMap(map: readonly string[]): string[] {
   return errors;
 }
 
-/**
- * A level's bells: each needs a tile players can reach whose centre is within
- * ringing reach, and a tile the cat can walk to beside it (where he comes to look).
- */
+// bells need to be reachable by players and by the cat
 export function validateBells(level: Pick<LevelDef, "map" | "bells">): string[] {
   const errors: string[] = [];
   const g = parseMap(level.map);
@@ -128,7 +124,7 @@ export function validateBells(level: Pick<LevelDef, "map" | "bells">): string[] 
   return errors;
 }
 
-/** Level 2's stash: a player can reach it, and the list item ($) pops out right beside it. */
+// Level 2's stash
 export function validateStash(level: Pick<LevelDef, "map" | "stash">): string[] {
   const s = level.stash;
   if (!s) return [];

@@ -1,9 +1,4 @@
-// The sleeping-cat start screen as one live Three.js diorama (Start Screen
-// Brief, Section 2): a round pink cushion on a warm wooden floor, Sir Crumbs
-// curled asleep on it, Queen Corvina on his head, and the three smugglers
-// holding their menu signs. A glowing "Midnight Sneaky Snacks" LED sign hangs
-// on the back wall; a floor lamp, a moon window and a plant sit dimly around it. It attaches to the game's Renderer the same way
-// the rooftop does, and takes over the camera while it's shown.
+// the sleeping-cat start screen scene
 
 import * as THREE from "three";
 import type { Renderer } from "../render/Renderer";
@@ -23,7 +18,7 @@ import { buildKiwi } from "../game/models/kiwi";
 import { buildSign, type SignModel } from "../game/models/sign";
 import { ball, cuteMat, outline, part } from "../game/models/cuteFace";
 
-/** The riders don't cast shadows: on the cat's back they read as dark scribbles. */
+// the riders don't cast shadows: on the cat's back they read as dark scribbles
 function noShadows(o: THREE.Object3D): void {
   o.traverse((m) => { m.castShadow = false; });
 }
@@ -52,12 +47,12 @@ export class StartScene {
     this.root.name = "startScene";
     this.root.add(this.lights(), this.floor(), this.cushion(), this.props());
 
-    // Sir Crumbs on the cushion.
+    // Sir Crumbs on the cushion
     this.cat = buildCat();
     this.cat.root.position.y = LAYOUT.cushionTop;
     this.root.add(this.cat.root);
 
-    // Queen Corvina on his head.
+    // Queen Corvina on his head
     this.crow = buildCrow();
     const cp = LAYOUT.crow.position;
     this.crow.root.position.set(cp[0], LAYOUT.cushionTop + cp[1], cp[2]);
@@ -65,12 +60,12 @@ export class StartScene {
     this.crow.root.scale.setScalar(LAYOUT.riderScale);
     noShadows(this.crow.root);
     this.root.add(this.crow.root);
-    // The LED sign on the back wall.
+    // the LED sign on the back wall
     this.wallSign = buildLedSign();
     this.wallSign.root.position.set(...LAYOUT.wallSign.centre);
     this.root.add(this.wallSign.root);
 
-    // The three smugglers and their signs.
+    // the three smugglers and their signs
     const seat = (id: ButtonId, model: SmugglerModel, at: readonly [number, number, number], turn: number, word: string, tilt: number): Rider => {
       const anchor = new THREE.Group();
       anchor.position.set(at[0], LAYOUT.cushionTop + at[1], at[2]);
@@ -96,7 +91,7 @@ export class StartScene {
     this.interactions.onFast = () => this.moments.shh();
   }
 
-  /** Show the diorama and take over the camera. */
+  // show the diorama and take over the camera
   attach(renderer: Renderer): void {
     if (this.attachedTo) return;
     this.attachedTo = renderer;
@@ -122,7 +117,7 @@ export class StartScene {
     this.attachedTo = null;
   }
 
-  /** Free the GPU memory (geometries, materials, textures). The scene can't be shown again after this. */
+  // free the GPU memory (geometries, materials, textures)
   dispose(): void {
     this.detach();
     const textures = new Set<THREE.Texture>();
@@ -141,29 +136,27 @@ export class StartScene {
   private update(camera: THREE.PerspectiveCamera, dt: number): void {
     this.t += dt;
     this.idle.update(dt);
-    // On narrow windows, back the camera off so the cat, the Crow and all three signs stay in view.
+    // on narrow windows, back the camera off so the cat, the Crow and all three signs stay in view
     const aspect = camera.aspect || 1;
     const back = Math.min(CAMERA.maxBackOff, Math.max(1, CAMERA.minAspect / aspect));
     const [px, py, pz] = CAMERA.position;
-    // A very slow sway, side to side (none when the player asks for reduced motion).
+    // a very slow sway, side to side (none when the player asks for reduced motion)
     const still = reducedMotion();
     const sway = still ? 0 : THREE.MathUtils.degToRad(IDLE.camera.swayDegrees) * Math.sin((this.t / IDLE.camera.swayPeriod) * Math.PI * 2);
     const dz = (pz - this.look.z) * back;
-    // And a gentle lean toward the mouse (parallax).
+    // and a gentle lean toward the mouse (parallax)
     const lean = this.interactions.lean, p = still ? 0 : CAMERA.parallax * dz;
     camera.position.set(px + Math.sin(sway) * dz + lean.x * p, this.look.y + (py - this.look.y) * back + lean.y * p, this.look.z + Math.cos(sway) * dz);
     camera.lookAt(this.look);
     if (camera.fov !== CAMERA.fov) { camera.fov = CAMERA.fov; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
-    // Hover and click reactions go on top of the idle motions.
+    // hover and click reactions go on top of the idle motions
     this.interactions.update(dt, camera);
-    // The scripted moments ("Shhh!", the exit, Kiwi's hop) go on top of everything.
+    // the scripted moments ("Shhh!", the exit, Kiwi's hop) go on top of everything
     this.moments.update(dt);
   }
 
-  // ---------------------------------------------------------------------------
-  // Set pieces
-  // ---------------------------------------------------------------------------
+  // set pieces
 
   private lights(): THREE.Group {
     const g = new THREE.Group();
@@ -186,7 +179,7 @@ export class StartScene {
     return g;
   }
 
-  /** Warm wood in the middle, fading to dark at the edges (vertex colours, not a texture). */
+  // warm wood in the middle, fading to dark at the edges
   private floor(): THREE.Group {
     const g = new THREE.Group();
     const { width, depth } = LAYOUT.floor;
@@ -204,7 +197,7 @@ export class StartScene {
     const floor = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
     floor.receiveShadow = true;
     g.add(floor);
-    // Faint plank lines.
+    // faint plank lines
     const lineMat = new THREE.MeshBasicMaterial({ color: COLORS.floorEdge, transparent: true, opacity: 0.25, depthWrite: false });
     for (let z = -depth / 2 + 0.6; z < depth / 2; z += 0.6) {
       const l = new THREE.Mesh(new THREE.PlaneGeometry(width * 0.8, 0.015), lineMat);
@@ -212,7 +205,7 @@ export class StartScene {
       l.position.set(0, 0.002, z);
       g.add(l);
     }
-    // The warm pool of lamp light under the cushion.
+    // the warm pool of lamp light under the cushion
     const P = LIGHTS.pool;
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 128;
@@ -234,7 +227,7 @@ export class StartScene {
     return g;
   }
 
-  /** A squashed low-poly cushion with a darker rim and a button dimple. */
+  // a squashed low-poly cushion with a darker rim and a button dimple
   private cushion(): THREE.Group {
     const g = new THREE.Group();
     const C = LAYOUT.cushion;
@@ -251,12 +244,12 @@ export class StartScene {
     return g;
   }
 
-  /** Dim background pieces: a floor lamp, a window with a big soft moon, a tiny plant. */
+  // dim background pieces: a floor lamp, a window with a big soft moon, a tiny plant
   private props(): THREE.Group {
     const g = new THREE.Group();
     const P = COLORS.props;
     const L = LAYOUT.props;
-    // Floor lamp.
+    // floor lamp
     const lamp = new THREE.Group();
     lamp.position.set(...L.lamp);
     lamp.add(part(new THREE.CylinderGeometry(0.28, 0.32, 0.06, 10), P.lampPole, 0, 0.03, 0));
@@ -268,7 +261,7 @@ export class StartScene {
     bulb.position.y = 2.5;
     lamp.add(bulb);
     g.add(lamp);
-    // Window with the moon.
+    // window with the moon
     const win = new THREE.Group();
     win.position.set(...L.window);
     const night = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.0), new THREE.MeshBasicMaterial({ color: 0x1b1733 }));
@@ -285,7 +278,7 @@ export class StartScene {
     bar(1.95, 0.1, 0, 1.0); bar(1.95, 0.1, 0, -1.0); bar(0.1, 2.1, -0.95, 0); bar(0.1, 2.1, 0.95, 0);
     bar(1.9, 0.05, 0, 0); bar(0.05, 2.0, 0, 0);
     g.add(win);
-    // A tiny plant.
+    // a tiny plant
     const plant = new THREE.Group();
     plant.position.set(...L.plant);
     plant.add(part(new THREE.CylinderGeometry(0.17, 0.13, 0.28, 8), P.pot, 0, 0.14, 0));

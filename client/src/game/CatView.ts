@@ -1,6 +1,4 @@
-// Sir Crumbs on screen (PLAN.md Sections 4.4 and 11): the big orange tabby
-// built from primitives, his vision cone on the floor, and the "?" and "!"
-// marks over his head. Everything here only draws what the server decided.
+// Sir Crumbs on screen, plus his vision cone and the ? and ! marks
 
 import * as THREE from "three";
 import { type Grid, type OpenSet, ALL_CLOSED, blocksVision, raycast } from "@snikisnak/shared";
@@ -11,18 +9,18 @@ import { Interp, INTERP_DELAY_MS, angleDiff } from "../net/Interp";
 import type { CatView as CatSnapshot } from "../net/Net";
 
 const STRIPE = new THREE.Color(PALETTE.crumbs).lerp(new THREE.Color(PALETTE.darkWood), 0.4).getHex();
-/** Pale yellow while calm, orange while suspicious, red while chasing (Section 4.4). */
-// Calm is a cool moonlight white so it stands out on the warm wooden floors.
+// pale yellow while calm, orange while suspicious, red while chasing
+// calm is a cool moonlight white so it stands out on the warm wooden floors
 const CONE_CALM = 0xe6eeff;
 const CONE_SUSPICIOUS = PALETTE.crumbs;
 const CONE_CHASE = PALETTE.jam;
 const CONE_RAYS = 48;
-/** The outline path: centre → arc → centre, as a ribbon (2 vertices per point). */
+// the outline path: centre → arc → centre, as a ribbon (2 vertices per point)
 const EDGE_POINTS = CONE_RAYS + 3;
 const EDGE_VERTS = EDGE_POINTS * 2;
 const EDGE_WIDTH = 0.07;
 
-/** Low-poly on purpose: flat shading shows the facets, like the room. */
+// low-poly on purpose: flat shading shows the facets, like the room
 function ellipsoid(rx: number, ry: number, rz: number, seg = 11): THREE.BufferGeometry {
   return new THREE.SphereGeometry(1, seg, Math.max(4, Math.round(seg * 0.75))).scale(rx, ry, rz);
 }
@@ -33,7 +31,7 @@ function part(geo: THREE.BufferGeometry, color: number, x: number, y: number, z:
   return m;
 }
 
-/** Build the cat facing +Z: about 2.2 long and 1.2 tall at the shoulder. */
+// build the cat facing +Z: about 2.2 long and 1.2 tall at the shoulder
 export function buildCat(): { root: THREE.Group; body: THREE.Group; head: THREE.Group; tail: THREE.Group; eyes: THREE.Mesh[] } {
   const root = new THREE.Group();
   const body = new THREE.Group();
@@ -62,20 +60,20 @@ export function buildCat(): { root: THREE.Group; body: THREE.Group; head: THREE.
     const ear = part(new THREE.ConeGeometry(0.13, 0.26, 4), PALETTE.crumbs, sx * 0.22, 0.36, -0.02);
     ear.rotation.set(0, Math.PI / 4, -sx * 0.25);
     head.add(ear);
-    // Smug, half-closed eyes.
+    // smug, half-closed eyes
     const eye = part(ellipsoid(0.08, 0.025, 0.03, 7), PALETTE.ink, sx * 0.15, 0.07, 0.34, false);
     eye.rotation.z = sx * 0.15;
     head.add(eye);
     eyes.push(eye);
   }
-  // Collar and bell.
+  // collar and bell
   const collar = part(new THREE.TorusGeometry(0.3, 0.055, 5, 12), PALETTE.jam, 0, -0.27, -0.12);
   collar.rotation.x = Math.PI / 2 - 0.3;
   head.add(collar);
   head.add(part(ellipsoid(0.07, 0.07, 0.07, 7), PALETTE.gold, 0, -0.36, 0.14));
   body.add(head);
 
-  // Tail: a chain of spheres curving up from the back.
+  // tail: a chain of spheres curving up from the back
   const tail = new THREE.Group();
   tail.position.set(0, 0.8, -0.9);
   for (let i = 0; i < 7; i++) {
@@ -95,7 +93,7 @@ export function buildCat(): { root: THREE.Group; body: THREE.Group; head: THREE.
   return { root, body, head, tail, eyes };
 }
 
-/** A sprite with one big hand-lettered character. */
+// a sprite with one big hand-lettered character
 function markSprite(text: string, color: number): THREE.Sprite {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
@@ -134,7 +132,7 @@ export class CatView {
   private lastMark = "";
   private yaw = 0;
 
-  /** Open doors, so the cone sees through them (set by GameScene). */
+  // open doors, so the cone sees through them (set by GameScene)
   open: OpenSet = ALL_CLOSED;
 
   constructor(private readonly grid: Grid, private readonly fov: number) {
@@ -153,7 +151,7 @@ export class CatView {
     this.cone.renderOrder = 1;
     this.root.add(this.cone);
 
-    // A bright outline around the cone: the arc plus both sides, as thin ribbons.
+    // a bright outline around the cone: the arc plus both sides, as thin ribbons
     const edgeGeo = new THREE.BufferGeometry();
     edgeGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(EDGE_VERTS * 3), 3));
     const eidx: number[] = [];
@@ -172,7 +170,7 @@ export class CatView {
     this.model.root.add(this.question, this.alarm);
   }
 
-  /** Record a server snapshot. */
+  // record a server snapshot
   push(c: CatSnapshot, now: number): void {
     if (!this.latest) {
       this.interp.reset({ t: now, x: c.x, z: c.z, facing: c.facing, moving: false, sneaking: false });
@@ -184,10 +182,10 @@ export class CatView {
   }
 
   get position(): THREE.Vector3 { return this.model.root.position; }
-  /** What thought bubbles hang over. */
+  // what thought bubbles hang over
   get anchor(): THREE.Object3D { return this.model.root; }
 
-  /** Lights out (Section 4.8): his eyes glow yellow so players can still find him. */
+  // lights out: his eyes glow yellow so players can still find him
   setLightsOut(on: boolean): void {
     if (on === this.glowing) return;
     this.glowing = on;
@@ -198,7 +196,7 @@ export class CatView {
     this.model.eyes.forEach((e, i) => { e.material = on ? this.eyeGlow! : this.eyeBase[i]; });
   }
 
-  /** Draw the cat. `suspicious` = some player's detection meter is over 0.35. */
+  // draw the cat. `suspicious` = some player's detection meter is over 0.35
   update(dt: number, suspicious: boolean): void {
     const c = this.latest;
     if (!c) return;
@@ -237,7 +235,7 @@ export class CatView {
     void dt;
   }
 
-  /** The vision cone, cut off by walls and furniture using the same raycast as the server. */
+  // the vision cone, cut off by walls and furniture using the same raycast as the server
   private updateCone(c: CatSnapshot, suspicious: boolean): void {
     const range = c.vision;
     this.cone.visible = range > 0;
@@ -267,7 +265,7 @@ export class CatView {
     this.updateEdge(pos);
   }
 
-  /** Rebuild the outline ribbon along the cone's edge. */
+  // rebuild the outline ribbon along the cone's edge
   private updateEdge(fan: THREE.BufferAttribute): void {
     const pts: THREE.Vector2[] = [];
     pts.push(new THREE.Vector2(fan.getX(0), fan.getZ(0)));
@@ -293,7 +291,7 @@ export class CatView {
     const mark = chasing ? "!" : curious ? "?" : "";
     if (mark !== this.lastMark) { this.markPop = 0; this.lastMark = mark; }
     this.markPop = Math.min(1, this.markPop + dt * 6);
-    // Quick scale bounce when a mark appears.
+    // quick scale bounce when a mark appears
     const k = this.markPop;
     const bounce = 0.9 * (k < 0.6 ? k / 0.6 * 1.25 : 1.25 - (k - 0.6) / 0.4 * 0.25);
     this.alarm.visible = mark === "!";

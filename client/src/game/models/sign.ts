@@ -1,7 +1,4 @@
-// A smuggler's little sign (Start Screen Brief, Section 3): a rounded wooden
-// board on a stick with a paper label, the word hand-lettered on a canvas in
-// soft round handwriting. Origin at the bottom of the stick; the board faces +Z.
-// Also a small canvas-text helper.
+// the little signs the smugglers hold, text is drawn on a canvas
 
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -10,10 +7,7 @@ import { outline, part } from "./cuteFace";
 
 export interface TextLine { text: string; font: string; weight?: number; size: number; color: number; y: number }
 
-/**
- * A canvas texture with lines of text, redrawn once the web fonts have loaded
- * (the first draw may use a fallback font).
- */
+// a canvas texture with lines of text, redrawn once the web fonts have loaded
 export function textTexture(w: number, h: number, bg: number, lines: TextLine[]): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = w;

@@ -1,11 +1,4 @@
-// The tile grid (PLAN.md Sections 4.1 and 5).
-//
-// A level map is a list of strings, one character per tile. Tile (x, y) is
-// column x, row y. In the 3D world it covers X from x to x+1 and Z from y to
-// y+1, so its centre is (x + 0.5, y + 0.5). Y is up.
-//
-// Everything here is pure and deterministic so the server and the client run
-// exactly the same collision, line-of-sight and path-finding code.
+// the tile grid. A level map is a list of strings, one character per tile
 
 import { TUNING } from "./tuning.js";
 import type { FoodKind, SurfaceColor } from "./types.js";
@@ -13,16 +6,16 @@ import type { FoodKind, SurfaceColor } from "./types.js";
 export interface Tile { x: number; y: number; }
 export interface Vec2 { x: number; z: number; }
 
-/** A connected area of B (big furniture) or T (hide spot) tiles. */
+// a connected area of B (big furniture) or T (hide spot) tiles
 export interface TileGroup {
   kind: "B" | "T";
-  /** "x,y" of the group's bounding-box top-left; this is the key used by LevelDef.props. */
+  // "x,y" of the group's bounding-box top-left, this is the key used by LevelDef.props
   key: string;
   x: number; y: number; w: number; h: number;
   tiles: Tile[];
 }
 
-/** Neighbouring D tiles form one door. */
+// neighbouring D tiles form one door
 export interface DoorDef { id: string; tiles: Tile[]; latch: Tile | null; }
 
 export interface FoodSpot { kind: FoodKind; tile: Tile; }
@@ -36,14 +29,14 @@ export interface Grid {
   spawns: Tile[];
   catStart: Tile | null;
   exits: Tile[];
-  /** Sorted by number. */
+  // sorted by number
   waypoints: Waypoint[];
-  /** All vents in reading order. */
+  // all vents in reading order
   vents: Tile[];
-  /** 1st with 2nd, 3rd with 4th... A leftover odd vent is not paired. */
+  // 1st with 2nd, 3rd with 4th... A leftover odd vent isn't paired
   ventPairs: Array<[Tile, Tile]>;
   doors: DoorDef[];
-  /** Latches that have no door next to them (a map error). */
+  // latches that have no door next to them (a map error)
   orphanLatches: Tile[];
   latches: Tile[];
   breadbox: Tile[];
@@ -55,23 +48,23 @@ export interface Grid {
   food: FoodSpot[];
   squeaks: Tile[];
   roombaDock: Tile | null;
-  /** Bells from the level file (not in the map): where they sit. */
+  // bells from the level file (not in the map): where they sit
   bells: Vec2[];
-  /** Where Mochi can nudge the list item out of furniture (Level 2), from the level file. */
+  // where Mochi can nudge the list item out of furniture (Level 2), from the level file
   stash: Vec2 | null;
   groups: TileGroup[];
-  /** Tile index -> door id, for every D tile. */
+  // tile index -> door id, for every D tile
   doorIdAt: ReadonlyMap<number, string>;
-  /** Tile index -> paired vent tile. */
+  // tile index -> paired vent tile
   ventPartnerAt: ReadonlyMap<number, Tile>;
 }
 
-/** Ids of things that are currently open: door ids, and BREADBOX_ID. */
+// ids of things that are currently open: door ids, and BREADBOX_ID
 export type OpenSet = ReadonlySet<string>;
 export const BREADBOX_ID = "breadbox";
 export const ALL_CLOSED: OpenSet = new Set<string>();
 
-/** Every character allowed in a map (PLAN.md Section 5, map legend). */
+// every character allowed in a map
 export const LEGEND = "#.SEZ123456789BT~^DlVW$HCPRYUNrybO";
 
 const FOOD_BY_CHAR: Readonly<Record<string, FoodKind>> = { r: "strawberry", y: "cheese", b: "blueberry" };
@@ -79,9 +72,7 @@ const RUG_BY_CHAR: Readonly<Record<string, SurfaceColor>> = { R: "red", Y: "yell
 
 const DIRS4: ReadonlyArray<readonly [number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
-// ---------------------------------------------------------------------------
-// Parsing
-// ---------------------------------------------------------------------------
+// parsing
 
 export function parseMap(map: readonly string[]): Grid {
   const height = map.length;
@@ -122,7 +113,7 @@ export function parseMap(map: readonly string[]): Grid {
   }
   g.waypoints.sort((a, b) => a.n - b.n);
 
-  // Vents pair up in reading order.
+  // vents pair up in reading order
   const ventPartnerAt = new Map<number, Tile>();
   for (let i = 0; i + 1 < g.vents.length; i += 2) {
     const a = g.vents[i], b = g.vents[i + 1];
@@ -132,7 +123,7 @@ export function parseMap(map: readonly string[]): Grid {
   }
   g.ventPartnerAt = ventPartnerAt;
 
-  // Doors: connected D tiles.
+  // doors: connected D tiles
   const doorIdAt = new Map<number, string>();
   for (const comp of components(rows, width, height, (ch) => ch === "D")) {
     const id = `door${g.doors.length}`;
@@ -149,7 +140,7 @@ export function parseMap(map: readonly string[]): Grid {
     if (door) door.latch = l; else g.orphanLatches.push(l);
   }
 
-  // Furniture groups.
+  // furniture groups
   for (const kind of ["B", "T"] as const) {
     for (const comp of components(rows, width, height, (ch) => ch === kind)) {
       const xs = comp.map((t) => t.x), ys = comp.map((t) => t.y);
@@ -163,7 +154,7 @@ export function parseMap(map: readonly string[]): Grid {
   return g;
 }
 
-/** A level's grid: the map, plus things the level file adds on top (its bells and stash). */
+// a level's grid: the map, plus things the level file adds on top
 export function levelGrid(level: {
   map: readonly string[]; bells?: ReadonlyArray<{ x: number; z: number }>; stash?: { x: number; z: number };
 }): Grid {
@@ -173,7 +164,7 @@ export function levelGrid(level: {
   return g;
 }
 
-/** 4-connected components of tiles whose character matches, in reading order. */
+// 4-connected components of tiles whose character matches, in reading order
 function components(rows: readonly string[], width: number, height: number,
                     match: (ch: string) => boolean): Tile[][] {
   const seen = new Uint8Array(width * height);
@@ -203,15 +194,13 @@ function components(rows: readonly string[], width: number, height: number,
   return out;
 }
 
-// ---------------------------------------------------------------------------
-// Tile queries
-// ---------------------------------------------------------------------------
+// tile queries
 
 export function inBounds(g: Grid, x: number, y: number): boolean {
   return x >= 0 && y >= 0 && x < g.width && y < g.height;
 }
 
-/** The map character at (x, y). Outside the map counts as wall. */
+// the map character at (x, y). Outside the map counts as wall
 export function charAt(g: Grid, x: number, y: number): string {
   return inBounds(g, x, y) ? g.rows[y][x] : "#";
 }
@@ -229,14 +218,10 @@ export function ventPartner(g: Grid, x: number, y: number): Tile | undefined {
   return inBounds(g, x, y) ? g.ventPartnerAt.get(tileIndex(g, x, y)) : undefined;
 }
 
-/** Things that can lie on a rug without hiding it: the level's item ($) and a tap-pad (P). */
+// things that can lie on a rug without hiding it
 const ON_RUG = new Set(["$", "P"]);
 
-/**
- * The rug colour at a tile, or null. An item or a tap-pad lying on a rug (with that
- * same rug on all four sides, like Level 5's button or Level 8's tap-pad A) counts
- * as the rug: PLAN.md draws those rugs as whole rectangles.
- */
+// the rug colour at a tile, or null
 export function surfaceColorAt(g: Grid, x: number, y: number): SurfaceColor | null {
   const ch = charAt(g, x, y);
   const own = RUG_BY_CHAR[ch];
@@ -246,7 +231,7 @@ export function surfaceColorAt(g: Grid, x: number, y: number): SurfaceColor | nu
   return sides[0] && sides.every((c) => c === sides[0]) ? sides[0] : null;
 }
 
-/** Solid for everyone: wall, big furniture, ledge, wire, closed door, closed breadbox. */
+// solid for everyone
 export function isSolidForPlayer(g: Grid, x: number, y: number, open: OpenSet = ALL_CLOSED): boolean {
   const ch = charAt(g, x, y);
   switch (ch) {
@@ -261,21 +246,19 @@ export function isWalkableForPlayer(g: Grid, x: number, y: number, open: OpenSet
   return !isSolidForPlayer(g, x, y, open);
 }
 
-/** The cat can't enter hide spots (T) or the exit gaps (E). */
+// the cat can't enter hide spots (T) or the exit gaps (E)
 export function isWalkableForCat(g: Grid, x: number, y: number, open: OpenSet = ALL_CLOSED): boolean {
   if (isSolidForPlayer(g, x, y, open)) return false;
   const ch = charAt(g, x, y);
   return ch !== "T" && ch !== "E";
 }
 
-/** Walls, furniture, ledges, wires, closed doors and the closed breadbox block vision. T tiles don't. */
+// walls, furniture, ledges, wires, closed doors and the closed breadbox block vision
 export function blocksVision(g: Grid, x: number, y: number, open: OpenSet = ALL_CLOSED): boolean {
   return isSolidForPlayer(g, x, y, open);
 }
 
-// ---------------------------------------------------------------------------
-// Collision: circle against tile boxes
-// ---------------------------------------------------------------------------
+// collision: circle against tile boxes
 
 export type SolidFn = (x: number, y: number) => boolean;
 
@@ -289,7 +272,7 @@ export function catSolid(g: Grid, open: OpenSet = ALL_CLOSED): SolidFn {
 
 const EPS = 1e-6;
 
-/** True if a circle at (x, z) overlaps any solid tile. */
+// true if a circle at (x, z) overlaps any solid tile
 export function circleOverlapsSolid(x: number, z: number, r: number, solid: SolidFn): boolean {
   for (let ty = Math.floor(z - r); ty <= Math.floor(z + r); ty++) {
     for (let tx = Math.floor(x - r); tx <= Math.floor(x + r); tx++) {
@@ -302,7 +285,7 @@ export function circleOverlapsSolid(x: number, z: number, r: number, solid: Soli
   return false;
 }
 
-/** Push a circle out of every solid tile it overlaps. */
+// push a circle out of every solid tile it overlaps
 export function resolveCircle(x: number, z: number, r: number, solid: SolidFn): Vec2 {
   for (let iter = 0; iter < 3; iter++) {
     let moved = false;
@@ -319,7 +302,7 @@ export function resolveCircle(x: number, z: number, r: number, solid: SolidFn): 
           x += (dx / d) * push;
           z += (dz / d) * push;
         } else {
-          // Centre is inside the tile: leave by the shortest way out.
+          // centre is inside the tile: leave by the shortest way out
           const left = x - tx, right = tx + 1 - x, top = z - ty, bottom = ty + 1 - z;
           const m = Math.min(left, right, top, bottom);
           if (m === left) x = tx - r - EPS;
@@ -335,10 +318,7 @@ export function resolveCircle(x: number, z: number, r: number, solid: SolidFn): 
   return { x, z };
 }
 
-/**
- * Move a circle by (dx, dz): move on X and resolve, then move on Z and resolve.
- * Long moves are split into small steps so nothing tunnels through a wall.
- */
+// move a circle by (dx, dz): move on X and resolve, then move on Z and resolve
 export function moveCircle(pos: Vec2, dx: number, dz: number, r: number, solid: SolidFn): Vec2 {
   const maxStep = r * 0.8;
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / maxStep));
@@ -350,28 +330,23 @@ export function moveCircle(pos: Vec2, dx: number, dz: number, r: number, solid: 
   return p;
 }
 
-/** Convenience: move a player-sized circle on a grid. */
+// convenience: move a player-sized circle on a grid
 export function movePlayer(g: Grid, pos: Vec2, dx: number, dz: number, open: OpenSet = ALL_CLOSED): Vec2 {
   return moveCircle(pos, dx, dz, TUNING.player.radius, playerSolid(g, open));
 }
 
-// ---------------------------------------------------------------------------
-// Raycast (DDA grid traversal)
-// ---------------------------------------------------------------------------
+// raycast (DDA grid traversal)
 
 export interface RayHit {
   hit: boolean;
-  /** The blocking tile, or null. */
+  // the blocking tile, or null
   tile: Tile | null;
-  /** Distance travelled before the hit, or the full length when nothing was hit. */
+  // distance travelled before the hit, or the full length when nothing was hit
   dist: number;
 }
 
-/**
- * Walk every tile the segment (x0,z0)->(x1,z1) passes through, in order, and
- * stop at the first tile for which `blocks` is true. A ray passing exactly
- * through a corner between two blocking tiles is blocked.
- */
+// walk every tile the segment (x0,z0)->(x1,z1) passes through, in order, and stop at the first tile for
+// which `blocks` is true
 export function raycast(x0: number, z0: number, x1: number, z1: number, blocks: SolidFn): RayHit {
   let tx = Math.floor(x0), ty = Math.floor(z0);
   const endX = Math.floor(x1), endY = Math.floor(z1);
@@ -394,7 +369,7 @@ export function raycast(x0: number, z0: number, x1: number, z1: number, blocks: 
     } else if (tMaxY < tMaxX) {
       t = tMaxY; tMaxY += tDeltaY; ty += stepY;
     } else {
-      // Exactly through a corner.
+      // exactly through a corner
       t = tMaxX;
       if (blocks(tx + stepX, ty) && blocks(tx, ty + stepY)) {
         return { hit: true, tile: { x: tx + stepX, y: ty }, dist: t * len };
@@ -411,20 +386,14 @@ export function hasLineOfSight(g: Grid, a: Vec2, b: Vec2, open: OpenSet = ALL_CL
   return !raycast(a.x, a.z, b.x, b.z, (x, y) => blocksVision(g, x, y, open)).hit;
 }
 
-/** True if a wall tile (#) lies on the straight line between a and b (used to muffle sound). */
+// true if a wall tile (#) lies on the straight line between a and b
 export function wallBetween(g: Grid, a: Vec2, b: Vec2): boolean {
   return raycast(a.x, a.z, b.x, b.z, (x, y) => charAt(g, x, y) === "#").hit;
 }
 
-// ---------------------------------------------------------------------------
 // A* path finding (8 directions, no corner cutting)
-// ---------------------------------------------------------------------------
 
-/**
- * Shortest path from start to goal over passable tiles. Returns the tiles to
- * walk through, excluding start and including goal ([] if start === goal),
- * or null if the goal can't be reached.
- */
+// shortest path from start to goal over passable tiles
 export function findPath(g: Grid, start: Tile, goal: Tile, passable: SolidFn): Tile[] | null {
   if (!inBounds(g, start.x, start.y) || !inBounds(g, goal.x, goal.y)) return null;
   if (!passable(goal.x, goal.y)) return null;
@@ -449,7 +418,7 @@ export function findPath(g: Grid, start: Tile, goal: Tile, passable: SolidFn): T
   open.push(s); inOpen[s] = 1;
 
   while (open.length) {
-    // The grids are small (at most a few hundred tiles), so a linear scan is fine.
+    // the grids are small (at most a few hundred tiles), so a linear scan is fine
     let bi = 0;
     for (let i = 1; i < open.length; i++) if (fScore[open[i]] < fScore[open[bi]]) bi = i;
     const cur = open[bi];
@@ -483,16 +452,14 @@ export function findPath(g: Grid, start: Tile, goal: Tile, passable: SolidFn): T
   return path.reverse();
 }
 
-// ---------------------------------------------------------------------------
-// Reachability (flood fill) and the exit zone
-// ---------------------------------------------------------------------------
+// reachability (flood fill) and the exit zone
 
 export interface FloodOptions {
-  /** Treat paired vents as connected (Mochi). */
+  // treat paired vents as connected (Mochi)
   vents?: boolean;
 }
 
-/** Every tile reachable from `starts` by 4-neighbour steps over passable tiles. */
+// every tile reachable from `starts` by 4-neighbour steps over passable tiles
 export function floodFill(g: Grid, starts: readonly Tile[], passable: SolidFn,
                           opts: FloodOptions = {}): Set<number> {
   const seen = new Set<number>();
@@ -516,7 +483,7 @@ export function floodFill(g: Grid, starts: readonly Tile[], passable: SolidFn,
   return seen;
 }
 
-/** The E tiles plus every player-walkable tile within TUNING.exit.zoneRange of an E tile. */
+// the E tiles plus every player-walkable tile within TUNING.exit.zoneRange of an E tile
 export function exitZone(g: Grid, open: OpenSet = ALL_CLOSED): Set<number> {
   const zone = new Set<number>();
   const range = TUNING.exit.zoneRange;

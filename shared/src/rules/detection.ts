@@ -1,4 +1,4 @@
-// Cat vision and the detection meter (PLAN.md Sections 4.3 and 4.4). Pure functions.
+// cat vision and the detection meter. Pure functions
 
 import { TUNING } from "../tuning.js";
 import type { LightDef } from "../types.js";
@@ -7,11 +7,7 @@ import type { Carry } from "./movement.js";
 
 export type LightLevel = "bright" | "normal" | "dark";
 
-/**
- * How lit a position is. Tiles inside a lit lamp pool are bright, tiles inside
- * only a moon pool are normal, and tiles outside every pool are dark. During
- * lights out everything is dark. Measured from the centre of the tile.
- */
+// how lit a position is
 export function lightAt(lights: readonly LightDef[], x: number, z: number, lightsOut = false): LightLevel {
   if (lightsOut) return "dark";
   const t = worldToTile(x, z);
@@ -25,9 +21,9 @@ export function lightAt(lights: readonly LightDef[], x: number, z: number, light
   return level;
 }
 
-export interface Viewer { x: number; z: number; /** Where the cat looks, in radians (0 = +Z). */ look: number; }
+export interface Viewer { x: number; z: number; /* where the cat looks, in radians (0 = +Z) */ look: number; }
 
-/** True if the target is within the cone's angle and range (ignores walls). */
+// true if the target is within the cone's angle and range (ignores walls)
 export function inCone(viewer: Viewer, fovDeg: number, range: number, target: Vec2): boolean {
   const dx = target.x - viewer.x, dz = target.z - viewer.z;
   const d = Math.hypot(dx, dz);
@@ -38,16 +34,12 @@ export function inCone(viewer: Viewer, fovDeg: number, range: number, target: Ve
   return diff <= (fovDeg * Math.PI) / 360;
 }
 
-/** In the cone and nothing solid in the way. Hidden players are handled by the caller. */
+// in the cone and nothing solid in the way. Hidden players are handled by the caller
 export function canSee(g: Grid, viewer: Viewer, fovDeg: number, range: number, target: Vec2, open: OpenSet = ALL_CLOSED): boolean {
   return inCone(viewer, fovDeg, range, target) && hasLineOfSight(g, viewer, target, open);
 }
 
-/**
- * The bell pointer (Section 12, Accessibility): the cat is within range of you
- * but a wall or furniture blocks your view of him. (Off-screen is checked by
- * the client, which knows the camera.)
- */
+// the bell pointer
 export function catNearButBlocked(g: Grid, me: Vec2, cat: Vec2, open: OpenSet = ALL_CLOSED): { near: boolean; blocked: boolean } {
   const near = Math.hypot(cat.x - me.x, cat.z - me.z) <= TUNING.bellPointer.range;
   return { near, blocked: near && !hasLineOfSight(g, me, cat, open) };
@@ -60,11 +52,11 @@ export interface DetectionInput {
   still: boolean;
   light: LightLevel;
   carry: Carry;
-  /** Kiwi sneaking across a surface matching her colour. */
+  // Kiwi sneaking across a surface matching her colour
   blendMoving?: boolean;
 }
 
-/** How fast the detection meter rises per second while the player is visible (Section 4.4). */
+// how fast the detection meter rises per second while the player is visible
 export function detectionRate(i: DetectionInput): number {
   const d = TUNING.detect;
   const falloff = 1 - d.distFalloff * Math.min(1, i.distance / i.range);
@@ -76,13 +68,13 @@ export function detectionRate(i: DetectionInput): number {
     * (i.blendMoving ? d.blendMoving : 1);
 }
 
-/** One tick of a detection meter: rises while visible, drains while not. Kept in 0..1. */
+// one tick of a detection meter
 export function updateMeter(meter: number, visible: boolean, rate: number, dt: number): number {
   const next = visible ? meter + rate * dt : meter - TUNING.detect.drain * dt;
   return Math.min(1, Math.max(0, next));
 }
 
-/** A player in a T tile who is sneaking or standing still is hidden (Section 4.3, rule 1). */
+// a player in a T tile who is sneaking or standing still is hidden
 export function hiddenInHideSpot(g: Grid, p: Vec2, sneaking: boolean, moving: boolean): boolean {
   const t = worldToTile(p.x, p.z);
   return charAt(g, t.x, t.y) === "T" && (sneaking || !moving);

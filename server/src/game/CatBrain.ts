@@ -1,13 +1,4 @@
-// Sir Crumbs's brain (PLAN.md Section 4.5). Runs on the server, once per tick.
-//
-// Each tick:
-//   1. hearing: noises raise his alert,
-//   2. vision: each visible player's detection meter rises, hidden ones drain,
-//   3. the state machine decides what to do,
-//   4. he walks along an A* path on the tile grid.
-//
-// HUNT: once the Golden Croissant is lifted he follows its smell for the rest of the level.
-// Swiping: in levels where he checks hide spots, pawing at one catches whoever is close to its edge.
+// Sir Crumbs's brain. Runs on the server, once per tick
 
 import {
   type Carry, type CatSettings, type CatStateName, type Grid, type LightDef, type NoiseEvent,
@@ -16,7 +7,7 @@ import {
   worldToTile,
 } from "@snikisnak/shared";
 
-/** What the cat needs to know about each player. */
+// what the cat needs to know about each player
 export interface CatTarget {
   id: string;
   x: number;
@@ -24,26 +15,26 @@ export interface CatTarget {
   moving: boolean;
   sneaking: boolean;
   hidden: boolean;
-  /** Jarred, disconnected, in a vent or on a ledge: the cat ignores them. */
+  // jarred, disconnected, in a vent or on a ledge: the cat ignores them
   ignored: boolean;
   invulnerable: boolean;
   carry: Carry;
-  /** Kiwi sneaking across a rug of her own colour: much harder to notice. */
+  // Kiwi sneaking across a rug of her own colour: much harder to notice
   blendMoving?: boolean;
 }
 
 export interface CatEvents {
-  /** The player the cat caught this tick. */
+  // the player the cat caught this tick
   caught?: string;
-  /** The cat pawed at a hide spot ("pat pat"). */
+  // the cat pawed at a hide spot ("pat pat")
   pat?: Vec2;
 }
 
 const TURN_RATE = 8;               // radians per second
 const ARRIVE_DIST = 0.12;
 const POUNCE_LEAP_TIME = 0.2;      // seconds the leap itself takes
-const PAW_TIME = 2;                // Section 4.3: paws at a hide spot for 2 s
-/** How far he turns his head when looking left and right. */
+const PAW_TIME = 2;                // paws at a hide spot for 2 s
+// how far he turns his head when looking left and right
 const PATROL_LOOK = (50 * Math.PI) / 180;
 const PERCH_SWEEP = (60 * Math.PI) / 180;
 const PERCH_CYCLE = 6;
@@ -96,9 +87,9 @@ export class CatBrain {
   private leapLeft = 0;
   private pawAt: Vec2 | null = null;
   private patSent = false;
-  /** After the croissant is lifted: he hunts its smell (Section 4.5, HUNT). */
+  // after the croissant is lifted: he hunts its smell
   hunting = false;
-  /** Where the croissant is (set by the simulation every tick). */
+  // where the croissant is (set by the simulation every tick)
   scent: Vec2 | null = null;
   private huntIn = 0;
 
@@ -121,22 +112,19 @@ export class CatBrain {
   get look(): number { return this.facing + this.headYaw; }
   get grooming(): boolean { return this.grace > 0; }
 
-  /** Current view range in tiles; 0 when his eyes are shut. */
+  // current view range in tiles, 0 when his eyes are shut
   visionRange(): number {
     if (this.grace > 0 || this.state === "SLEEP") return 0;
     const range = this.lightsOut ? this.settings.darkRange : this.settings.range;
     return this.state === "STIR" ? range * STIR_RANGE_MULT : range;
   }
 
-  /** Queue a noise; it's heard on the next tick. */
+  // queue a noise, it's heard on the next tick
   hear(noise: NoiseEvent): void {
     this.heard.push(noise);
   }
 
-  /**
-   * A bell rang (Level 3): he always comes to look, wherever he is, unless he's
-   * chasing or catching someone, or still grooming at the start.
-   */
+  // bell rang, he comes to look unless he's busy chasing or still grooming
   lure(at: Vec2): void {
     const s = this.state;
     if (this.grace > 0 || s === "CHASE" || s === "POUNCE" || s === "CATCH" || s === "GIVE_UP") return;
@@ -147,7 +135,7 @@ export class CatBrain {
     this.startInvestigate(at);
   }
 
-  /** The croissant has been lifted: from now on his calm state is HUNT. */
+  // the croissant has been lifted: from now on his calm state is HUNT
   startHunt(): void {
     if (this.hunting) return;
     this.hunting = true;
@@ -156,7 +144,7 @@ export class CatBrain {
     if (s === "PATROL" || s === "PERCH" || s === "RETURN" || s === "SLEEP") this.enter("HUNT");
   }
 
-  /** A player ducked into a hide spot while he was suspicious of them (Section 4.3). */
+  // a player ducked into a hide spot while he was suspicious of them
   rememberHide(spot: Vec2): void {
     const s = this.state;
     if (s === "SLEEP" || s === "POUNCE" || s === "CATCH" || s === "GIVE_UP" || this.grace > 0) return;
@@ -172,7 +160,7 @@ export class CatBrain {
     this.stateTime += dt;
     this.catchCooldown = Math.max(0, this.catchCooldown - dt);
 
-    // Every level starts with 5 s of grooming: no vision, no hearing.
+    // every level starts with 5 s of grooming: no vision, no hearing
     if (this.grace > 0) {
       this.grace -= dt;
       this.heard = [];
@@ -185,7 +173,7 @@ export class CatBrain {
 
     const { question, alarm } = this.watch(dt, players);
 
-    // "!" (or bumping into him) starts a chase from any calm state.
+    // "!" (or bumping into him) starts a chase from any calm state
     if (alarm && this.state !== "CHASE" && this.state !== "POUNCE" && this.state !== "CATCH") {
       this.startChase(alarm);
     }
@@ -215,7 +203,7 @@ export class CatBrain {
         break;
 
       case "INVESTIGATE":
-        // Keep following whatever made him suspicious.
+        // keep following whatever made him suspicious
         if (question && !this.pawAt) this.retarget(question);
         else if (heardSomething && this.lastNoise && this.alert >= TUNING.cat.investigateAt && !this.pawAt) this.retarget(this.lastNoise);
         break;
@@ -228,9 +216,8 @@ export class CatBrain {
     return events;
   }
 
-  // -------------------------------------------------------------------------
 
-  /** Hearing: returns true if any noise was heard this tick. */
+  // hearing: returns true if any noise was heard this tick
   private listen(): boolean {
     let best = 0;
     for (const n of this.heard) {
@@ -244,7 +231,7 @@ export class CatBrain {
     return best > 0;
   }
 
-  /** Vision: update every detection meter. Returns who is suspicious ("?") and who is spotted ("!"). */
+  // vision: update every detection meter
   private watch(dt: number, players: readonly CatTarget[]): { question: Vec2 | null; alarm: string | null } {
     const range = this.visionRange();
     const viewer = { x: this.x, z: this.z, look: this.look };
@@ -265,7 +252,7 @@ export class CatBrain {
       }) : 0;
       meter = updateMeter(meter, visible, rate, dt);
 
-      // Bumping into the cat starts a chase at once (even if he was asleep).
+      // bumping into the cat starts a chase at once (even if he was asleep)
       const touching = !p.hidden && !p.ignored && Math.hypot(p.x - this.x, p.z - this.z) < TUNING.detect.touchRange;
       if (touching) meter = 1;
       this.meters.set(p.id, meter);
@@ -337,7 +324,7 @@ export class CatBrain {
     }
   }
 
-  /** What each state does this tick. */
+  // what each state does this tick
   private behave(dt: number, players: readonly CatTarget[], events: CatEvents): void {
     const walk = this.settings.walk;
     this.headYaw *= Math.max(0, 1 - dt * 4); // relax the head unless a state moves it
@@ -359,7 +346,7 @@ export class CatBrain {
         if (!this.waypoints.length) break;
         if (this.pauseLeft > 0) {
           this.pauseLeft -= dt;
-          // Look left and right while pausing.
+          // look left and right while pausing
           this.headYaw = PATROL_LOOK * Math.sin(((TUNING.cat.waypointPause - this.pauseLeft) / TUNING.cat.waypointPause) * Math.PI * 2);
           if (this.pauseLeft <= 0) {
             this.waypointIndex = (this.waypointIndex + 1) % this.waypoints.length;
@@ -379,12 +366,12 @@ export class CatBrain {
           break;
         }
         if (this.pawAt) {
-          // Paw at the hide spot for 2 s, then leave: hide spots are safe in Levels 1-6.
+          // paw at the hide spot for 2 s, then leave: hide spots are safe in Levels 1-6
           this.turnToward(angleTo(this, this.pawAt), dt);
           if (!this.patSent) {
             events.pat = { ...this.pawAt };
             this.patSent = true;
-            // Levels where he checks hide spots: the paw goes in, and catches whoever is near the edge.
+            // levels where he checks hide spots
             if (this.settings.checksHides && this.catchCooldown <= 0) {
               const victim = players.find((p) => !p.ignored && !p.invulnerable
                 && Math.hypot(p.x - this.x, p.z - this.z) <= TUNING.cat.swipeReach);
@@ -400,7 +387,7 @@ export class CatBrain {
           }
           if (this.stateTime >= PAW_TIME) this.startReturn();
         } else {
-          // Turn slowly in a full circle.
+          // turn slowly in a full circle
           this.facing = wrapAngle(this.facing + ((Math.PI * 2) / TUNING.cat.investigateLook) * dt);
           if (this.stateTime >= TUNING.cat.investigateLook) this.startReturn();
         }
@@ -424,7 +411,7 @@ export class CatBrain {
           this.targetId = target.id;
           break;
         }
-        // Close in, but stop just short of the target so the pounce has somewhere to go.
+        // close in, but stop just short of the target so the pounce has somewhere to go
         if (visible && d <= TUNING.cat.catchRange * 0.8) this.turnToward(angleTo(this, target), dt);
         else if (this.lastKnown) this.moveTo(this.lastKnown, this.settings.chase, dt, true);
         break;
@@ -433,7 +420,7 @@ export class CatBrain {
       case "POUNCE": {
         const target = players.find((p) => p.id === this.targetId);
         if (this.stateTime < TUNING.cat.pounceWindup) {
-          // Crouch and wiggle: the dodge window. Aim at the target.
+          // crouch and wiggle: the dodge window. Aim at the target
           if (target) {
             const far = Math.hypot(target.x - this.x, target.z - this.z) > 1e-3;
             const a = far ? angleTo(this, target) : this.facing;
@@ -444,14 +431,14 @@ export class CatBrain {
           break;
         }
         if (this.leapLeft > 0) {
-          // The leap: exactly TUNING.cat.pounceDist tiles, over about POUNCE_LEAP_TIME seconds.
+          // the leap: exactly TUNING.cat.pounceDist tiles, over about POUNCE_LEAP_TIME seconds
           const step = Math.min(this.leapLeft, (TUNING.cat.pounceDist / POUNCE_LEAP_TIME) * dt);
           this.leapLeft -= step;
           const p = moveCircle(this, this.pounceDir.x * step, this.pounceDir.z * step, TUNING.cat.radius, this.catSolid);
           this.x = p.x; this.z = p.z;
           if (this.leapLeft > 1e-6) break;
         }
-        // Landed.
+        // landed
         const hit = target && !target.ignored && !target.hidden && !target.invulnerable
           && this.catchCooldown <= 0
           && Math.hypot(target.x - this.x, target.z - this.z) <= TUNING.cat.pounceHit;
@@ -493,7 +480,7 @@ export class CatBrain {
         break;
 
       case "HUNT": {
-        // Every few seconds he heads for the smell, give or take a couple of tiles ("do i smell BUTTER").
+        // every few seconds he heads for the smell, give or take a couple of tiles
         this.huntIn -= dt;
         if ((this.huntIn <= 0 || !this.goal) && this.scent) {
           this.huntIn = TUNING.cat.huntEvery;
@@ -521,7 +508,7 @@ export class CatBrain {
     this.facing = wrapAngle(this.facing + Math.max(-step, Math.min(step, diff)));
   }
 
-  /** The nearest tile the cat can stand on to a point (the point's own tile if possible). */
+  // the nearest tile the cat can stand on to a point
   private catTileNear(p: Vec2): Tile | null {
     const t = worldToTile(p.x, p.z);
     if (this.catPass(t.x, t.y)) return t;
@@ -536,11 +523,7 @@ export class CatBrain {
     return best;
   }
 
-  /**
-   * Walk toward a point along an A* path. Returns true on arrival.
-   * `chasing` re-plans every TUNING.cat.repath seconds and steers straight at
-   * the point once in its tile.
-   */
+  // walk toward a point along an A* path. Returns true on arrival
   private moveTo(point: Vec2, speed: number, dt: number, chasing: boolean): boolean {
     const goalTile = this.catTileNear(point);
     if (!goalTile) return true;
@@ -572,7 +555,7 @@ export class CatBrain {
       this.x = p.x; this.z = p.z;
       this.turnToward(Math.atan2(dx, dz), dt);
       budget -= step;
-      if (moved < step * 0.2) break; // blocked; try again next tick
+      if (moved < step * 0.2) break; // blocked, try again next tick
     }
     const last = this.path.length ? null : dest;
     return last !== null && Math.hypot(last.x - this.x, last.z - this.z) < ARRIVE_DIST;

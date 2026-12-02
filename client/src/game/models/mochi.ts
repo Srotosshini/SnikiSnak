@@ -1,7 +1,4 @@
-// Mochi the hamster as a cute figurine (Start Screen Brief, Section 3): almost
-// a perfect ball with a white belly, big cheek pouches, pink ears and nose, and
-// tiny paws. The roundest, smallest one: about 0.35 tall; origin at his feet.
-// Named parts: "body", "head", "cheekL", "cheekR".
+// Mochi for the start screen, basically a ball
 
 import * as THREE from "three";
 import { COLORS } from "../../startScreen/startScreenConfig";
@@ -15,7 +12,7 @@ export function buildMochi(): SmugglerModel & { cheeks: [THREE.Object3D, THREE.O
   const body = new THREE.Group();
   body.name = "body";
   root.add(body);
-  // Body and head are one squishy ball.
+  // body and head are one squishy ball
   const R = 0.17;
   const head = new THREE.Group();
   head.name = "head";
@@ -39,9 +36,9 @@ export function buildMochi(): SmugglerModel & { cheeks: [THREE.Object3D, THREE.O
   head.add(onSphere(part(ball(0.018), C.pink), R, 0, -R * 0.02, 0.01));
   head.add(cuteFace({ radius: R, eyeSize: 0.032, eyeX: 0.36, eyeY: 0.2, mouth: "w" }));
   body.add(head);
-  // Tiny feet.
+  // tiny feet
   for (const side of [-1, 1]) body.add(part(ball(), C.pink, side * 0.07, 0.012, 0.09, 0.035, 0.015, 0.04));
-  // Tiny paws in front, holding the sign.
+  // tiny paws in front, holding the sign
   for (const side of [-1, 1]) body.add(part(ball(0.03), C.cream, side * 0.05, 0.14, R * 0.95));
   const hand = new THREE.Object3D();
   hand.position.set(0, 0.1, R * 1.05);

@@ -5,7 +5,7 @@ import { defineServer, defineRoom, monitor, playground } from "colyseus";
 
 import { HeistRoom } from "./rooms/HeistRoom.js";
 
-/** `npm start` passes --serve-client: the server then serves the built client (client/dist) on its own port. */
+// `npm start` passes --serve-client
 const serveClient = process.argv.includes("--serve-client");
 const clientDist = fileURLToPath(new URL("../../client/dist", import.meta.url));
 
@@ -27,7 +27,7 @@ const server = defineServer({
       return;
     }
 
-    // Development tools (not exposed when serving the game in production).
+    // development tools (not exposed when serving the game in production)
     app.use("/monitor", monitor());
     app.use("/", playground());
   },

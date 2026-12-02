@@ -1,17 +1,4 @@
-// The start screen (Start Screen Brief): mounts the sleeping-cat diorama
-// (startScreen/StartScene.ts) and wires its three signs to the game flow.
-//
-//   host / join   the smugglers tiptoe off, the screen fades to plum, then a
-//                 small paper card asks for your name (and the code, to join)
-//   settings      Kiwi hops off the tail and the settings card slides up;
-//                 closing it makes her hop back
-//
-// Until the browser lets sound play (after the first click or key press), a
-// little paper note in the corner says so. An error (like "Disconnected") shows
-// as a small paper note at the top that goes away by itself.
-//
-// Keyboard: three invisible real buttons sit over the scene. Tab moves between
-// them (the focused smuggler reacts just like a hover) and Enter clicks.
+// start screen, hooks the three signs up to host / join / settings
 
 import type { Renderer } from "../../render/Renderer";
 import { audio } from "../../audio";
@@ -25,11 +12,11 @@ import { NameCard } from "./NameCard";
 export interface StartActions {
   host(name: string): Promise<void>;
   join(name: string, code: string): Promise<void>;
-  /** Turn a host/join error into words for the card. */
+  // turn a host/join error into words for the card
   explain(err: unknown): string;
-  /** Open the settings card; it calls onClose when it's done. */
+  // open the settings card, it calls onClose when it's done
   settings(onClose: () => void): Screen;
-  /** Back from the name card to a fresh sleeping-cat screen. */
+  // back from the name card to a fresh sleeping-cat screen
   back(): void;
 }
 
@@ -45,11 +32,11 @@ export class StartScreen implements Screen {
 
   constructor(parent: HTMLElement, renderer: Renderer, private readonly actions: StartActions, error = "") {
     this.layer = el("div", "start-layer", parent);
-    // The game's own music hands over to the lullaby (it starts again in the lobby).
+    // the game's own music hands over to the lullaby (it starts again in the lobby)
     audio().music.stop();
     this.scene.attach(renderer);
     this.scene.interactions.onPick = (id) => void this.pick(id);
-    // Tab and Enter: invisible buttons, one per smuggler.
+    // Tab and Enter: invisible buttons, one per smuggler
     const keys = el("div", "start-keys", this.layer);
     for (const id of ["host", "join", "settings"] as const) {
       const b = button(line(`start_sign_${id}`).text, keys, () => void this.pick(id), "start-key");
@@ -57,7 +44,7 @@ export class StartScreen implements Screen {
       b.onfocus = () => { this.scene.interactions.keyboardHover = id; };
       b.onblur = () => { if (this.scene.interactions.keyboardHover === id) this.scene.interactions.keyboardHover = null; };
     }
-    // "click anywhere to wake up the sound (not the cat)", until it's awake.
+    // "click anywhere to wake up the sound (not the cat)", until it's awake
     const ctx = audioBus().ctx;
     if (ctx.state !== "running") {
       this.soundNote = el("p", "card start-sound-note", this.layer, line("start_sound_note").text);

@@ -64,7 +64,7 @@ describe("parseMap", () => {
     expect(surfaceColorAt(l5, 16, 7)).toBeNull(); // the plain floor beside the rug
     const l8 = parseMap(L8.map);
     expect(surfaceColorAt(l8, 19, 2)).toBe("blue"); // tap-pad A on the blue sink mat
-    // Just touching a rug isn't enough: it needs the same rug on all four sides.
+    // just touching a rug isn't enough: it needs the same rug on all four sides
     const edge = parseMap(["######", "#UU$.#", "#S...#", "######"]);
     expect(surfaceColorAt(edge, 3, 1)).toBeNull();
   });
@@ -117,7 +117,7 @@ describe("collision", () => {
   });
 
   it("can't pass through furniture", () => {
-    // B at (3, 4) and (3, 5). Walk east from (2.5, 4.5).
+    // B at (3, 4) and (3, 5). Walk east from (2.5, 4.5)
     const p = movePlayer(g, { x: 2.5, z: 4.5 }, 2, 0);
     expect(p.x).toBeCloseTo(3 - r, 4);
   });
@@ -182,7 +182,7 @@ describe("raycast and line of sight", () => {
     raycast(1.5, 1.5, 4.5, 3.2, (x, y) => { visited.push(`${x},${y}`); return false; });
     expect(visited[0]).toBe("1,1");
     expect(visited[visited.length - 1]).toBe("4,3");
-    // Each step moves one tile horizontally or vertically.
+    // each step moves one tile horizontally or vertically
     for (let i = 1; i < visited.length; i++) {
       const [ax, ay] = visited[i - 1].split(",").map(Number);
       const [bx, by] = visited[i].split(",").map(Number);
@@ -198,9 +198,9 @@ describe("raycast and line of sight", () => {
 
   it("the Level 2 sideboard blocks the cat's view", () => {
     const l2 = parseMap(getLevel(2).map);
-    // From above the right sideboard (15, 3) to below it (15, 7).
+    // from above the right sideboard (15, 3) to below it (15, 7)
     expect(hasLineOfSight(l2, tileCenter({ x: 15, y: 3 }), tileCenter({ x: 15, y: 7 }))).toBe(false);
-    // Down the middle gap (10, 3) -> (10, 8) is clear.
+    // down the middle gap (10, 3) -> (10, 8) is clear
     expect(hasLineOfSight(l2, tileCenter({ x: 10, y: 3 }), tileCenter({ x: 10, y: 8 }))).toBe(true);
   });
 
@@ -235,7 +235,7 @@ describe("A* path finding", () => {
       }
       prev = t;
     }
-    // The T column at x = 4 (rows 1-2) blocks the cat, so it goes around below it.
+    // the T column at x = 4 (rows 1-2) blocks the cat, so it goes around below it
     expect(path.length).toBe(5);
   });
 
@@ -257,6 +257,6 @@ describe("exit zone", () => {
     expect(inZone(g, zone, 8.5, 3.5)).toBe(true);     // next to E
     expect(inZone(g, zone, 8.5, 2.5)).toBe(true);     // diagonal, 1.41 away
     expect(inZone(g, zone, 6.5, 3.5)).toBe(false);    // too far
-    expect(inZone(g, zone, 7.5, 4.5)).toBe(false);    // closed door is not walkable
+    expect(inZone(g, zone, 7.5, 4.5)).toBe(false);    // closed door isn't walkable
   });
 });

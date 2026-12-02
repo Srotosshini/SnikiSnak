@@ -1,6 +1,4 @@
-// Tutorial cards (PLAN.md Sections 4.9, 6 and 7). A small taped paper card in
-// the top-left corner, shown during the level intro and again the first time
-// its situation happens. Seen cards are remembered in localStorage.
+// tutorial cards
 
 export const CARDS: Readonly<Record<string, string>> = {
   // Level 1

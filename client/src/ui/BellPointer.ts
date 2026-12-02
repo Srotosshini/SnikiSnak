@@ -1,7 +1,4 @@
-// The bell pointer (PLAN.md Section 12, Accessibility): when Sir Crumbs is
-// close but you can't see him (off-screen, or behind furniture), a little bell
-// sits at the edge of the screen and points toward him. GameScene decides when;
-// this only draws it.
+// little bell at the screen edge that points at the cat when he's close but out of sight
 
 import { el } from "./dom";
 
@@ -29,10 +26,7 @@ export class BellPointer {
     this.root.setAttribute("aria-label", "The cat is close by, this way");
   }
 
-  /**
-   * Point toward a spot given in normalised screen coordinates (-1..1, y up,
-   * like three.js projection). The bell is pushed out to the screen edge.
-   */
+  // point toward a spot given in normalised screen coordinates
   show(nx: number, ny: number): void {
     const w = window.innerWidth, h = window.innerHeight;
     let dx = nx * w / 2, dy = -ny * h / 2;

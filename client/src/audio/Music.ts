@@ -1,12 +1,4 @@
-// Layered music (PLAN.md Section 12, "Music"), composed in code.
-//
-// Three loops in the same key and tempo start together and crossfade:
-//   calm     pizzicato plucks, soft upright bass, light brushes (always)
-//   tension  low string drone and ticking percussion (cat suspicious)
-//   chase    drums and brass stabs (cat chasing)
-// Gains ramp with setTargetAtTime(target, now, 0.5). During lights out
-// everything goes through a 600 Hz low-pass. Plus one-shots: the "Caught!"
-// sting, the level-complete jingle and the royal kazoo theme.
+// layered music, composed in code
 
 import type { AudioBus } from "./AudioBus";
 
@@ -16,7 +8,7 @@ const STEP = BEAT / 2;             // eighth notes
 const LOOKAHEAD = 0.15;            // seconds scheduled ahead
 const STEPS_PER_BAR = 8;
 
-// D minor: Dm – Bb – F – C, one bar each. MIDI note numbers.
+// D minor: Dm – Bb – F – C, one bar each. MIDI note numbers
 const CHORDS: number[][] = [[62, 65, 69], [58, 62, 65], [65, 69, 72], [60, 64, 67]];
 const BASS = [38, 34, 41, 36];
 
@@ -60,14 +52,14 @@ export class Music {
     window.clearInterval(this.timer);
   }
 
-  /** Which layers are up: tension when the cat is suspicious, chase when he chases. */
+  // which layers are up: tension when the cat is suspicious, chase when he chases
   setIntensity(tension: boolean, chase: boolean): void {
     const now = this.bus.ctx.currentTime;
     this.layers.tension.gain.setTargetAtTime(tension || chase ? 1 : 0, now, 0.5);
     this.layers.chase.gain.setTargetAtTime(chase ? 1 : 0, now, 0.5);
   }
 
-  /** Lights out: muffle everything; open again over 1 s when the lights return. */
+  // lights out: muffle everything, open again over 1 s when the lights return
   setMuffled(on: boolean): void {
     this.out.frequency.setTargetAtTime(on ? 600 : 20000, this.bus.ctx.currentTime, on ? 0.1 : 0.33);
   }
@@ -87,23 +79,23 @@ export class Music {
     const s = step % STEPS_PER_BAR;
     const chord = CHORDS[bar];
 
-    // Calm: a walking pizzicato pattern, bass on beats 1 and 3, brushes on 2 and 4.
+    // calm: a walking pizzicato pattern, bass on beats 1 and 3, brushes on 2 and 4
     const pattern = [0, 1, 2, 1, 0, 2, 1, 2];
     if (s !== 3 && s !== 7) this.pluck(this.layers.calm, midi(chord[pattern[s]] + (s >= 4 ? 12 : 0)), t, 0.06);
     if (s === 0 || s === 4) this.pluck(this.layers.calm, midi(BASS[bar] + (s === 4 ? 7 : 0)), t, 0.16, "sine", 0.6);
     if (s === 2 || s === 6) this.brush(this.layers.calm, t, 0.05);
 
-    // Tension: a drone each bar and a tick on every eighth.
+    // tension: a drone each bar and a tick on every eighth
     if (s === 0) this.drone(this.layers.tension, midi(BASS[bar] + 12), t, STEP * STEPS_PER_BAR);
     this.tick(this.layers.tension, t, s % 2 === 0 ? 0.05 : 0.025);
 
-    // Chase: kick and snare, and brass stabs on the off-beats.
+    // chase: kick and snare, and brass stabs on the off-beats
     if (s === 0 || s === 3 || s === 4) this.kick(this.layers.chase, t);
     if (s === 2 || s === 6) this.brush(this.layers.chase, t, 0.2);
     if (s === 1 || s === 5) for (const n of chord) this.stab(this.layers.chase, midi(n), t);
   }
 
-  // --- instruments ---
+  // instruments
 
   private pluck(out: AudioNode, freq: number, t: number, gain: number, type: OscillatorType = "triangle", len = 0.3): void {
     const ctx = this.bus.ctx;
@@ -194,9 +186,9 @@ export class Music {
     osc.stop(t + 0.2);
   }
 
-  // --- one-shots ---
+  // one-shots
 
-  /** A buzzy kazoo note: sawtooth with vibrato through a narrow band-pass. */
+  // a buzzy kazoo note: sawtooth with vibrato through a narrow band-pass
   private kazoo(freq: number, t: number, dur: number, gain = 0.09): void {
     const ctx = this.bus.ctx;
     const osc = ctx.createOscillator();
@@ -235,7 +227,7 @@ export class Music {
     }
   }
 
-  /** The royal kazoo fanfare (cutscenes and the start screen). */
+  // the royal kazoo fanfare (cutscenes and the start screen)
   fanfare(): void {
     const t = this.bus.ctx.currentTime + 0.05;
     const notes: Array<[number, number]> = [[62, 0.18], [62, 0.18], [62, 0.18], [67, 0.6], [71, 0.3], [69, 0.3], [74, 0.9]];
@@ -243,7 +235,7 @@ export class Music {
     for (const [n, d] of notes) { this.kazoo(midi(n), at, d * 0.95); at += d; }
   }
 
-  /** Level complete: kazoo and glockenspiel. */
+  // Level complete: kazoo and glockenspiel
   jingle(): void {
     const t = this.bus.ctx.currentTime + 0.05;
     [72, 76, 79, 84].forEach((n, i) => { this.glock(midi(n), t + i * 0.14); });
@@ -251,7 +243,7 @@ export class Music {
     this.kazoo(midi(72), t + 0.84, 0.6);
   }
 
-  /** "Caught!": a sad slide down. */
+  // "Caught!": a sad slide down
   sting(): void {
     const t = this.bus.ctx.currentTime + 0.05;
     [[67, 0.25], [66, 0.25], [65, 0.25], [64, 0.9]].reduce((at, [n, d]) => { this.kazoo(midi(n), at, d, 0.1); return at + d; }, t);

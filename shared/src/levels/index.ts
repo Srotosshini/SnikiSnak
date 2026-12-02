@@ -1,4 +1,4 @@
-// All levels, in play order.
+// all levels, in play order
 
 import type { LevelDef } from "../types.js";
 import { L1 } from "./l1_mudroom.js";
@@ -10,7 +10,7 @@ import { L6 } from "./l6_laundry.js";
 import { L7 } from "./l7_bedroom.js";
 import { L8 } from "./l8_kitchen.js";
 
-// Seven levels: Level 7 is the finale. Level 8 (the kitchen) was cut to fit the time left; its file stays for later.
+// seven levels: Level 7 is the finale
 export const LEVELS: readonly LevelDef[] = [L1, L2, L3, L4, L5, L6, L7];
 
 export function getLevel(id: number): LevelDef {

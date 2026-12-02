@@ -1,4 +1,4 @@
-// Detection and hearing maths (PLAN.md Sections 4.2–4.4).
+// detection and hearing maths
 
 import { describe, expect, it } from "vitest";
 import {
@@ -18,7 +18,7 @@ describe("detection rate", () => {
     expect(detectionRate({ ...base, distance: 3 })).toBeCloseTo(1.6 * 0.65, 9);
   });
 
-  it("applies every multiplier from Section 4.4", () => {
+  it("applies every multiplier", () => {
     expect(detectionRate({ ...base, sneaking: true })).toBeCloseTo(0.8, 9);
     expect(detectionRate({ ...base, still: true })).toBeCloseTo(0.96, 9);
     expect(detectionRate({ ...base, light: "bright" })).toBeCloseTo(2.4, 9);
@@ -64,12 +64,12 @@ describe("vision cone", () => {
 
   it("walls and furniture block sight; hide spot tables don't", () => {
     const g = parseMap(getLevel(2).map);
-    // The cat at waypoint 1 (11, 2) looking south down the middle gap.
+    // the cat at waypoint 1 (11, 2) looking south down the middle gap
     const viewer = { ...tileCenter({ x: 11, y: 2 }), look: 0 };
     expect(canSee(g, viewer, 90, 6, tileCenter({ x: 11, y: 7 }))).toBe(true);
-    // Behind the right sideboard (rows 4-6).
+    // behind the right sideboard (rows 4-6)
     expect(canSee(g, { ...tileCenter({ x: 15, y: 2 }), look: 0 }, 90, 6, tileCenter({ x: 15, y: 7 }))).toBe(false);
-    // The hall chair (T) at (10, 7) doesn't block.
+    // the hall chair (T) at (10, 7) doesn't block
     expect(canSee(g, { ...tileCenter({ x: 10, y: 3 }), look: 0 }, 90, 6, tileCenter({ x: 10, y: 8 }))).toBe(true);
   });
 });
@@ -110,15 +110,14 @@ describe("hearing", () => {
   });
 
   it("a wall between halves the radius", () => {
-    // Lock clicks at (11, 6) in the corridor, heard from (13, 5) in the study:
-    // the line crosses the wall tile (12, 5), so the radius of 5 becomes 2.5.
+    // (11,6) to (13,5) crosses the wall at (12,5), so 5 becomes 2.5
     const click = noise(11.5, 6.5, TUNING.noise.lockClick[0], TUNING.noise.lockClick[1]);
     const d = Math.hypot(2, 1);
     expect(hearingGain(g, { x: 13.5, z: 5.5 }, click, 1)).toBeCloseTo(0.3 * (1 - d / 2.5), 9);
   });
 
   it("doors don't muffle sound", () => {
-    // Straight through the closed door at (12, 6).
+    // straight through the closed door at (12, 6)
     const click = noise(11.5, 6.5, 5, 0.3);
     expect(hearingGain(g, { x: 13.5, z: 6.5 }, click, 1)).toBeCloseTo(0.3 * (1 - 2 / 5), 9);
   });
@@ -136,11 +135,11 @@ describe("hide spots", () => {
   });
 });
 
-describe("the bell pointer (Section 12, Accessibility)", () => {
+describe("the bell pointer", () => {
   const g = parseMap(getLevel(2).map);
 
   it("points when the cat is close but behind furniture", () => {
-    // Behind the right sideboard (rows 4-6), 5 tiles apart.
+    // behind the right sideboard (rows 4-6), 5 tiles apart
     expect(catNearButBlocked(g, tileCenter({ x: 15, y: 2 }), tileCenter({ x: 15, y: 7 }))).toEqual({ near: true, blocked: true });
   });
 

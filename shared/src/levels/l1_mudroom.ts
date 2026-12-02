@@ -1,6 +1,4 @@
-// Level 1 — The Mudroom (PLAN.md Section 6).
-// The map is copied character for character from PLAN.md. Don't edit it by hand
-// without updating PLAN.md too: shared/test/levels.test.ts compares them.
+// Level 1, The Mudroom
 
 import type { LevelDef } from "../types.js";
 

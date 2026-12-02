@@ -1,9 +1,4 @@
-// The level's plan (content/goals.ts) on screen, so nobody has to guess what to do:
-//   - during play, a small panel on the right: the goal, then each step with the
-//     faces of who does it, ticked off as the team gets there. Your own steps
-//     stand out, and the first unticked step is marked as "next";
-//   - hold Tab for the full plan: steps, tips and the keys;
-//   - the briefing shows the same steps, with "your job" picked out.
+// the what-do-we-do panel, steps tick off as you go
 
 import type { Role } from "@snikisnak/shared";
 import { CONTROLS, GOALS, type GoalCheck, type GoalStep, type LevelGoal } from "../content/goals";
@@ -13,7 +8,7 @@ import { el } from "./dom";
 
 export type GoalFlags = Partial<Record<GoalCheck, boolean>>;
 
-/** These follow the game as it is right now (a dropped item un-ticks); the rest stay ticked once done. */
+// these follow the game as it is right now, the rest stay ticked once done
 const LIVE: ReadonlySet<GoalCheck> = new Set<GoalCheck>(["item_carried", "item_home"]);
 
 const ALL: Role[] = ["kiwi", "mochi", "pip"];
@@ -31,7 +26,7 @@ function faces(who: Role[] | "all", parent: HTMLElement): void {
   }
 }
 
-/** One list of steps (used by the panel, the Tab overlay and the briefing). */
+// one list of steps (used by the panel, the Tab overlay and the briefing)
 function stepList(goal: LevelGoal, parent: HTMLElement): HTMLLIElement[] {
   const list = el("ol", "plan-steps", parent);
   return goal.steps.map((s) => {
@@ -97,7 +92,7 @@ export class PlanPanel {
     window.addEventListener("keyup", this.onKey);
   }
 
-  /** Whose steps to pick out (the character you control). */
+  // whose steps to pick out (the character you control)
   setRole(role: Role | ""): void {
     if (role === this.role || !this.goal) return;
     this.role = role;
@@ -115,12 +110,12 @@ export class PlanPanel {
     else if (this.tab) this.overlay.hidden = false;
   }
 
-  /** Where the panel sits on screen (empty while it's hidden), so edge markers can keep off it. */
+  // where the panel sits on screen, so edge markers can keep off it
   rects(): DOMRect[] {
     return this.panel.hidden ? [] : [this.panel.getBoundingClientRect()];
   }
 
-  /** Tick steps off from what the game says is true now. */
+  // tick steps off from what the game says is true now
   update(flags: GoalFlags): void {
     if (!this.goal) return;
     for (const [k, v] of Object.entries(flags) as Array<[GoalCheck, boolean]>) if (v && !LIVE.has(k)) this.sticky.add(k);
@@ -135,7 +130,7 @@ export class PlanPanel {
     });
   }
 
-  /** The plan for the briefing card, with your own job picked out. */
+  // the plan for the briefing card, with your own job picked out
   static briefing(parent: HTMLElement, levelId: number, role: Role | ""): void {
     const goal = GOALS[levelId];
     if (!goal) return;

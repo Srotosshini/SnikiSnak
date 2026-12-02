@@ -1,16 +1,4 @@
-// The start screen's three little scripted moments (Start Screen Brief, Section 4):
-//
-//   shh()       The mouse moved too fast. Sir Crumbs' eye pops open, everyone
-//               freezes mid-pose, Kiwi goes grey, the Queen leans in: "Shhh!".
-//               The eye slowly closes, everyone relaxes with a little exhale.
-//   exit(id)    Host or Join was clicked. All three smugglers stand up and tiptoe
-//               off the cat in a line toward the front, the Queen flaps up and
-//               away, and Sir Crumbs gives one smug ear twitch.
-//   kiwiHop()   Settings was clicked. Kiwi hops off the tail onto the floor (and
-//               back again when the card closes).
-//
-// These run after the idle motions and the hover reactions each frame, so they
-// win wherever they move the same things.
+// the start screen's three little scripted moments: shh() The mouse moved too fast
 
 import * as THREE from "three";
 import { line } from "../content/script";
@@ -30,9 +18,9 @@ type KiwiState = "home" | "out" | "away" | "back";
 
 export class Moments {
   private shhT = -1;
-  /** The full "Shhh!" (freeze, lean, grey, exhale), or just the eye with reduced motion. */
+  // the full "Shhh!", or just the eye with reduced motion
   private shhFull = true;
-  /** Which of the "Shhh!" sounds have played. */
+  // which of the "Shhh!" sounds have played
   private shhSounds = 0;
   private cooldown = 0;
   private grey = 0;
@@ -42,7 +30,7 @@ export class Moments {
   private readonly bubbleSize: THREE.Vector2;
   private readonly kiwiTints: Tinted[] = [];
   private readonly catEyeR: THREE.Object3D | undefined;
-  /** Resting sizes, so the exhale squash is always set from these (never multiplied frame after frame). */
+  // resting sizes, so the exhale squash is always set from these
   private readonly catScaleX: number;
   private readonly crowScale: THREE.Vector3;
 
@@ -65,7 +53,7 @@ export class Moments {
     this.bubble.visible = false;
     this.bubbleSize = new THREE.Vector2(this.bubble.scale.x, this.bubble.scale.y);
     s.root.add(this.bubble);
-    // Kiwi gets her own copies of her greens, so she can go grey without touching anyone else.
+    // Kiwi gets her own copies of her greens, so she can go grey without touching anyone else
     const greens: number[] = [COLORS.kiwi.green, COLORS.kiwi.belly];
     s.riders.settings.model.root.traverse((o) => {
       const mesh = o as THREE.Mesh;
@@ -77,18 +65,18 @@ export class Moments {
       const lum = c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
       this.kiwiTints.push({ mat: mine, color: c.clone(), grey: new THREE.Color(lum, lum, lum * 1.05) });
     });
-    // His closed right eye hides while the open one shows.
+    // his closed right eye hides while the open one shows
     this.catEyeR = s.cat.head.getObjectByName("eyeR");
     this.catScaleX = s.cat.body.scale.x;
     this.crowScale = s.crow.root.scale.clone();
   }
 
-  /** Something is playing (the buttons and the "Shhh!" wait for it). */
+  // something is playing (the buttons and the "Shhh!" wait for it)
   get busy(): boolean {
     return this.shhT >= 0 || this.exitT >= 0 || this.kiwi !== "home";
   }
 
-  /** The "Shhh!" moment. Ignored while something else plays or during the cooldown. */
+  // the "Shhh!" moment. Ignored while something else plays or during the cooldown
   shh(): void {
     if (this.busy || this.cooldown > 0) return;
     this.shhT = 0;
@@ -99,7 +87,7 @@ export class Moments {
     this.s.sounds.duck(true);
   }
 
-  /** The tiptoe exit; resolves when the smugglers are off screen (then the screen fades). */
+  // the tiptoe exit, resolves when the smugglers are off screen
   exit(id: ButtonId): Promise<void> {
     return new Promise((resolve) => {
       const s = this.s;
@@ -115,7 +103,7 @@ export class Moments {
     });
   }
 
-  /** Kiwi hops off the tail (out = true) or back onto it; resolves when she lands. */
+  // Kiwi hops off the tail (out = true) or back onto it, resolves when she lands
   kiwiHop(out: boolean): Promise<void> {
     return new Promise((resolve) => {
       this.kiwiFrom.copy(this.s.riders.settings.anchor.position);
@@ -132,7 +120,6 @@ export class Moments {
     this.updateKiwi(dt);
   }
 
-  // ---------------------------------------------------------------------------
 
   private updateShh(dt: number): void {
     if (this.shhT < 0) return;
@@ -140,8 +127,7 @@ export class Moments {
     const t = this.shhT, S = SHH, s = this.s, c = s.cat, crow = s.crow, full = this.shhFull;
     const tOpen = S.eyeOpen, tClose = tOpen + S.stare, tShut = tClose + S.eyeClose, tEnd = tShut + S.relax;
 
-    // The sounds: the bell (already rung), her whisper as the bubble appears, his mumble as
-    // the eye closes, and the music back up as everyone relaxes.
+    // sounds for the shhh bit
     const cue = (n: number, at: number, play: () => void): void => {
       if (this.shhSounds < n && t >= at) { this.shhSounds = n; play(); }
     };
@@ -149,7 +135,7 @@ export class Moments {
     cue(2, tClose, () => s.sounds.mumble());
     cue(3, tShut, () => s.sounds.duck(false));
 
-    // His eye pops open, stares, then slowly closes.
+    // his eye pops open, stares, then slowly closes
     let eye = 0;
     if (t < tOpen) eye = easeOutBack(t / tOpen);
     else if (t < tClose) eye = 1;
@@ -157,7 +143,7 @@ export class Moments {
     c.openEye.scale.setScalar(Math.max(0.0001, eye));
     if (this.catEyeR) this.catEyeR.visible = eye < 0.3;
 
-    // A soft glint as it opens.
+    // a soft glint as it opens
     const gk = full ? t / S.glint.duration : 1;
     this.glint.visible = gk < 1;
     if (gk < 1) {
@@ -167,20 +153,19 @@ export class Moments {
       this.glint.scale.setScalar(S.glint.size * (0.6 + 0.6 * gk));
     }
 
-    // Everyone freezes until the eye has shut; the hovers and clicks wait until they've relaxed.
-    // (With reduced motion only the hovers and clicks pause; nothing else changes.)
+    // everyone freezes until the eye has shut, the hovers and clicks wait until they've relaxed
     s.idle.frozen = full && t < tShut;
     s.interactions.frozen = t < tEnd;
 
-    // Kiwi goes grey (quickly), then green again as everyone relaxes.
+    // Kiwi goes grey (quickly), then green again as everyone relaxes
     this.grey = full && t < tShut ? Math.min(1, this.grey + dt / S.grey.fade) : Math.max(0, this.grey - dt / S.relax);
     this.tintKiwi();
 
-    // The Queen leans in, then back as the eye closes.
+    // the Queen leans in, then back as the eye closes
     const lean = t < tClose ? easeOut(clamp01(t / S.leanTime)) : 1 - easeInOut(clamp01((t - tClose) / S.eyeClose));
     crow.root.rotation.x = full ? lean * S.crowLean : 0;
 
-    // Her "Shhh!" bubble pops up while the eye is open.
+    // her "Shhh!" bubble pops up while the eye is open
     const showing = t > tOpen && t < tClose;
     this.bubbleOpacity = showing ? 1 : Math.max(0, this.bubbleOpacity - dt * 8);
     this.bubble.visible = this.bubbleOpacity > 0.01;
@@ -193,10 +178,7 @@ export class Moments {
       this.bubble.position.add(new THREE.Vector3(o[0], o[1], o[2]));
     }
 
-    // Everyone relaxes with a little exhale squash.
-    // (Width and the Queen's size are set from their resting sizes: the hover code that
-    // normally resets his width is still frozen here, so multiplying would pile up.
-    // His height is safe to scale: the breathing has just set it fresh this frame.)
+    // everyone relaxes with a little exhale squash
     const relaxing = full && t >= tShut && t < tEnd;
     const sq = relaxing ? Math.sin(((t - tShut) / S.relax) * Math.PI) * S.exhale : 0;
     if (relaxing) c.body.scale.y *= 1 - sq;
@@ -223,14 +205,13 @@ export class Moments {
     for (const t of this.kiwiTints) t.mat.color.copy(t.color).lerp(t.grey, k);
   }
 
-  // ---------------------------------------------------------------------------
 
   private updateExit(dt: number): void {
     if (this.exitT < 0) return;
     this.exitT += dt;
     const t = this.exitT, E = EXIT, s = this.s;
 
-    // All three stand up, then tiptoe off in a line: high knees, a rocking waddle, a hop down.
+    // all three stand up, then tiptoe off in a line
     this.exitOrder.forEach((id, n) => {
       const r = s.riders[id], from = this.exitFrom.get(id)!;
       const to = new THREE.Vector3(...E.to[id]);
@@ -246,7 +227,7 @@ export class Moments {
       r.anchor.rotation.z = walking ? Math.sin(k * E.steps * Math.PI) * E.rock : 0;
     });
 
-    // The Queen flaps up and away.
+    // the Queen flaps up and away
     const C = E.crow, crow = s.crow;
     const ck = clamp01((t - C.delay) / C.duration);
     crow.root.position.set(this.crowFrom.pos.x + C.drift * ck, this.crowFrom.pos.y + C.height * ck * ck, this.crowFrom.pos.z);
@@ -254,7 +235,7 @@ export class Moments {
     crow.wings[0].rotation.z = this.crowFrom.wings[0] - flap;
     crow.wings[1].rotation.z = this.crowFrom.wings[1] + flap;
 
-    // Sir Crumbs stays asleep, with one smug ear twitch.
+    // Sir Crumbs stays asleep, with one smug ear twitch
     if (!this.twitched && t >= E.earTwitchAt) { this.twitched = true; s.idle.force("ear"); }
 
     if (this.exitDone && t >= E.standUp + E.walk + 2 * E.stagger) {
@@ -263,7 +244,6 @@ export class Moments {
     }
   }
 
-  // ---------------------------------------------------------------------------
 
   private updateKiwi(dt: number): void {
     if (this.kiwi === "home") return;
@@ -272,7 +252,7 @@ export class Moments {
     if (this.kiwi === "away") { a.position.copy(floor); return; }
     this.kiwiT += dt;
     const k = clamp01(this.kiwiT / K.duration);
-    // Back home = wherever the idle motion just put her on the tail this frame.
+    // back home = wherever the idle motion just put her on the tail this frame
     const from = this.kiwi === "out" ? this.kiwiFrom : floor;
     const to = this.kiwi === "out" ? floor : a.position.clone();
     a.position.copy(from).lerp(to, easeInOut(k));

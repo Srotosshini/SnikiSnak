@@ -1,4 +1,4 @@
-// The game's audio in one place: the mixer, sound effects, blip voices and music.
+// the game's audio in one place: the mixer, sound effects, blip voices and music
 
 import { audioBus } from "./AudioBus";
 import { Blips } from "./Blips";
@@ -18,7 +18,7 @@ export function audio(): GameAudio {
   if (!shared) {
     const bus = audioBus();
     shared = { sfx: new Sfx(bus), blips: new Blips(bus), music: new Music(bus) };
-    // Volume sliders (Settings).
+    // volume sliders (Settings)
     onSettings((s) => {
       bus.setVolume("master", s.volumes.master);
       bus.setVolume("music", s.volumes.music);

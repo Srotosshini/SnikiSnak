@@ -1,6 +1,4 @@
-// Level 6 — The Laundry Room (PLAN.md Section 7).
-// The map is copied character for character from PLAN.md. Don't edit it by hand
-// without updating PLAN.md too: shared/test/levels.test.ts compares them.
+// Level 6, The Laundry Room
 
 import type { LevelDef } from "../types.js";
 

@@ -1,5 +1,4 @@
-// Every bark and thought-bubble id the server can send has words in the
-// client's script, and every tutorial card a level lists exists.
+// every line id the server can send has words
 
 import { describe, expect, it } from "vitest";
 import { ABILITY_BARKS, CAT_BUBBLES, CAT_MOMENT_BUBBLES, EVENT_BARKS, LEVELS, SITUATION_CARDS, WRONG_ROLE_BARKS } from "../src/index.js";

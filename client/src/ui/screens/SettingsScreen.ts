@@ -1,6 +1,4 @@
-// Settings (PLAN.md Section 13): five volume sliders drawn as pencil lines,
-// mic device, push-to-talk or open mic, walkie-talkie filter, Low graphics,
-// reset tutorial cards, and the controls list.
+// settings card
 
 import { settings, updateSettings, type Settings } from "../../settings";
 import { LEVELS } from "@snikisnak/shared";
@@ -30,7 +28,7 @@ export const CONTROLS: Array<[string, string]> = [
 export class SettingsScreen {
   private readonly root: HTMLDivElement;
 
-  /** `extraClass` changes how it appears ("slide-up": a card sliding up from the bottom, on the start screen). */
+  // `extraClass` changes how it appears
   constructor(parent: HTMLElement, voice: Voice | null, onClose: () => void, extraClass = "") {
     this.root = el("div", `screen modal settings-screen ${extraClass}`.trim(), parent);
     const card = el("div", "card settings-card", this.root);

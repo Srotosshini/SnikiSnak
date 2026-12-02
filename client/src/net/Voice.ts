@@ -1,15 +1,5 @@
-// Voice chat (PLAN.md Section 10): peer-to-peer WebRTC between the 3 browsers.
-//
-// - The Colyseus room relays the setup messages (`rtc` { to, data }).
-// - For each pair of players, the one whose session id sorts lower makes the offer.
-// - Push-to-talk on V by default: the mic track stays disabled until V is held.
-//   Open mic is an option. M mutes either way.
-// - Each remote voice: MediaStreamAudioSourceNode → per-player GainNode →
-//   optional filter (700 Hz low-pass while jarred; walkie-talkie band-pass) →
-//   the voice bus → speakers.
-// - Speaking indicator: an AnalyserNode per stream; above 0.02 RMS for 100 ms
-//   counts as speaking. No network message is needed for that.
-// - No mic (denied or missing) is fine: you still hear everyone.
+// voice chat between the 3 browsers (WebRTC, the room passes the setup messages along). for each pair
+// the lower session id makes the offer
 
 import type { Room } from "@colyseus/sdk";
 import type { AudioBus } from "../audio/AudioBus";
@@ -19,7 +9,7 @@ const SPEAK_RMS = 0.02;
 const SPEAK_ON_MS = 100;
 const SPEAK_OFF_MS = 300;
 const JAR_LOWPASS_HZ = 700;
-/** The id the local player's own speaking indicator uses. */
+// the id the local player's own speaking indicator uses
 export const LOCAL_PEER = "local";
 
 type Signal =
@@ -33,7 +23,7 @@ interface Peer {
   audio: HTMLAudioElement | null;
   source: MediaStreamAudioSourceNode | null;
   gain: GainNode;
-  /** Jar muffle (low-pass) or walkie-talkie (band-pass), or passes straight through. */
+  // jar muffle (low-pass) or walkie-talkie (band-pass), or passes straight through
   filter: BiquadFilterNode;
   walkie: WaveShaperNode;
   meter: Meter | null;
@@ -41,7 +31,7 @@ interface Peer {
   jarred: boolean;
 }
 
-/** Watches one stream's loudness to tell when someone is speaking. */
+// watches one stream's loudness to tell when someone is speaking
 class Meter {
   private readonly analyser: AnalyserNode;
   private readonly data: Float32Array<ArrayBuffer>;
@@ -57,7 +47,7 @@ class Meter {
     source.connect(this.analyser);
   }
 
-  /** Returns true when the speaking state changed. */
+  // returns true when the speaking state changed
   sample(now: number): boolean {
     this.analyser.getFloatTimeDomainData(this.data);
     let sum = 0;
@@ -93,19 +83,19 @@ export class Voice {
   private muted = false;
   private timer = 0;
   private offRtc: (() => void) | null = null;
-  /** Why there is no mic: "" (fine), "denied", "missing" or "skipped". */
+  // why there is no mic: "" (fine), "denied", "missing" or "skipped"
   micError = "";
   settings: VoiceSettings = { pushToTalk: true, walkie: false };
 
   constructor(private readonly bus: AudioBus) {}
 
-  /** Start listening for signalling. The mic is asked for separately (askMic), after a click. */
+  // start listening for signalling
   async init(room: Room, deviceId?: string): Promise<void> {
     this.room = room;
     this.myId = room.sessionId;
     this.offRtc = room.onMessage("rtc", (m: { from: string; data: Signal }) => void this.onSignal(m.from, m.data));
     this.timer = window.setInterval(() => this.sampleMeters(), 50);
-    // Until a mic is on, others see a crossed-out mic.
+    // until a mic is on, others see a crossed-out mic
     this.sendMicState();
     if (deviceId) await this.askMic(deviceId);
   }
@@ -113,10 +103,10 @@ export class Voice {
   get hasMic(): boolean { return !!this.local; }
   get isMuted(): boolean { return this.muted; }
   get isTalking(): boolean { return this.trackEnabled(); }
-  /** The local mic level, 0..~0.5, for the lobby's Test mic meter. */
+  // the local mic level, 0..~0.5, for the lobby's Test mic meter
   get micLevel(): number { return this.localMeter?.level ?? 0; }
 
-  /** Ask for the microphone (from a click: browsers need a user gesture). */
+  // ask for the microphone (from a click: browsers need a user gesture)
   async askMic(deviceId?: string): Promise<boolean> {
     if (this.local) return true;
     await this.bus.unlock();
@@ -134,7 +124,7 @@ export class Voice {
     this.micError = "";
     this.localMeter = new Meter(this.bus.ctx, this.bus.ctx.createMediaStreamSource(this.local));
     this.applyTrackState();
-    // Start sending on connections that already exist.
+    // start sending on connections that already exist
     const track = this.local.getAudioTracks()[0];
     for (const p of this.peers.values()) {
       const t = p.pc.getTransceivers().find((x) => x.receiver.track.kind === "audio");
@@ -145,14 +135,14 @@ export class Voice {
     return true;
   }
 
-  /** Never ask for the mic (?nomic=1). */
+  // never ask for the mic (?nomic=1)
   skipMic(): void {
     this.micError = "skipped";
     this.sendMicState();
     this.changed();
   }
 
-  /** Use a stream you made yourself instead of the microphone (testing with ?fakemic=1). */
+  // use a stream you made yourself instead of the microphone
   useStream(stream: MediaStream): void {
     this.local = stream;
     this.localMeter = new Meter(this.bus.ctx, this.bus.ctx.createMediaStreamSource(stream));
@@ -161,13 +151,13 @@ export class Voice {
     this.changed();
   }
 
-  /** Make sure there is a connection to each of these players, and none to anyone else. */
+  // make sure there is a connection to each of these players, and none to anyone else
   syncPeers(ids: readonly string[]): void {
     for (const id of ids) if (id !== this.myId && !this.peers.has(id)) this.connectTo(id);
     for (const id of [...this.peers.keys()]) if (!ids.includes(id)) this.closePeer(id);
   }
 
-  /** Set up a connection. The lower session id sends the offer; the other waits for it. */
+  // set up a connection. The lower session id sends the offer, the other waits for it
   connectTo(peerId: string): void {
     if (peerId === this.myId || this.peers.has(peerId)) return;
     const peer = this.makePeer(peerId);
@@ -199,7 +189,7 @@ export class Voice {
     p?.gain.gain.setTargetAtTime(volume, this.bus.ctx.currentTime, 0.05);
   }
 
-  /** A jarred player sounds like they're stuck in a jar. */
+  // a jarred player sounds like they're stuck in a jar
   setPeerJarred(peerId: string, jarred: boolean): void {
     const p = this.peers.get(peerId);
     if (!p || p.jarred === jarred) return;
@@ -211,7 +201,7 @@ export class Voice {
     this.speakingCbs.push(cb);
   }
 
-  /** Called when mic, mute or talking state changes (for the HUD). */
+  // called when mic, mute or talking state changes (for the HUD)
   onChange(cb: () => void): void {
     this.stateCbs.push(cb);
   }
@@ -226,7 +216,6 @@ export class Voice {
     this.stateCbs = [];
   }
 
-  // -------------------------------------------------------------------------
 
   private trackEnabled(): boolean {
     return !!this.local && !this.muted && (this.settings.pushToTalk ? this.ptt : true);
@@ -263,8 +252,8 @@ export class Voice {
     };
     pc.ontrack = (e) => {
       const stream = e.streams[0] ?? new MediaStream([e.track]);
-      // Chrome quirk: a remote WebRTC stream can stay silent in Web Audio
-      // unless it's also attached to a muted <audio> element.
+      // Chrome quirk: a remote WebRTC stream can stay silent in Web Audio unless it's also attached to
+      // a muted <audio> element
       const audio = new Audio();
       audio.srcObject = stream;
       audio.muted = true;
@@ -277,7 +266,7 @@ export class Voice {
     };
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === "failed") {
-        // Try again from scratch (the lower id offers again).
+        // try again from scratch (the lower id offers again)
         this.closePeer(id);
         this.connectTo(id);
       }
@@ -301,7 +290,7 @@ export class Voice {
       if (data.type === "offer") {
         if (!peer) peer = this.makePeer(from);
         await peer.pc.setRemoteDescription({ type: "offer", sdp: data.sdp });
-        // Send our mic on the transceiver the offer created.
+        // send our mic on the transceiver the offer created
         const track = this.local?.getAudioTracks()[0];
         const t = peer.pc.getTransceivers().find((x) => x.receiver.track.kind === "audio");
         if (t) { t.direction = "sendrecv"; if (track) await t.sender.replaceTrack(track); }
@@ -336,7 +325,7 @@ export class Voice {
       p.filter.frequency.value = JAR_LOWPASS_HZ;
       p.filter.Q.value = 0.7;
     } else if (this.settings.walkie) {
-      // Walkie-talkie: roughly 400–3000 Hz (a band-pass centred near 1.1 kHz).
+      // walkie-talkie: roughly 400–3000 Hz (a band-pass centred near 1.1 kHz)
       p.filter.type = "bandpass";
       p.filter.frequency.value = 1100;
       p.filter.Q.value = 0.5;
@@ -370,7 +359,7 @@ export class Voice {
   }
 }
 
-/** A gentle distortion curve for the walkie-talkie filter. */
+// a gentle distortion curve for the walkie-talkie filter
 function distortionCurve(amount: number): Float32Array<ArrayBuffer> {
   const n = 256;
   const curve = new Float32Array(n);

@@ -1,13 +1,5 @@
-// Owns the Three.js scene for one run of a level (PLAN.md Section 8).
-//
-// - builds the room from the level map (with its doors, vents and latches),
-// - makes a character for every player in the room state,
-// - moves the characters this client controls with LocalController,
-// - draws everyone else (and the cat) 100 ms in the past with Interp,
-// - draws items, jars, the cat's cone, noise rings, barks and the HUD,
-// - shows the intro and the briefing (top-down camera, paw prints, exit arrow),
-// - plays the sounds and music, tutorial cards and pings.
-// A new GameScene is made every time a level starts or restarts.
+// the 3D scene for one run of a level. your own character moves right away, everyone else is drawn 100
+// ms in the past so they look smooth
 
 import * as THREE from "three";
 import {
@@ -52,43 +44,43 @@ interface Entity {
   jar: JarView | null;
 }
 
-/** How high an item sits on each character's back, and where a speech bubble goes. */
+// how high an item sits on each character's back, and where a speech bubble goes
 const BACK_HEIGHT: Record<Role, number> = { kiwi: 0.3 * CHARACTER_SCALE, mochi: 0.32 * CHARACTER_SCALE, pip: 0.5 * CHARACTER_SCALE };
 const HEAD_HEIGHT: Record<Role, number> = { kiwi: 0.6 * CHARACTER_SCALE, mochi: 0.6 * CHARACTER_SCALE, pip: 0.95 * CHARACTER_SCALE };
-/** Where the third-person camera looks: a little above each character's head. */
+// where the third-person camera looks: a little above each character's head
 const LOOK_HEIGHT: Record<Role, number> = { kiwi: 0.85 * CHARACTER_SCALE, mochi: 0.85 * CHARACTER_SCALE, pip: 1.1 * CHARACTER_SCALE };
 
-/** Kiwi's food colours as palette colours (null = her own leaf green). */
+// Kiwi's food colours as palette colours (null = her own leaf green)
 function foodHex(color: string): number | null {
   return color === "red" ? PALETTE.jam : color === "yellow" ? PALETTE.cheese : color === "blue" ? PALETTE.blueberry : null;
 }
 const FOOD_THE: Record<FoodKind, string> = { strawberry: "the strawberry", cheese: "the cheese", blueberry: "the blueberries" };
 const FOOD_ONE: Record<FoodKind, string> = { strawberry: "a strawberry", cheese: "some cheese", blueberry: "a blueberry" };
 const FOOD_LABEL: Record<string, string> = { strawberry: "Strawberry", cheese: "Cheese", blueberry: "Blueberries" };
-/** The list item's tag, and how callouts name it. */
+// the list item's tag, and how callouts name it
 const ITEM_LABEL: Record<string, string> = { croissant: "Golden Croissant", thimble: "Thimble", honey_jar: "Honey", pen_nib: "Pen nib", blue_button: "Button", sock: "Sock" };
 const ITEM_SHORT: Record<string, string> = { croissant: "the croissant", thimble: "the thimble", honey_jar: "the honey", pen_nib: "the pen nib", blue_button: "the button", sock: "the sock" };
-/** World tags further than this from you are hidden (the exit and friends always show). */
+// world tags further than this from you are hidden
 const TAG_RANGE = 9;
-/** A ping's tag lasts as long as its stamp on the floor (Pings.ts). */
+// a ping's tag lasts as long as its stamp on the floor (Pings.ts)
 const PING_TAG_LIFE = 4;
 const PING_LABEL: Record<number, string> = { 1: "Go here", 2: "Cat!", 3: "Wait", 4: "Help!" };
 
-/** What the team was doing last frame (for the callouts). */
+// what the team was doing last frame (for the callouts)
 interface TeamWatch {
   open: Set<string>;
   carrier: string;
   itemHome: boolean;
-  /** The list item is out where people can grab it (Level 2: out of the sewing basket). */
+  // the list item is out where people can grab it
   itemOut: boolean;
-  /** Lights out (Level 6), the item still up on its ledge, and who's up on a ledge. */
+  // lights out (Level 6), the item still up on its ledge, and who's up on a ledge
   dark: boolean;
   onLedge: boolean;
   up: Set<string>;
   bell: boolean;
   picking: boolean;
   latching: boolean;
-  /** Who last worked on a door: "pip" picking or "mochi" at the latch. */
+  // who last worked on a door: "pip" picking or "mochi" at the latch
   opener: string;
   colors: Map<string, string>;
   flashing: boolean;
@@ -97,7 +89,7 @@ interface TeamWatch {
 }
 
 export interface GameSceneOptions {
-  /** Show the F1 overlay (dev mode or ?debug=1). */
+  // show the F1 overlay (dev mode or ?debug=1)
   debug: boolean;
   uiRoot: HTMLElement;
 }
@@ -109,16 +101,16 @@ export class GameScene {
   private readonly root = new THREE.Group();
   private readonly entities = new Map<string, Entity>();
   private readonly food = new Map<string, FoodView>();
-  /** Level 6's wires, by "x,y". */
+  // Level 6's wires, by "x,y"
   private readonly wires = new Map<string, WireView>();
   private roomba: RoombaView | null = null;
   private readonly plan: PlanPanel;
   private readonly tags: WorldTags;
-  /** Tags that never move: vents, latches, locked doors, bells, the exit. */
+  // tags that never move: vents, latches, locked doors, bells, the exit
   private readonly staticTags: WorldTag[] = [];
-  /** What the team was doing last frame, for the callouts. */
+  // what the team was doing last frame, for the callouts
   private watch: TeamWatch | null = null;
-  /** Pings still showing (4 s), so they can get a tag with the pinger's face. */
+  // pings still showing (4 s), so they can get a tag with the pinger's face
   private readonly recentPings: Array<{ id: number; kind: number; x: number; z: number; from: string; until: number }> = [];
   private pingSeq = 0;
   private readonly items = new Map<string, ItemView>();
@@ -130,18 +122,18 @@ export class GameScene {
   private readonly closeUp: THREE.Group;
   private readonly overview: THREE.Group;
   private readonly camera3p: ThirdPersonCamera;
-  /** Counter bells (Level 3): t counts up after a ring while the dome wobbles. */
+  // counter bells (Level 3): t counts up after a ring while the dome wobbles
   private readonly bellViews: Array<{ root: THREE.Object3D; dome: THREE.Object3D; ribbon: THREE.Object3D | null; t: number }> = [];
-  /** Shelves, windows and the like: hidden while their wall is cut away. */
+  // shelves, windows and the like: hidden while their wall is cut away
   private readonly wallDecor: THREE.Object3D[] = [];
-  /** Who has the view: the overview (intro, briefing), the third-person camera, or the jar stage. */
+  // who has the view: the overview, the third-person camera, or the jar stage
   private cameraMode: "overview" | "third" | "stage" = "overview";
   private readonly jarStage: JarStage;
-  /** Letterbox bars for the caught scene. */
+  // letterbox bars for the caught scene
   private readonly jarCut: HTMLDivElement;
-  /** Jarred last frame, per player, to spot the moment someone is caught or freed. */
+  // jarred last frame, per player, to spot the moment someone is caught or freed
   private readonly wasJarred = new Map<string, boolean>();
-  /** Last frame's view of things that trigger juice effects, to spot changes. */
+  // last frame's view of things that trigger juice effects, to spot changes
   private readonly juiceWas = { carrying: new Map<string, string>(), mode: new Map<string, string>(), jarred: new Map<string, boolean>(), cat: "", phase: "", doors: new Set<string>() };
   private zone: Set<number>;
   private zoneKey = "";
@@ -167,7 +159,7 @@ export class GameScene {
   private mouse = { x: 0, y: 0 };
   private readonly onMouse = (e: MouseEvent): void => { this.mouse = { x: e.clientX, y: e.clientY }; };
   private readonly onPingKey = (e: KeyboardEvent): void => this.pingKey(e);
-  /** Player ids currently talking on voice chat. */
+  // player ids currently talking on voice chat
   private readonly talking = new Set<string>();
   private t = 0;
 
@@ -188,7 +180,7 @@ export class GameScene {
     });
     this.overview = built.overview;
     this.camera3p = new ThirdPersonCamera(renderer.renderer.domElement, this.grid, () => this.openDoors());
-    // Always the same planes, so materials never need recompiling when they switch on and off.
+    // always the same planes, so materials never need recompiling when they switch on and off
     renderer.renderer.clippingPlanes = this.camera3p.clips;
     for (const [id, door] of this.doors) {
       const ring = new ProgressRing(PALETTE.cheese, 0.25, 0.34);
@@ -205,7 +197,7 @@ export class GameScene {
     renderer.scene.add(this.root);
     renderer.frameRoom(built.width, built.depth);
 
-    // Characters this client controls: just its own, or all three in dev mode.
+    // characters this client controls: just its own, or all three in dev mode
     const owned: PlayerView[] = [];
     state.players.forEach((p) => { if (p.owner === room.sessionId) owned.push(p); });
     owned.sort((a, b) => ROLES.indexOf(a.role as Role) - ROLES.indexOf(b.role as Role));
@@ -214,7 +206,7 @@ export class GameScene {
       owned.map((p) => ({ id: p.id, role: p.role as Role, x: p.x, z: p.z, facing: p.facing })),
       state.solo, () => this.openDoors(), (id) => this.markLocal(id),
     );
-    // The camera starts behind your character, looking toward the way out.
+    // the camera starts behind your character, looking toward the way out
     const start = this.controller.current;
     if (start && this.grid.exits.length) {
       const ex = this.grid.exits.reduce((n, t) => n + t.x + 0.5, 0) / this.grid.exits.length;
@@ -295,7 +287,7 @@ export class GameScene {
     return item?.kind === "heavy" ? "heavy" : item?.kind === "croissant" ? "croissant" : "none";
   }
 
-  /** Called on every state patch: add/remove characters and items, record snapshots. */
+  // called on every state patch: add/remove characters and items, record snapshots
   sync(state: HeistView): void {
     const now = performance.now();
     const seen = new Set<string>();
@@ -356,19 +348,19 @@ export class GameScene {
     this.camera3p.jump();
   }
 
-  /** Voice chat speaking indicator: sound waves over that character's head. */
+  // voice chat speaking indicator: sound waves over that character's head
   setTalking(playerId: string, on: boolean): void {
     if (on) this.talking.add(playerId); else this.talking.delete(playerId);
     const e = this.entities.get(playerId);
     if (e) this.bubbles.setTalking(e.character.root, HEAD_HEIGHT[e.character.role], on);
   }
 
-  /** The push-to-talk indicator in the bottom-right corner. */
+  // the push-to-talk indicator in the bottom-right corner
   setVoiceState(state: "talking" | "idle" | "muted" | "nomic" | "off", pushToTalk: boolean): void {
     this.hud.setVoice(state, pushToTalk);
   }
 
-  /** The id of the character this client controls (for its own speaking indicator). */
+  // the id of the character this client controls (for its own speaking indicator)
   get controlledId(): string {
     return this.controller.controlled;
   }
@@ -376,7 +368,8 @@ export class GameScene {
   private showBark(who: Role, lineId: string): void {
     if (!hasLine(lineId)) return;
     const e = [...this.entities.values()].find((x) => x.character.role === who);
-    // On the jar stage, the bubble goes over the character there, or floats at the side if they aren't in the scene.
+    // on the jar stage, the bubble goes over the character there, or floats at the side if they aren't
+    // in the scene
     if (e) {
       const onStage = this.jarStage.anchorFor(who);
       const offStage = this.jarStage.active && !onStage ? this.jarStage.offstageAnchor(ROLES.indexOf(who) % 2) : null;
@@ -385,14 +378,14 @@ export class GameScene {
     }
   }
 
-  /** The level's tutorial cards, after the intro lines (or when the intro is skipped). */
+  // the level's tutorial cards, after the intro lines (or when the intro is skipped)
   private showIntroCards(): void {
     if (this.cardsShownForIntro) return;
     this.cardsShownForIntro = true;
     this.cards.show(this.level.cards);
   }
 
-  /** The counter bell nearest a ding wobbles for a moment. */
+  // the counter bell nearest a ding wobbles for a moment
   private ringBell(at: { x: number; z: number }): void {
     let best: { root: THREE.Object3D; dome: THREE.Object3D; ribbon: THREE.Object3D | null; t: number } | null = null, bestD = Infinity;
     for (const b of this.bellViews) {
@@ -402,7 +395,7 @@ export class GameScene {
     if (best) best.t = 0;
   }
 
-  /** The sound of a server noise: footsteps, squeaks, lock clicks, crashes. */
+  // the sound of a server noise: footsteps, squeaks, lock clicks, crashes
   private noiseSound(m: ServerMessages["noise"]): void {
     const at = { x: m.x, z: m.z };
     switch (m.kind) {
@@ -416,14 +409,14 @@ export class GameScene {
     }
   }
 
-  /** Keys 1-4: ping at the mouse cursor. */
+  // keys 1-4: ping at the mouse cursor
   private pingKey(e: KeyboardEvent): void {
     if (e.repeat || !["Digit1", "Digit2", "Digit3", "Digit4"].includes(e.code)) return;
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
     const phase = this.room.state.phase;
     if (phase !== "playing" && phase !== "briefing") return;
     if (this.cameraMode === "stage") return; // the jar stage isn't the room
-    // With the mouse captured, ping wherever the middle of the screen points.
+    // with the mouse captured, ping wherever the middle of the screen points
     const at = this.camera3p.locked ? { x: window.innerWidth / 2, y: window.innerHeight / 2 } : this.mouse;
     const p = this.pings.floorPoint(at.x, at.y, this.renderer.camera);
     if (!p) return;
@@ -432,7 +425,7 @@ export class GameScene {
     this.room.send("ping", msg);
   }
 
-  /** Game feel: dust, sparkles, shakes and confetti when things happen. */
+  // game feel: dust, sparkles, shakes and confetti when things happen
   private juice(state: HeistView, open: OpenSet): void {
     const was = this.juiceWas;
     const meId = this.room.sessionId;
@@ -440,7 +433,7 @@ export class GameScene {
       const p = state.players.get(e.id);
       if (!p) continue;
       const at = e.character.root.position;
-      // Footsteps kick up dust, unless you're sneaking.
+      // footsteps kick up dust, unless you're sneaking
       if (e.character.stepped && !this.controller.owned.get(e.id)?.sneaking && p.mode !== "covering" && Math.random() < 0.6) {
         this.effects.dust(at.x, at.z, 0.6);
       }
@@ -460,7 +453,7 @@ export class GameScene {
       if (!p.jarred && jarredBefore) { this.effects.sparkle(at.x, 0.5, at.z, PALETTE.leaf, 14); e.character.boing(1); }
       was.jarred.set(e.id, p.jarred);
     }
-    // The cat spots someone: a red burst round it and a jolt.
+    // the cat spots someone: a red burst round it and a jolt
     const c = state.cat;
     if (c.state !== was.cat) {
       const pos = this.cat.position;
@@ -468,7 +461,7 @@ export class GameScene {
       if (c.state === "POUNCE") { this.effects.dust(pos.x, pos.z, 2.2); this.camera3p.shake(0.9); }
       was.cat = c.state;
     }
-    // Doors popping open.
+    // doors popping open
     for (const id of open) {
       if (!was.doors.has(id) && was.phase === "playing") {
         const d = this.doors.get(id);
@@ -476,7 +469,7 @@ export class GameScene {
       }
     }
     was.doors = new Set(open);
-    // Winning: confetti over everyone and a happy hop.
+    // winning: confetti over everyone and a happy hop
     if (state.phase === "complete" && was.phase !== "complete") {
       const me = this.controller.current;
       if (me) this.effects.confetti(me.x, me.z, 120);
@@ -485,7 +478,7 @@ export class GameScene {
     was.phase = state.phase;
   }
 
-  /** Thought bubbles, the collar bell, the purr and the music follow the cat. */
+  // thought bubbles, the collar bell, the purr and the music follow the cat
   private catAudio(dt: number, suspicious: boolean): void {
     const c = this.room.state.cat;
     if (c.bubbleSeq !== this.catBubbleSeq) {
@@ -506,7 +499,7 @@ export class GameScene {
     this.sound.music.setIntensity(playing && tense, playing && chasing);
   }
 
-  /** Briefing only: paw prints along the cat's patrol route, and an arrow over the exit. */
+  // briefing only: paw prints along the cat's patrol route, and an arrow over the exit
   private buildBriefingExtras(): void {
     this.briefingExtras.visible = false;
     const wps = this.grid.waypoints.map((w) => w.tile);
@@ -608,7 +601,7 @@ export class GameScene {
     this.pings.update(dt);
     if (state.phase !== "intro" && state.phase !== "cutscene") this.showIntroCards();
 
-    // Briefing: look straight down, show the route and the exit.
+    // briefing: look straight down, show the route and the exit
     const briefing = state.phase === "briefing";
     this.renderer.setTopDown(briefing);
     this.briefingExtras.visible = briefing;
@@ -629,12 +622,7 @@ export class GameScene {
     this.dev?.update(dt);
   }
 
-  /**
-   * The jar stage (game/JarStage.ts): when the character you control is caught,
-   * play the paw-and-lid scene; while you're jarred and friends are freeing you,
-   * or you're one of the friends holding F at the jar, show the rescue there;
-   * when the jar pops, play the hop-out.
-   */
+  // decides which jar scene to play: caught, rescue or hop-out
   private updateJarStage(state: HeistView, dt: number): void {
     const players: PlayerView[] = [];
     state.players.forEach((p) => players.push(p));
@@ -655,10 +643,7 @@ export class GameScene {
     this.jarStage.update(dt);
   }
 
-  /**
-   * Intro and briefing: the overview from above (low south wall, no ceiling).
-   * Playing, caught and complete: the third-person camera behind your character.
-   */
+  // intro and briefing: the overview from above (low south wall, no ceiling)
   private updateCamera(phase: string, me: { x: number; z: number; role: Role } | undefined): void {
     const close = !!me && (phase === "playing" || phase === "caught" || phase === "complete");
     const mode = this.jarStage.active ? "stage" : close ? "third" : "overview";
@@ -675,7 +660,7 @@ export class GameScene {
       if (mode !== "third") { this.camera3p.resetClip(); this.camera3p.unlock(); }
       this.jarCut.hidden = true;
     }
-    // Letterbox bars while the paw does its thing.
+    // letterbox bars while the paw does its thing
     const caughtScene = mode === "stage" && this.jarStage.isCaughtScene;
     this.jarCut.hidden = !caughtScene;
     this.hud.setCutscene(caughtScene);
@@ -757,7 +742,7 @@ export class GameScene {
     } : null);
   }
 
-  /** What E, F or Q would do right now, for the prompt at the bottom of the screen. */
+  // what E, F or Q would do right now, for the prompt at the bottom of the screen
   private promptFor(state: HeistView, me: PlayerView, pos: { x: number; z: number }, open: OpenSet): Prompt | null {
     if (me.jarred) return { text: "Jarred! E — Wobble the jar", progress: me.rescue > 0 ? me.rescue : undefined };
     if (me.mode === "vent") return { text: "Crawling through the vent..." };
@@ -825,7 +810,7 @@ export class GameScene {
     }
   }
 
-  /** Food spots and the other players, for the interaction rule (Level 5). */
+  // food spots and the other players, for the interaction rule (Level 5)
   private interactExtra(state: HeistView, me: PlayerView): InteractExtra {
     const food: InteractFood[] = [];
     state.food?.forEach((f) => food.push(f));
@@ -846,7 +831,7 @@ export class GameScene {
     return out;
   }
 
-  /** "Hold F" to boost (Level 6): Pip beside the ledge with a friend close by, or a friend beside Pip there. */
+  // "Hold F" to boost (Level 6)
   private boostPrompt(state: HeistView, me: PlayerView, pos: { x: number; z: number }): Prompt | null {
     if (!this.grid.ledges.length || me.carrying) return null;
     let sockUp = false;
@@ -866,7 +851,7 @@ export class GameScene {
     return null;
   }
 
-  /** Your situation in a word or two, above the prompt: hidden, blended, covered, noticed, chased. */
+  // your situation in a word or two, above the prompt
   private statusFor(state: HeistView, me: PlayerView): StatusChip | null {
     if (me.jarred || me.mode === "vent") return null;
     const c = state.cat;
@@ -885,7 +870,7 @@ export class GameScene {
     return null;
   }
 
-  /** What the plan's steps check (content/goals.ts). */
+  // what the plan's steps check (content/goals.ts)
   private goalFlags(state: HeistView, open: OpenSet): GoalFlags {
     const item = state.items.get("item");
     const itemHome = !!item && inZone(this.grid, this.zone, item.x, item.z);
@@ -904,7 +889,7 @@ export class GameScene {
     return f;
   }
 
-  /** Callouts: say what the team just did, so everyone knows what changed and what's next. */
+  // callouts: say what the team just did, so everyone knows what changed and what's next
   private watchTeam(state: HeistView, open: OpenSet, playing: boolean): void {
     const item = state.items.get("item");
     const itemHome = !!item && inZone(this.grid, this.zone, item.x, item.z);
@@ -969,7 +954,7 @@ export class GameScene {
     if (was.onLedge && !now.onLedge && !now.carrier) say("CRASH! The sock hit the floor. Here he comes!", "mochi");
   }
 
-  /** Vents, latches, locked doors, bells and the exit: tags that stay put. */
+  // vents, latches, locked doors, bells and the exit: tags that stay put
   private buildStaticTags(): void {
     for (const t of this.grid.vents) {
       const c = tileCenter(t);
@@ -1005,7 +990,7 @@ export class GameScene {
     }
   }
 
-  /** Place the world tags: what you can use, whose job it is, and where your friends and the exit are. */
+  // place the world tags
   private updateTags(state: HeistView, open: OpenSet): void {
     const phase = state.phase;
     const show = (phase === "playing" && this.cameraMode === "third") || phase === "briefing";
@@ -1034,7 +1019,7 @@ export class GameScene {
     state.food?.forEach((f, id) => {
       list.push({ id: `food-${id}`, x: f.x, y: 0.5, z: f.z, roles: ["kiwi", "mochi"], label: FOOD_LABEL[f.kind] ?? "Food", key: "E", visible: f.ready });
     });
-    // Friends who are off screen: their face at the edge, pointing to them.
+    // friends who are off screen: their face at the edge, pointing to them
     for (const e of this.entities.values()) {
       if (e.id === this.controller.controlled) continue;
       const p = state.players.get(e.id);
@@ -1049,7 +1034,7 @@ export class GameScene {
       const ridden = this.allPlayers(state).some((p) => p.mode === "roomba");
       list.push({ id: "roomba", x: state.roombaX ?? 0, y: 0.6, z: state.roombaZ ?? 0, roles: "all", label: "Roomba", key: "E", visible: !ridden });
     }
-    // Pings: what a friend marked, with their face, and an arrow at the edge if it's off screen.
+    // pings: what a friend marked, with their face, and an arrow at the edge if it's off screen
     for (let i = this.recentPings.length - 1; i >= 0; i--) if (this.recentPings[i].until <= this.t) this.recentPings.splice(i, 1);
     for (const pg of this.recentPings) {
       const role = state.players.get(pg.from)?.role as Role | undefined;
@@ -1082,24 +1067,24 @@ export class GameScene {
     return { code: s.code, players, extra };
   }
 
-  /** The bell pointer: Sir Crumbs is close but off-screen or behind furniture (Section 12, Accessibility). */
+  // the bell pointer: Sir Crumbs is close but off-screen or behind furniture
   private updateBellPointer(phase: string, me: { x: number; z: number } | null): void {
     if (!me || phase !== "playing" || this.cameraMode !== "third") { this.bellPointer.hide(); return; }
     const c = this.cat.position;
     const { near, blocked } = catNearButBlocked(this.grid, me, { x: c.x, z: c.z }, this.openDoors());
     if (!near) { this.bellPointer.hide(); return; }
-    // On screen if his feet or his head are in view.
+    // on screen if his feet or his head are in view
     const cam = this.renderer.camera;
     const head = this.bellAt.set(c.x, 1.0, c.z).project(cam).clone();
     const v = this.bellAt.set(c.x, 0.2, c.z).project(cam);
     const inView = (p: THREE.Vector3): boolean => p.z < 1 && Math.abs(p.x) < 0.95 && Math.abs(p.y) < 0.95;
     if ((inView(v) || inView(head)) && !blocked) { this.bellPointer.hide(); return; }
-    // Behind the camera: point along the bottom edge, toward his side.
+    // behind the camera: point along the bottom edge, toward his side
     if (v.z > 1) this.bellPointer.show(Math.max(-1, Math.min(1, -v.x)), -1);
     else this.bellPointer.show(v.x, v.y);
   }
 
-  /** The room's ambience, the Roomba's motor and the hum of the nearest lamp (Section 12). */
+  // the room's ambience, the Roomba's motor and the hum of the nearest lamp
   private updateLoops(state: HeistView, me: { x: number; z: number } | null): void {
     const sfx = this.sound.sfx;
     const live = state.phase === "playing" || state.phase === "briefing" || state.phase === "intro";
@@ -1107,7 +1092,7 @@ export class GameScene {
     for (const name of ["crickets", "clock", "fridge", "dryer"] as const) sfx.updateLoop(name, live && amb === name);
     const ridden = this.allPlayers(state).some((p) => p.mode === "roomba");
     sfx.updateLoop("roomba", live && !!state.roombaOn, { x: state.roombaX ?? 0, z: state.roombaZ ?? 0 }, ridden ? 0.7 : 1);
-    // The lamp you're standing under hums (not during lights out).
+    // the lamp you're standing under hums (not during lights out)
     let lamp: { x: number; z: number } | null = null;
     if (me && live && !((state.lightsOut ?? 0) > 0)) {
       let best = Infinity;

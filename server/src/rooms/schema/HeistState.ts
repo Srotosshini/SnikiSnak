@@ -1,9 +1,4 @@
-// The state every client sees (PLAN.md Section 9, "Synced state").
-// Keep it small: only what clients draw. Everything else stays in plain server objects.
-//
-// Colyseus schema 5 defines state with `schema({...})` instead of the @type
-// decorators shown in PLAN.md; the fields and their meaning are the same.
-// Fields are added phase by phase as the game needs them.
+// the state every client sees. Keep it small: only what clients draw
 
 import { schema, t, type SchemaType } from "@colyseus/schema";
 
@@ -42,7 +37,7 @@ export const CatState = schema({
   state: t.string().default("SLEEP"),
   alert: t.number().default(0),
   targetId: t.string().default(""),
-  vision: t.number().default(0),         // current view range in tiles; 0 = eyes shut
+  vision: t.number().default(0),         // current view range in tiles, 0 = eyes shut
   bubble: t.string().default(""),
   bubbleSeq: t.number().default(0),
 });
@@ -78,25 +73,25 @@ export type DoorState = SchemaType<typeof DoorState>;
 export const HeistState = schema({
   phase: t.string().default("lobby"),
   level: t.number().default(1),
-  /** Seconds left in the cutscene, intro or briefing. */
+  // seconds left in the cutscene, intro or briefing
   timer: t.number().default(0),
-  /** How many players are holding Space to skip the cutscene. */
+  // how many players are holding Space to skip the cutscene
   skipping: t.number().default(0),
-  /** Goes up every time a level starts or restarts, so clients know to rebuild. */
+  // goes up every time a level starts or restarts, so clients know to rebuild
   run: t.number().default(0),
   hostId: t.string().default(""),
   code: t.string().default(""),
   solo: t.boolean().default(false),
-  /** "Hold F — Call it a night" is available (2+ free players in the exit zone, item delivered). */
+  // "Hold F, Call it a night" is available
   exitReady: t.boolean().default(false),
   exitHold: t.number().default(0),
-  /** Seconds until the counter bell can ring again (0 = ready). */
+  // seconds until the counter bell can ring again (0 = ready)
   bellWait: t.number().default(0),
-  /** Seconds of lights out left (0 = the lamps are on). Level 6. */
+  // seconds of lights out left (0 = the lamps are on). Level 6
   lightsOut: t.number().default(0),
-  /** Wires already chewed, as "x,y" separated by ";" (each works once). */
+  // wires already chewed, as "x,y" separated by ";" (each works once)
   chewedWires: t.string().default(""),
-  /** The Roomba (Level 7): whether there is one, where it is and which way it faces. */
+  // the Roomba (Level 7): whether there is one, where it is and which way it faces
   roombaOn: t.boolean().default(false),
   roombaX: t.number().default(0),
   roombaZ: t.number().default(0),

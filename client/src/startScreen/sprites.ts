@@ -1,7 +1,4 @@
-// Little hand-drawn sprites for the start screen (Start Screen Brief, Sections
-// 4 and 5): sleepy "z"s that float up from Sir Crumbs' nose, hearts when he's
-// petted, and the tiny paper hints under a hovered sign. All drawn on a canvas
-// with soft round strokes in cream, pink and brown.
+// z's, hearts and the paper hints
 
 import * as THREE from "three";
 import { COLORS } from "./startScreenConfig";
@@ -9,7 +6,7 @@ import { COLORS } from "./startScreenConfig";
 const hex = (c: number): string => `#${c.toString(16).padStart(6, "0")}`;
 const FONT = "'Shantell Sans', sans-serif";
 
-/** A canvas texture of a soft, outlined letter or shape. */
+// a canvas texture of a soft, outlined letter or shape
 function drawn(draw: (g: CanvasRenderingContext2D, s: number) => void, size = 128): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
@@ -20,7 +17,7 @@ function drawn(draw: (g: CanvasRenderingContext2D, s: number) => void, size = 12
   return tex;
 }
 
-/** A soft round "z": a brown outline stroke under a cream stroke. */
+// a soft round "z": a brown outline stroke under a cream stroke
 export function zTexture(): THREE.CanvasTexture {
   return drawn((g, s) => {
     const path = (): void => {
@@ -35,7 +32,7 @@ export function zTexture(): THREE.CanvasTexture {
   });
 }
 
-/** A chubby pink heart with a brown outline and a cream shine. */
+// a chubby pink heart with a brown outline and a cream shine
 export function heartTexture(): THREE.CanvasTexture {
   return drawn((g, s) => {
     const path = (): void => {
@@ -58,14 +55,14 @@ export interface FloaterConfig {
   life: number;
   rise: number;
   drift: number;
-  /** 0.5 drifts either way evenly; lower leans right. */
+  // 0.5 drifts either way evenly, lower leans right
   driftBias: number;
   size: readonly [number, number];
 }
 
 interface Floater { sprite: THREE.Sprite; age: number; from: THREE.Vector3; drift: number; size: number }
 
-/** Floating sprites ("z"s, hearts): spawn one at a point; it rises, drifts, sways, grows a little and fades. */
+// floating sprites: spawn one at a point, it rises, drifts, sways, grows a little and fades
 export class Floaters {
   readonly root = new THREE.Group();
   private readonly mat: THREE.SpriteMaterial;
@@ -100,7 +97,7 @@ export class Floaters {
   }
 }
 
-/** A soft round white glint (for Sir Crumbs' eye popping open); additive, so the bloom catches it. */
+// a soft round white glint, additive, so the bloom catches it
 export function glintSprite(size: number): THREE.Sprite {
   const tex = drawn((g, s) => {
     const grad = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
@@ -109,7 +106,7 @@ export function glintSprite(size: number): THREE.Sprite {
     grad.addColorStop(1, "rgba(255,255,255,0)");
     g.fillStyle = grad;
     g.fillRect(0, 0, s, s);
-    // A tiny four-point twinkle across the middle.
+    // a tiny four-point twinkle across the middle
     g.strokeStyle = "rgba(255,255,255,0.9)";
     g.lineWidth = s * 0.03;
     g.beginPath(); g.moveTo(s * 0.12, s / 2); g.lineTo(s * 0.88, s / 2); g.moveTo(s / 2, s * 0.12); g.lineTo(s / 2, s * 0.88); g.stroke();
@@ -120,12 +117,7 @@ export function glintSprite(size: number): THREE.Sprite {
   return sprite;
 }
 
-/**
- * A hand-drawn paper label: handwriting on cream paper with a soft, slightly
- * wobbly brown outline, always drawn on top. With `tail` it's a speech bubble
- * whose tail points down-left. `height` is its height in world units; it starts
- * invisible (opacity 0).
- */
+// a hand-drawn paper label
 export function paperSprite(text: string, height: number, opts: { tail?: boolean; lower?: boolean; size?: number } = {}): THREE.Sprite {
   const W = 512, H = opts.tail ? 150 : 112;
   const canvas = document.createElement("canvas");
@@ -142,7 +134,7 @@ export function paperSprite(text: string, height: number, opts: { tail?: boolean
     g.font = font;
     const tw = Math.min(W - 40, g.measureText(words).width + 48);
     const x0 = (W - tw) / 2, y0 = 14, h = 84, r = 22;
-    // A rounded box (with the bubble's tail) traced point by point with a little wobble, so it looks hand-drawn.
+    // a rounded box traced point by point with a little wobble, so it looks hand-drawn
     const pts: Array<[number, number]> = [];
     const corner = (cx: number, cy: number, a0: number): void => {
       for (let i = 0; i <= 6; i++) { const a = a0 + (i / 6) * (Math.PI / 2); pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
@@ -172,7 +164,7 @@ export function paperSprite(text: string, height: number, opts: { tail?: boolean
   };
   draw();
   void document.fonts.load(font).then(draw, () => undefined);
-  // Slightly below white so the bloom pass doesn't make the paper glow.
+  // slightly below white so the bloom pass doesn't make the paper glow
   const mat = new THREE.SpriteMaterial({ map: tex, color: 0xe2e2e2, transparent: true, opacity: 0, depthTest: false, depthWrite: false });
   const sprite = new THREE.Sprite(mat);
   sprite.scale.set(height * (W / H), height, 1);
@@ -180,5 +172,5 @@ export function paperSprite(text: string, height: number, opts: { tail?: boolean
   return sprite;
 }
 
-/** The tiny lowercase hint under a hovered smuggler. */
+// the tiny lowercase hint under a hovered smuggler
 export const hintSprite = (text: string, height: number): THREE.Sprite => paperSprite(text, height, { lower: true });
