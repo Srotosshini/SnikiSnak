@@ -196,5 +196,6 @@ export const CONTROLS: ReadonlyArray<[string, string]> = [
   ["Q", "Kiwi: hide friends in your circle"],
   ["1-4", "ping: go here, cat!, wait, help"],
   ["V", "talk (M mutes your mic)"],
+  ["T", "type to your team, Enter sends"],
   ["Tab", "hold to see the plan"],
 ];
