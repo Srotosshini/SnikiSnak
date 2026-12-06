@@ -300,3 +300,69 @@ export function buildFood(kind: string): THREE.Group {
   }
   return finish(g);
 }
+
+export interface RoombaModel {
+  root: THREE.Group;
+  // everything that wobbles when it bonks into something
+  body: THREE.Group;
+  eyes: THREE.Object3D[];
+  brushes: THREE.Object3D[];
+  light: THREE.Mesh;
+}
+
+// the Roomba (Level 7): a round little robot with sleepy eyes, spinning side brushes and a bow
+export function buildRoomba(): RoombaModel {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  // a soft puck, a bit domed on top
+  const prof: THREE.Vector2[] = [new THREE.Vector2(0, 0.02)];
+  for (let i = 0; i <= 12; i++) {
+    const a = (i / 12) * Math.PI / 2;
+    prof.push(new THREE.Vector2(0.3 + 0.05 * Math.cos(a - Math.PI / 2 + Math.PI / 2) * Math.cos(a), 0.02 + 0.12 * Math.sin(a)));
+  }
+  prof.push(new THREE.Vector2(0.22, 0.15), new THREE.Vector2(0, 0.16));
+  body.add(soft(new THREE.LatheGeometry(prof, 48), cuteMat(0xfff3e2)));
+  // the pink bumper round the front
+  body.add(soft(new THREE.TorusGeometry(0.352, 0.03, 10, 40, Math.PI).rotateX(Math.PI / 2).rotateY(Math.PI), cuteMat(0xe9ac9c), 0, 0.06, 0));
+  // a pink lid where a rider sits
+  body.add(soft(new THREE.CylinderGeometry(0.2, 0.21, 0.02, 40), cuteMat(0xf2b8c0), 0, 0.158, 0));
+  // sleepy little eyes on the front, and a blush
+  const eyes = [-1, 1].map((side) => {
+    const e = bare(soft(round(), new THREE.MeshBasicMaterial({ color: 0x4a3326 }), side * 0.075, 0.115, 0.29, 0.022, 0.03, 0.01));
+    e.rotation.x = -0.5;
+    body.add(e);
+    const blush = bare(soft(round(), new THREE.MeshBasicMaterial({ color: 0xf2a0b0 }), side * 0.13, 0.095, 0.28, 0.025, 0.014, 0.006));
+    blush.rotation.set(-0.45, side * 0.4, 0);
+    body.add(blush);
+    return e;
+  });
+  const light = bare(soft(round(), new THREE.MeshBasicMaterial({ color: 0x7cc26b }), 0, 0.17, 0.17, 0.018));
+  body.add(light);
+  // a bow at the back, for the coquette bedroom
+  const bowG = new THREE.Group();
+  bowG.position.set(0, 0.17, -0.2);
+  for (const s of [-1, 1]) {
+    const loop = soft(round(), cuteMat(0xd9809a), s * 0.055, 0.02, 0, 0.06, 0.035, 0.03);
+    loop.rotation.z = s * -0.35;
+    bowG.add(loop);
+  }
+  bowG.add(soft(round(), cuteMat(0xc4687f), 0, 0.02, 0.01, 0.025));
+  body.add(bowG);
+  // two side brushes poking out at the front
+  const brushes = [-1, 1].map((side) => {
+    const b = new THREE.Group();
+    b.position.set(side * 0.24, 0.015, 0.24);
+    for (let i = 0; i < 3; i++) {
+      const bristle = soft(new THREE.CapsuleGeometry(0.008, 0.1, 3, 6), cuteMat(0x8a5a3c), 0, 0, 0);
+      bristle.rotation.set(Math.PI / 2, 0, (i / 3) * Math.PI * 2);
+      bristle.position.set(Math.sin((i / 3) * Math.PI * 2) * -0.05, 0, Math.cos((i / 3) * Math.PI * 2) * 0.05);
+      b.add(bare(bristle));
+    }
+    root.add(b);
+    return b;
+  });
+  outline(body, OUTLINE);
+  forLevels(root, 1);
+  return { root, body, eyes, brushes, light };
+}

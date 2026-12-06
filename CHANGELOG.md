@@ -2,6 +2,7 @@
 
 **Dec 6**
 - remade every thing you steal or eat: golden croissant, honey jar, thimble, pen nib, button, sock, strawberry, cheese and blueberries. the bakery croissants too
+- cute Roomba: sleepy eyes, spinning brushes, a bow, and it squashes when it bonks into things
 
 **Dec 3**
 - new Sir Crumbs on the start screen, he was a sausage. kept his eyes

@@ -2,9 +2,9 @@
 
 import * as THREE from "three";
 import { PALETTE } from "../render/palette";
-import { toon, toonMesh } from "../render/Toon";
+
 import { LID_HEIGHT, LID_SEAT, buildMasonJar, buildMasonLid } from "./MasonJar";
-import { buildFood, buildLoot as buildItem } from "./models/loot";
+import { type RoombaModel, buildFood, buildLoot as buildItem, buildRoomba } from "./models/loot";
 
 // a food spot: there while it's ready, shrinks away when taken, pops back when it grows back
 export class FoodView {
@@ -28,35 +28,37 @@ export class FoodView {
   }
 }
 
-// the Roomba (Level 7): a pastel robot vacuum with a bumper and a blinking light
+// the Roomba (Level 7). spins its brushes, blinks, and goes "oof" when it bonks into something
 export class RoombaView {
-  readonly root = new THREE.Group();
-  private readonly light: THREE.Mesh;
+  readonly root: THREE.Group;
+  private readonly m: RoombaModel;
   private t = 0;
+  private yaw: number | null = null;
+  private bonk = 0;
+  private nextBlink = 2;
 
   constructor() {
-    const body = toonMesh(new THREE.CylinderGeometry(0.34, 0.36, 0.12, 18), 0xf3e7cf);
-    body.position.y = 0.08;
-    const bumper = toonMesh(new THREE.CylinderGeometry(0.37, 0.37, 0.05, 18, 1, true, -Math.PI * 0.45, Math.PI * 0.9), 0xe9ac9c, { outline: false });
-    bumper.position.y = 0.07;
-    const top = toonMesh(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 16), 0xf2b8c0, { outline: false });
-    top.position.y = 0.155;
-    this.light = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshBasicMaterial({ color: PALETTE.leaf }));
-    this.light.position.set(0, 0.17, 0.24);
-    // a little bow on top, for the coquette bedroom
-    for (const s of [-1, 1]) {
-      const loop = toonMesh(new THREE.SphereGeometry(0.05, 7, 5).scale(1.4, 0.6, 0.8), 0xd9809a, { outline: false });
-      loop.position.set(s * 0.06, 0.19, -0.05);
-      this.root.add(loop);
-    }
-    this.root.add(body, bumper, top, this.light);
+    this.m = buildRoomba();
+    this.root = this.m.root;
   }
 
   update(x: number, z: number, yaw: number, dt: number): void {
     this.t += dt;
     this.root.position.set(x, 0, z);
+    // a sudden turn means it just bumped into something
+    if (this.yaw !== null && Math.abs(Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw))) > 0.4) this.bonk = 1;
+    this.yaw = yaw;
     this.root.rotation.y = yaw;
-    this.light.visible = Math.sin(this.t * 4) > -0.3;
+    this.bonk = Math.max(0, this.bonk - dt * 2.5);
+    const w = Math.sin(this.bonk * Math.PI * 4) * this.bonk;
+    this.m.body.scale.set(1 + 0.06 * w, 1 - 0.12 * w, 1 + 0.06 * w);
+    this.m.body.rotation.z = 0.08 * w;
+    for (const [i, b] of this.m.brushes.entries()) b.rotation.y += dt * 14 * (i ? -1 : 1);
+    this.nextBlink -= dt;
+    if (this.nextBlink < 0) this.nextBlink = 2.5 + Math.random() * 3;
+    const shut = this.bonk > 0.2 || this.nextBlink < 0.12;
+    for (const e of this.m.eyes) e.scale.y = shut ? 0.005 : 0.03;
+    this.m.light.visible = Math.sin(this.t * 4) > -0.3;
   }
 }
 
