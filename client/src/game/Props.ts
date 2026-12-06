@@ -1,40 +1,10 @@
-// items and jars. Items: a small gold model on the floor, or on the carrier's back
+// items and jars. Items lie on the floor, or ride on the carrier's back. their models are in models/loot.ts
 
 import * as THREE from "three";
 import { PALETTE } from "../render/palette";
 import { toon, toonMesh } from "../render/Toon";
 import { LID_HEIGHT, LID_SEAT, buildMasonJar, buildMasonLid } from "./MasonJar";
-import { goldenCroissant } from "./RooftopSet";
-
-// food (Level 5): a strawberry, a wedge of cheese, or a little heap of blueberries
-function buildFood(kind: string): THREE.Group {
-  const g = new THREE.Group();
-  if (kind === "strawberry") {
-    const berry = toonMesh(new THREE.ConeGeometry(0.12, 0.22, 7).rotateX(Math.PI), PALETTE.jam);
-    berry.position.y = 0.13;
-    const leaves = toonMesh(new THREE.ConeGeometry(0.11, 0.05, 5), PALETTE.leaf, { outline: false });
-    leaves.position.y = 0.255;
-    g.add(berry, leaves);
-  } else if (kind === "cheese") {
-    const shape = new THREE.Shape();
-    shape.moveTo(0, 0); shape.lineTo(0.32, 0); shape.lineTo(0, 0.2); shape.closePath();
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.18, bevelEnabled: false });
-    geo.translate(-0.11, 0, -0.09);
-    g.add(toonMesh(geo, PALETTE.cheese));
-    for (const [x, y] of [[-0.04, 0.06], [0.06, 0.04]] as const) {
-      const hole = toonMesh(new THREE.CircleGeometry(0.025, 8), 0xc99a2e, { outline: false });
-      hole.position.set(x, y, 0.092);
-      g.add(hole);
-    }
-  } else {
-    for (const [x, y, z] of [[0, 0.065, 0], [0.1, 0.065, 0.03], [-0.09, 0.065, 0.04], [0.02, 0.065, -0.1], [0.01, 0.16, 0]] as const) {
-      const b = toonMesh(new THREE.SphereGeometry(0.068, 8, 6), PALETTE.blueberry);
-      b.position.set(x, y, z);
-      g.add(b);
-    }
-  }
-  return g;
-}
+import { buildFood, buildLoot as buildItem } from "./models/loot";
 
 // a food spot: there while it's ready, shrinks away when taken, pops back when it grows back
 export class FoodView {
@@ -56,80 +26,6 @@ export class FoodView {
     this.root.position.y = 0.02 + Math.sin(this.t * 2.2) * 0.02;
     this.root.rotation.y += dt * 0.6;
   }
-}
-
-// placeholder item models by name (Route B). GLB models replace these in Phase 8
-function buildItem(model: string): THREE.Group {
-  const g = new THREE.Group();
-  if (model === "thimble") {
-    const cup = toonMesh(new THREE.CylinderGeometry(0.075, 0.095, 0.15, 8), PALETTE.gold);
-    cup.position.y = 0.075;
-    const dimples = toonMesh(new THREE.SphereGeometry(0.075, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), PALETTE.gold);
-    dimples.position.y = 0.15;
-    g.add(cup, dimples);
-  } else if (model === "honey_jar") {
-    // the big jar with the bee on it
-    const jar = toonMesh(new THREE.CylinderGeometry(0.17, 0.15, 0.32, 9), PALETTE.cheese);
-    jar.position.y = 0.16;
-    const lid = toonMesh(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 9), PALETTE.gold);
-    lid.position.y = 0.35;
-    const label = toonMesh(new THREE.CylinderGeometry(0.176, 0.176, 0.12, 9, 1, true), PALETTE.paper, { outline: false });
-    label.position.y = 0.17;
-    const bee = toonMesh(new THREE.SphereGeometry(0.04, 6, 4).scale(1.3, 1, 1), PALETTE.ink, { outline: false });
-    bee.position.set(0, 0.18, 0.18);
-    g.add(jar, lid, label, bee);
-  } else if (model === "pen_nib") {
-    const nib = toonMesh(new THREE.ConeGeometry(0.06, 0.24, 4).scale(1, 1, 0.35), PALETTE.gold);
-    nib.rotation.z = Math.PI / 2;
-    nib.position.y = 0.05;
-    g.add(nib);
-  } else if (model === "croissant") {
-    const c = goldenCroissant();
-    c.scale.setScalar(0.75);
-    c.position.y = 0.2;
-    g.add(c);
-  } else if (model === "sock") {
-    // the sparkly sock: pink and cream stripes, a heel, and glitter
-    const leg = new THREE.Group();
-    for (let i = 0; i < 4; i++) {
-      const band = toonMesh(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 9), i % 2 ? PALETTE.paper : 0xe8829a, { outline: i === 0 });
-      band.position.y = 0.06 + i * 0.06;
-      leg.add(band);
-    }
-    const foot = toonMesh(new THREE.CapsuleGeometry(0.06, 0.1, 3, 8), 0xe8829a);
-    foot.rotation.x = Math.PI / 2;
-    foot.position.set(0, 0.05, 0.07);
-    leg.add(foot);
-    for (const [x, y, z] of [[0.05, 0.2, 0.04], [-0.05, 0.13, 0.03], [0.02, 0.26, -0.05], [-0.03, 0.08, 0.12]] as const) {
-      const glitter = toonMesh(new THREE.OctahedronGeometry(0.018, 0), PALETTE.gold, { outline: false });
-      glitter.position.set(x, y, z);
-      leg.add(glitter);
-    }
-    g.add(leg);
-  } else if (model === "blue_button") {
-    // a big sewing button with four holes, standing on its edge so it shows as it turns
-    const button = new THREE.Group();
-    button.add(toonMesh(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 14), PALETTE.blueberry));
-    for (const y of [-0.021, 0.021]) {
-      const rim = toonMesh(new THREE.TorusGeometry(0.112, 0.016, 4, 14), 0x9db4ff, { outline: false });
-      rim.rotation.x = Math.PI / 2;
-      rim.position.y = y;
-      button.add(rim);
-    }
-    for (const [hx, hz] of [[-0.035, -0.035], [0.035, -0.035], [-0.035, 0.035], [0.035, 0.035]]) {
-      const hole = toonMesh(new THREE.CylinderGeometry(0.016, 0.016, 0.046, 6), PALETTE.ink, { outline: false });
-      hole.position.set(hx, 0, hz);
-      button.add(hole);
-    }
-    button.rotation.x = Math.PI / 2;
-    button.position.y = 0.14;
-    g.add(button);
-  } else {
-    const box = toonMesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), PALETTE.gold);
-    box.position.y = 0.08;
-    g.add(box);
-  }
-  return g;
 }
 
 // the Roomba (Level 7): a pastel robot vacuum with a bumper and a blinking light

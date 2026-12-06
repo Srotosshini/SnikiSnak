@@ -5,6 +5,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { flat, paint } from "../render/materials";
 import { seeded } from "../render/textures";
 import { PALETTE } from "../render/palette";
+import { buildGoldenCroissant } from "./models/loot";
 
 const rand = seeded(20261201);
 const pick = <T>(list: readonly T[]): T => list[Math.floor(rand() * list.length)];
@@ -352,23 +353,15 @@ export function receipt(path: THREE.Vector3[], width = 0.3): { root: THREE.Group
 // the Golden Croissant, in a soft halo: the Queen's vision
 export function goldenCroissant(): THREE.Group {
   const g = new THREE.Group();
-  const gold = flat(PALETTE.gold);
-  const body = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.15, 6, 9, Math.PI * 1.15), gold);
-  body.rotation.z = Math.PI * 0.92;
-  const ridges = flat(0xc99a1c);
-  for (let i = 0; i < 5; i++) {
-    const a = Math.PI * 0.92 + (i + 0.5) * (Math.PI * 1.15 / 5);
-    const r = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.025, 4, 9), ridges);
-    r.position.set(Math.cos(a) * 0.32, Math.sin(a) * 0.32, 0);
-    r.rotation.y = Math.PI / 2;
-    r.rotation.x = a;
-    g.add(r);
-  }
+  const c = buildGoldenCroissant();
+  c.scale.setScalar(2);
+  c.rotation.x = Math.PI / 2;
+  c.position.set(0, -0.15, 0);
   const halo = new THREE.Mesh(new THREE.CircleGeometry(0.75, 20), new THREE.MeshBasicMaterial({
     color: PALETTE.cheese, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending,
   }));
   halo.position.z = -0.2;
-  g.add(halo, body);
+  g.add(halo, c);
   return g;
 }
 

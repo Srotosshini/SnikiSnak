@@ -9,6 +9,8 @@ import {
   plainMaterial, rubberMaterial, wickerMaterial, woodMaterial,
 } from "../render/materials";
 import { seeded } from "../render/textures";
+import { croissantShape } from "./models/loot";
+import { forLevels } from "./models/soft";
 
 export interface Rect { x: number; y: number; w: number; h: number; }
 
@@ -243,10 +245,12 @@ function doughnut(icing: number): THREE.Group {
   return g;
 }
 
-// a plump croissant
-function croissant(): THREE.Mesh {
-  const c = mesh(new THREE.TorusGeometry(0.07, 0.036, 5, 7, Math.PI * 1.15), plainMaterial(PASTRY), 0, 0.035, 0);
-  c.rotation.set(Math.PI / 2, 0, Math.PI * 0.92);
+// a plump croissant (the same shape as the golden one, smaller)
+function croissant(): THREE.Group {
+  const c = croissantShape();
+  forLevels(c, 0.95);
+  c.scale.setScalar(0.42);
+  c.rotation.y = Math.random() * Math.PI * 2;
   return c;
 }
 
