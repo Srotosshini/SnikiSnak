@@ -324,16 +324,17 @@ export function buildRoomba(): RoombaModel {
   prof.push(new THREE.Vector2(0.22, 0.15), new THREE.Vector2(0, 0.16));
   body.add(soft(new THREE.LatheGeometry(prof, 48), cuteMat(0xfff3e2)));
   // the pink bumper round the front
-  body.add(soft(new THREE.TorusGeometry(0.352, 0.03, 10, 40, Math.PI).rotateX(Math.PI / 2).rotateY(Math.PI), cuteMat(0xe9ac9c), 0, 0.06, 0));
+  body.add(soft(new THREE.TorusGeometry(0.345, 0.022, 10, 40, Math.PI).rotateX(Math.PI / 2), cuteMat(0xe9ac9c), 0, 0.055, 0, 1, 0.75, 1));
   // a pink lid where a rider sits
   body.add(soft(new THREE.CylinderGeometry(0.2, 0.21, 0.02, 40), cuteMat(0xf2b8c0), 0, 0.158, 0));
   // sleepy little eyes on the front, and a blush
   const eyes = [-1, 1].map((side) => {
-    const e = bare(soft(round(), new THREE.MeshBasicMaterial({ color: 0x4a3326 }), side * 0.075, 0.115, 0.29, 0.022, 0.03, 0.01));
-    e.rotation.x = -0.5;
+    const e = bare(soft(round(), new THREE.MeshBasicMaterial({ color: 0x4a3326 }), side * 0.09, 0.105, 0.316, 0.034, 0.044, 0.01));
+    e.rotation.set(-0.4, side * 0.28, 0);
+    e.add(bare(soft(round(), new THREE.MeshBasicMaterial({ color: 0xffffff }), 0.25, 0.3, 0.9, 0.32, 0.26, 0.2)));
     body.add(e);
-    const blush = bare(soft(round(), new THREE.MeshBasicMaterial({ color: 0xf2a0b0 }), side * 0.13, 0.095, 0.28, 0.025, 0.014, 0.006));
-    blush.rotation.set(-0.45, side * 0.4, 0);
+    const blush = bare(soft(round(), new THREE.MeshBasicMaterial({ color: 0xf2a0b0 }), side * 0.16, 0.078, 0.3, 0.03, 0.017, 0.006));
+    blush.rotation.set(-0.3, side * 0.5, 0);
     body.add(blush);
     return e;
   });

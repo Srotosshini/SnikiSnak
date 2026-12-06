@@ -57,7 +57,7 @@ export class RoombaView {
     this.nextBlink -= dt;
     if (this.nextBlink < 0) this.nextBlink = 2.5 + Math.random() * 3;
     const shut = this.bonk > 0.2 || this.nextBlink < 0.12;
-    for (const e of this.m.eyes) e.scale.y = shut ? 0.005 : 0.03;
+    for (const e of this.m.eyes) e.scale.y = shut ? 0.005 : 0.044;
     this.m.light.visible = Math.sin(this.t * 4) > -0.3;
   }
 }
