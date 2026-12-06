@@ -354,6 +354,12 @@ export class GameScene {
     this.camera3p.jump();
   }
 
+  // a text chat line, over the head of whoever typed it
+  chatBubble(playerId: string, name: string, text: string): void {
+    const e = this.entities.get(playerId);
+    if (e) this.bubbles.say(e.character.root, HEAD_HEIGHT[e.character.role], name, text, undefined, TUNING.chat.bubble);
+  }
+
   // voice chat speaking indicator: sound waves over that character's head
   setTalking(playerId: string, on: boolean): void {
     if (on) this.talking.add(playerId); else this.talking.delete(playerId);

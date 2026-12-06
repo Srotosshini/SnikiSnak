@@ -9,6 +9,7 @@
 - the plan is one short line a step now, hold Tab for the how. every level's steps got rewritten to start with what you do
 - the cat card shows how close he is to spotting you. smaller team cards, and the look-around hint moved off the characters
 - the briefing lists your own jobs first
+- text chat for when voice doesn't work: press T, type, Enter. works in the lobby, the cutscenes and the levels. lines stack up bottom right and fade, and in a level they pop up over your head too
 
 **Dec 3**
 - new Sir Crumbs on the start screen, he was a sausage. kept his eyes

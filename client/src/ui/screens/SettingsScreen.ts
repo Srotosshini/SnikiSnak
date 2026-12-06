@@ -22,6 +22,7 @@ export const CONTROLS: Array<[string, string]> = [
   ["1 2 3 4", "Ping where you look: Go here, Cat!, Wait, Help"],
   ["V (hold)", "Push-to-talk"],
   ["M", "Mute your mic"],
+  ["T", "Type to your team (Enter sends, Esc closes)"],
   ["Esc", "Free the mouse, then Menu"],
 ];
 

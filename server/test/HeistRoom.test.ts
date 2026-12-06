@@ -202,6 +202,30 @@ describe("heist room", () => {
       assert.deepStrictEqual(pings.map((p) => [p.from, p.kind]), [[a.sessionId, 2]]);
     });
 
+    it("sends chat to everyone, tidied up, at most one per player every 0.4 s", async () => {
+      const a = await colyseus.sdk.create("heist", { name: "Bean" });
+      const b = await colyseus.sdk.joinById(a.roomId, {});
+      const got: Array<{ from: string; name: string; text: string }> = [];
+      const mine: string[] = [];
+      b.onMessage("chat", (m: { from: string; name: string; text: string }) => got.push(m));
+      a.onMessage("chat", (m: { text: string }) => mine.push(m.text));
+      a.send("chat", { text: `  cat's   asleep${String.fromCharCode(10)}go go  ` });
+      a.send("chat", { text: "too soon" }); // inside 0.4 s: dropped
+      await waitFor(() => got.length === 1 && mine.length === 1);
+      b.send("chat", { text: "   " }); // blank: dropped
+      b.send("chat", { text: 42 as unknown as string }); // not text: dropped
+      b.send("chat", { text: "x".repeat(500) });
+      await waitFor(() => got.length === 2);
+      await pause(100);
+      assert.deepStrictEqual([got[0].from, got[0].name, got[0].text], [a.sessionId, "Bean", "cat's asleep go go"]);
+      assert.strictEqual(got[1].text.length, TUNING.chat.maxLength);
+      assert.strictEqual(got.length, 2);
+      await pause(TUNING.chat.every * 1000 + 100);
+      a.send("chat", { text: "ok now" });
+      await waitFor(() => got.length === 3);
+      assert.strictEqual(got[2].text, "ok now");
+    });
+
     it("the host picks the first level in the lobby", async () => {
       const a = await colyseus.sdk.create("heist", {});
       const b = await colyseus.sdk.joinById(a.roomId, {});

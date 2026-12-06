@@ -13,3 +13,4 @@ export * from "./interact.js";
 export * from "./barks.js";
 export * from "./progress.js";
 export * from "./reading.js";
+export * from "./chat.js";

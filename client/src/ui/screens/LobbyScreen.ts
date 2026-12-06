@@ -93,7 +93,7 @@ export class LobbyScreen implements Screen {
       walkieBox.checked = voice.settings.walkie;
       el("span", "", walkie, " Walkie-talkie filter");
       walkieBox.onchange = () => { voice.setSettings({ walkie: walkieBox.checked }); saveVoiceSettings(voice.settings); };
-      el("p", "voice-hint", v, "Headphones stop echo. No mic? You can still play: pings and barks carry the basics.");
+      el("p", "voice-hint", v, "Headphones stop echo. No mic, or voice acting up? Press T to type to your team.");
       this.refreshVoice();
       const tick = (): void => {
         if (this.micFill) this.micFill.style.width = `${Math.min(100, Math.round(voice.micLevel * 400))}%`;

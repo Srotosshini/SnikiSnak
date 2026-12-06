@@ -48,6 +48,9 @@ export const TUNING = {
   // voice through the server: sample rate, seconds per packet, the quietest thing worth sending, how long
   // to keep sending after you go quiet, and the playback buffer (seconds)
   voice: { rate: 16000, packet: 0.04, maxBytes: 1024, gate: 0.004, hang: 0.5, buffer: 0.12, maxBehind: 0.5, retries: 3 },
+  // text chat: longest message, one message per `every` s, lines fade after `show` s, `keep` lines on screen,
+  // the bubble over your head stays `bubble` s
+  chat: { maxLength: 120, every: 0.4, show: 10, keep: 6, bubble: 4.5 },
   flow: { introTitle: 2.5, introPerLine: 2.8, briefing: 20, cutscene: 116, ending: 64, skipHold: 1, idleBark: 20, catBubbleEvery: 3, pingEvery: 0.5 },
 } as const;
 

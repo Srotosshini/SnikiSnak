@@ -36,6 +36,7 @@ import { ClickToBegin } from "./ui/screens/ClickToBegin";
 import { SettingsScreen } from "./ui/screens/SettingsScreen";
 import { CutsceneOverlay } from "./ui/CutsceneOverlay";
 import { Menu } from "./ui/Menu";
+import { Chat } from "./ui/Chat";
 import { onSettings, settings } from "./settings";
 
 const params = new URLSearchParams(location.search);
@@ -122,6 +123,14 @@ function enter(room: HeistRoom): void {
   const devCard = dev ? el("div", "card dev-card", ui) : null;
   const voice = dev ? null : startVoice(room);
   menu.voice = voice;
+  // text chat (T), for when voice doesn't work. in a level the line also pops up over your head
+  const chat = new Chat(ui, room, {
+    who: () => (room.state.solo ? scene?.controlledId : undefined),
+    onLine: (m, mine) => {
+      scene?.chatBubble(m.from, m.name, m.text);
+      if (!mine) audio().sfx.play("pap", undefined, 0.7, "ui");
+    },
+  });
   if (debug) Object.assign(window, { __voice: voice });
   const voiceState = (): "talking" | "idle" | "muted" | "nomic" | "off" =>
     !voice ? "off" : !voice.hasMic ? "nomic" : voice.isMuted ? "muted" : voice.isTalking ? "talking" : "idle";
@@ -139,6 +148,7 @@ function enter(room: HeistRoom): void {
       state.players.forEach((p) => { ids.push(p.owner); if (p.owner !== room.sessionId) voice.setPeerJarred(p.owner, p.jarred); });
       voice.syncPeers(ids);
     }
+    chat.setPlace(state.phase === "lobby" ? "lobby" : state.phase === "cutscene" || state.phase === "ending" ? "cutscene" : "game");
     if (state.phase === "cutscene" || state.phase === "ending") {
       lobby?.unmount();
       lobby = null;
@@ -182,6 +192,7 @@ function enter(room: HeistRoom): void {
     cutscene?.dispose();
     removeCutFrame();
     menu.dispose();
+    chat.dispose();
     devCard?.remove();
     voice?.dispose();
     startScreen(code === 4000 || code === 1000 ? "" : `Disconnected (code ${code}).`);

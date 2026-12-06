@@ -25,6 +25,7 @@ You need all three. 7 levels, voice chat built in. If the cat gets you, you go i
 | F | team stuff: rescue, boost |
 | 1-4 | pings |
 | V | talk |
+| T | type to your team (Enter sends, Esc closes) |
 | M | mute |
 | Tab | the list and what to do |
 

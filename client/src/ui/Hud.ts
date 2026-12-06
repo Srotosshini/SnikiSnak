@@ -194,7 +194,7 @@ export class Hud {
     this.voice.dataset.state = state;
     this.voice.textContent = state === "talking" ? "Talking..."
       : state === "muted" ? "Mic muted (M)"
-      : state === "nomic" ? "No mic: pings and barks still work"
+      : state === "nomic" ? "No mic? T to chat"
       : pushToTalk ? "Hold V to talk" : "Open mic (M mutes)";
   }
 

@@ -13,6 +13,7 @@ Headphones for everyone or it echoes.
 - allow the mic when the browser asks
 - the mic bar in the lobby should move when you talk
 - hold V (or turn push-to-talk off), your card should bounce on the other screens
+- press T, type something, Enter: it should show bottom right on every screen (and over your head in a level). typing W or Tab in the box shouldn't move you or open the plan
 - M mutes
 
 **If something's off:**

@@ -2,7 +2,7 @@
 
 import { Room, type Client } from "colyseus";
 import {
-  LEVELS, ROLES, TUNING, type ClientMessages, type JoinOptions, type NoiseEvent, type Role,
+  LEVELS, ROLES, TUNING, cleanChat, type ClientMessages, type JoinOptions, type NoiseEvent, type Role,
   type ServerMessages, type Vec2, getLevel, parseMap, tileCenter,
 } from "@snikisnak/shared";
 import { HeistState, PlayerState } from "./schema/HeistState.js";
@@ -23,6 +23,7 @@ export class HeistRoom extends Room<{ state: HeistState }> {
   private readonly skipHeld = new Map<string, number>();
   private elapsed = 0;
   private readonly lastPingAt = new Map<string, number>();
+  private readonly lastChatAt = new Map<string, number>();
 
   messages = {
     role: (client: Client, msg: ClientMessages["role"] | { role: "" }) => this.claimRole(client, msg?.role),
@@ -87,6 +88,17 @@ export class HeistRoom extends Room<{ state: HeistState }> {
       if (!msg || !Array.isArray(msg.to) || !(msg.data instanceof Uint8Array) || msg.data.length > TUNING.voice.maxBytes) return;
       const out: ServerMessages["voice"] = { from: client.sessionId, data: msg.data };
       for (const c of this.clients) if (c.sessionId !== client.sessionId && msg.to.includes(c.sessionId)) c.send("voice", out);
+    },
+    // text chat, for when voice doesn't work: tidied up, one message every 0.4 s, sent to everyone
+    chat: (client: Client, msg: ClientMessages["chat"]) => {
+      const text = cleanChat(msg?.text);
+      const p = this.ownedPlayer(client, msg?.who);
+      if (!text || !p) return;
+      const last = this.lastChatAt.get(client.sessionId) ?? -Infinity;
+      if (this.elapsed - last < TUNING.chat.every) return;
+      this.lastChatAt.set(client.sessionId, this.elapsed);
+      const out: ServerMessages["chat"] = { from: p.id, name: p.name, role: p.role as Role | "", text };
+      this.broadcast("chat", out);
     },
     mic: (client: Client, msg: ClientMessages["mic"]) => {
       this.forOwned(client, (p) => { p.micOff = msg?.muted === true; });

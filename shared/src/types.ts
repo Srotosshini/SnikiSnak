@@ -98,6 +98,8 @@ export interface ClientMessages {
   // voice packet for players we couldn't connect to directly
   voice: { to: string[]; data: Uint8Array };
   mic: { muted: boolean };
+  // text chat, for when voice doesn't work
+  chat: { text: string; who?: string };
   next: { level?: number };
   retry: { level?: number };
   select: { level?: number };
@@ -113,6 +115,8 @@ export interface ServerMessages {
   ping: { from: string; kind: PingKind; x: number; z: number };
   rtc: { from: string; data: unknown };
   voice: { from: string; data: Uint8Array };
+  // from is the player id, role is "" in the lobby before you pick one
+  chat: { from: string; name: string; role: Role | ""; text: string };
   correct: { x: number; z: number; who?: string };
   card: { cardId: string };
   complete: { stars: number; leftBehind: string[]; home: string[]; time: number };
