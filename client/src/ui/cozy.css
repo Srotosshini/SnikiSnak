@@ -112,12 +112,11 @@
 
 /* HUD chrome without yellow */
 .hud-toast { background: var(--blush); }
-.plan-step.next, .plan-you, .world-tag.mine { background: var(--blush); }
+.plan-step.job, .plan-you, .world-tag.mine { background: var(--blush); }
 .world-tag.ping-3 { background: var(--lilac); }
 .hud-status[data-kind="warn"] { background: var(--blush); }
 .hud-lightsout { color: var(--blush); }
 .finale-note { background: var(--lilac); }
-.portrait-card .meter-fill { background: var(--mint); }
 .tag { background: var(--blush); }
 .cut-list .tonight { background: color-mix(in srgb, var(--blush) 80%, transparent); }
 .hud-result .star.filled polygon { fill: var(--rose); }

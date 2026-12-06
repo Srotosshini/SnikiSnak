@@ -98,6 +98,7 @@ export class Hud {
   private readonly catBox: HTMLDivElement;
   private readonly cat = catFace();
   private readonly catText: HTMLSpanElement;
+  private readonly catFill: HTMLDivElement;
   private readonly team: HTMLDivElement;
   private readonly abilities: HTMLDivElement;
   private readonly voice: HTMLDivElement;
@@ -118,7 +119,12 @@ export class Hud {
 
     this.catBox = el("div", "card hud-cat", this.root);
     this.catBox.appendChild(this.cat.root);
-    this.catText = el("span", "cat-text", this.catBox);
+    const catInfo = el("div", "cat-info", this.catBox);
+    this.catText = el("span", "cat-text", catInfo);
+    // how close he is to spotting YOU
+    const seen = el("div", "cat-seen", catInfo);
+    el("span", "cat-seen-label", seen, "Spotting you");
+    this.catFill = el("div", "meter-fill", el("div", "meter-bar", seen));
 
     this.prompt = el("div", "card hud-prompt", this.root);
     this.promptText = el("span", "prompt-text", this.prompt);
@@ -133,6 +139,11 @@ export class Hud {
     this.callouts = el("div", "hud-callouts", this.root);
     this.status = el("div", "card hud-status", this.root);
     this.status.hidden = true;
+  }
+
+  // the cards at the top of the screen, so tags keep off them
+  rects(): DOMRect[] {
+    return [this.catBox, this.label, this.lookHint].filter((d): d is HTMLDivElement => !!d?.offsetParent).map((d) => d.getBoundingClientRect());
   }
 
   // a line about what the team just did, with the face of whoever did it
@@ -247,12 +258,11 @@ export class Hud {
           for (const f of m.pouch) { const d = el("span", "pouch-dot", dots); d.dataset.food = f; }
         }
         const info = el("div", "portrait-info", card);
-        el("div", "portrait-name", info, m.me ? `${m.name} (you)` : m.name);
-        const tags = el("div", "portrait-tags", info);
-        for (const s of m.status) el("span", `tag tag-${s.replace(/\s+/g, "-")}`, tags, s);
-        if (m.me) {
-          const bar = el("div", "meter-bar", info);
-          el("div", "meter-fill", bar);
+        const name = el("div", "portrait-name", info, m.name);
+        if (m.me) el("span", "you-pill", name, "you");
+        if (m.status.length) {
+          const tags = el("div", "portrait-tags", info);
+          for (const s of m.status) el("span", `tag tag-${s.replace(/\s+/g, "-")}`, tags, s);
         }
       }
     }
@@ -263,13 +273,11 @@ export class Hud {
       const text = `${Math.ceil(m.colorLeft ?? 0)}`;
       if (t && t.textContent !== text) t.textContent = text;
     }
-    // the detection meter changes every frame: update it without rebuilding
-    const mine = members.find((m) => m.me);
-    const fill = this.team.querySelector<HTMLDivElement>(".portrait-card.me .meter-fill");
-    if (mine && fill) {
-      fill.style.width = `${Math.round(mine.seen * 100)}%`;
-      fill.className = `meter-fill${mine.seen >= 1 ? " alarm" : mine.seen >= 0.35 ? " warn" : ""}`;
-    }
+    // how close he is to spotting you, on the cat card. it changes every frame
+    const seen = Math.min(1, members.find((m) => m.me)?.seen ?? 0);
+    this.catFill.style.width = `${Math.round(seen * 100)}%`;
+    this.catFill.className = `meter-fill${seen >= 1 ? " alarm" : seen >= 0.35 ? " warn" : ""}`;
+    this.catBox.classList.toggle("seeing", seen > 0.02);
   }
 
   // your two ability cards: what your role does in this level (or its usual two)

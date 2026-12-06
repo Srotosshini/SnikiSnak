@@ -22,6 +22,8 @@ export interface WorldTag {
   offOnly?: boolean;
   // extra style, e.g. "ping ping-2"
   className?: string;
+  // the "your job" marker: never faded, never hidden under a panel
+  keepClear?: boolean;
 }
 
 const ALL: Role[] = ["kiwi", "mochi", "pip"];
@@ -77,30 +79,39 @@ export class WorldTags {
         ny = Math.min(0.2, this.c.y / len);
         if (Math.abs(nx) < 0.3) nx = nx < 0 ? -0.3 : 0.3;
       }
-      const off = behind || Math.abs(nx) > 0.94 || ny > 0.9 || ny < -0.9;
+      let off = behind || Math.abs(nx) > 0.94 || ny > 0.9 || ny < -0.9;
       if ((off && !t.edge) || (!off && t.offOnly)) { div.hidden = true; continue; }
       div.hidden = false;
-      div.classList.toggle("docked", off);
       if (off) {
         // waits at the edge, clear of the HUD corners, pointing the way
-        const angle = Math.atan2(-ny, nx);
+        div.style.setProperty("--angle", `${Math.atan2(-ny, nx)}rad`);
         const m = Math.max(Math.abs(nx) / 0.88, Math.abs(ny) / 0.62, 1e-6);
         nx = Math.min(0.88, Math.max(-0.88, nx / m));
         ny = Math.min(0.62, Math.max(-0.42, ny / m));
-        div.style.setProperty("--angle", `${angle}rad`);
       }
       let x = (nx * 0.5 + 0.5) * w;
-      const y = (-ny * 0.5 + 0.5) * h;
+      let y = (-ny * 0.5 + 0.5) * h;
       // don't park on top of a panel (the plan)
       if (off) {
         for (const r of avoid) {
           if (y < r.top - 16 || y > r.bottom + 16 || x < r.left - 40 || x > r.right + 40) continue;
           x = r.left + r.width / 2 > w / 2 ? r.left - 46 : r.right + 46;
         }
+      } else if (t.keepClear) {
+        // on screen but under a panel: wait just below it, pointing up at the spot
+        for (const r of avoid) {
+          if (x < r.left - 30 || x > r.right + 30 || y < r.top || y > r.bottom + 46) continue;
+          const tx = x, ty = y;
+          x = Math.min(r.right - 40, Math.max(r.left + 40, x));
+          y = r.bottom + 44;
+          off = true;
+          div.style.setProperty("--angle", `${Math.atan2(ty - y, tx - x)}rad`);
+        }
       }
+      div.classList.toggle("docked", off);
       div.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, ${off ? "-50%" : "-100%"})`;
       // fade the far ones a little so the near ones read first
-      div.style.opacity = off || range === Infinity ? "1" : String(Math.min(1, Math.max(0.45, 1.4 - dist / range)));
+      div.style.opacity = off || t.keepClear || range === Infinity ? "1" : String(Math.min(1, Math.max(0.45, 1.4 - dist / range)));
     }
     for (const [id, div] of this.divs) {
       if (!seen.has(id)) { div.remove(); this.divs.delete(id); }

@@ -6,6 +6,7 @@ import {
   type Carry, type FoodKind, type Grid, type InteractExtra, type InteractFood, type InteractFriend, type LevelDef, type OpenSet,
   type Role, type ServerMessages, FOOD_COLOR, ROLES, TUNING, catNearButBlocked, colorFlashing, exitZone, findPath, getLevel, groundFor, hiddenInHideSpot, inZone, interactTarget,
   isWalkableForCat, moveSpeed, levelGrid, parseMap, pouchList, tileCenter, hopDownSpot, ledgeBeside,
+  floodFill, inBounds, isWalkableForPlayer, tileIndex, worldToTile,
 } from "@snikisnak/shared";
 import type { HeistRoom, HeistView, PlayerView } from "../net/Net";
 import { INTERP_DELAY_MS, Interp } from "../net/Interp";
@@ -65,6 +66,11 @@ const TAG_RANGE = 9;
 // a ping's tag lasts as long as its stamp on the floor (Pings.ts)
 const PING_TAG_LIFE = 4;
 const PING_LABEL: Record<number, string> = { 1: "Go here", 2: "Cat!", 3: "Wait", 4: "Help!" };
+// the "your job" marker hides once you're this close (friends: once you're near enough to cover them)
+const GOAL_NEAR = 1.2;
+
+// where the "your job" marker goes, and which normal tag it sits in place of
+interface GoalSpot { x: number; y: number; z: number; label: string; replaces: string; near: number; }
 
 // what the team was doing last frame (for the callouts)
 interface TeamWatch {
@@ -217,7 +223,7 @@ export class GameScene {
     this.bellPointer = new BellPointer(opts.uiRoot);
     this.hud = new Hud(opts.uiRoot, (a) => room.send(a.type, a.type === "select" ? { level: a.level } : {}), this.sound);
     this.hud.setLevel(`Level ${this.level.id} — ${this.level.name}`, this.level.listItem?.name ?? null);
-    this.plan = new PlanPanel(opts.uiRoot, this.level.id, `Level ${this.level.id} — ${this.level.name}`);
+    this.plan = new PlanPanel(opts.uiRoot, this.level.id, `Level ${this.level.id} — ${this.level.name}`, this.sound);
     this.tags = new WorldTags(opts.uiRoot);
     this.buildStaticTags();
     for (const w of this.grid.wires) {
@@ -1072,8 +1078,139 @@ export class GameScene {
         visible: true, edge: true, className: `ping ping-${pg.kind}`,
       });
     }
+    const goal = phase === "playing" && me ? this.goalSpot(state, open, me) : null;
+    if (goal) {
+      const job = this.plan.job();
+      for (const t of list) if (t.id === goal.replaces) t.visible = false;
+      list.push({
+        id: `goal-${goal.replaces}-${goal.label}`, x: goal.x, y: goal.y, z: goal.z, roles: "all", label: goal.label,
+        key: job?.step.key, visible: true, edge: true, className: "goal", keepClear: true,
+      });
+    }
     const from = me ? { x: me.x, z: me.z } : { x: 0, z: 0 };
-    this.tags.update(list, this.renderer.camera, myRole, from, phase === "briefing" ? Infinity : TAG_RANGE, this.plan.rects());
+    const avoid = [...this.plan.rects(), ...this.hud.rects(), ...this.cards.rects()];
+    this.tags.update(list, this.renderer.camera, myRole, from, phase === "briefing" ? Infinity : TAG_RANGE, avoid);
+  }
+
+  // where your job happens right now (content/goals.ts says what kind of place), or null
+  private goalSpot(state: HeistView, open: OpenSet, me: { x: number; z: number; role: Role }): GoalSpot | null {
+    const job = this.plan.job();
+    const target = job?.step.target;
+    if (!job || job.waiting || !target) return null;
+    const myId = this.controller.controlled;
+    // jarred: the prompt says what to do instead
+    if (state.players.get(myId)?.jarred) return null;
+    const item = state.items.get("item");
+    const model = this.level.listItem?.model ?? "";
+    const dist = (p: { x: number; z: number }): number => Math.hypot(p.x - me.x, p.z - me.z);
+    const nearest = <T extends { x: number; z: number }>(list: T[]): T | null =>
+      list.reduce<T | null>((best, p) => (!best || dist(p) < dist(best) ? p : best), null);
+    const exit = (): GoalSpot | null => {
+      const t = this.staticTags.find((s) => s.id === "exit");
+      if (inZone(this.grid, this.zone, me.x, me.z)) return null;
+      return t ? { x: t.x, y: t.y, z: t.z, label: "Exit", replaces: "exit", near: 0 } : null;
+    };
+    const itemSpot = (): GoalSpot | null => {
+      if (!item) return null;
+      if (item.carriedBy === myId) return exit();
+      if (item.carriedBy) return null;
+      const heavy = item.kind !== "small";
+      return { x: item.x, y: item.onLedge ? LEDGE_TOP + 0.6 : heavy ? 0.85 : 0.55, z: item.z, label: ITEM_LABEL[model] ?? "Loot", replaces: "item-item", near: GOAL_NEAR };
+    };
+    // a friend: the marker floats over their head
+    const friend = (pick: (p: PlayerView) => boolean): GoalSpot | null => {
+      const found: Array<{ x: number; z: number; e: Entity; p: PlayerView }> = [];
+      for (const e of this.entities.values()) {
+        const p = state.players.get(e.id);
+        if (e.id === myId || !p || p.jarred || p.mode === "vent" || !pick(p)) continue;
+        found.push({ x: e.character.root.position.x, z: e.character.root.position.z, e, p });
+      }
+      const f = nearest(found);
+      if (!f) return null;
+      const role = f.e.character.role;
+      return { x: f.x, y: HEAD_HEIGHT[role] + 0.25, z: f.z, label: CHARACTERS[role].name, replaces: `friend-${f.e.id}`, near: TUNING.kiwi.coverRange * 0.7 };
+    };
+    let spot: GoalSpot | null = null;
+    switch (target) {
+      case "exit": spot = exit(); break;
+      case "item": spot = itemSpot(); break;
+      case "stash": {
+        const s = this.grid.stash;
+        if (s) spot = { x: s.x, y: 1.0, z: s.z, label: "Sewing basket", replaces: "stash", near: GOAL_NEAR };
+        break;
+      }
+      case "door": case "latch": {
+        const d = this.grid.doors.find((x) => !open.has(x.id) && (target === "door" || x.latch));
+        const view = d ? this.doors.get(d.id) : undefined;
+        if (d && target === "latch" && d.latch) {
+          const c = tileCenter(d.latch);
+          spot = { x: c.x, y: 0.75, z: c.z, label: "Latch", replaces: `latch-${d.id}`, near: GOAL_NEAR };
+        } else if (d && view) {
+          spot = { x: view.centre.x, y: 1.5, z: view.centre.z, label: "Lock", replaces: `door-${d.id}`, near: GOAL_NEAR };
+        }
+        break;
+      }
+      case "bell": {
+        const b = nearest(this.grid.bells.map((p, i) => ({ ...p, i })));
+        if (b) spot = { x: b.x, y: 1.45, z: b.z, label: "Bell", replaces: `bell-${b.i}`, near: GOAL_NEAR };
+        break;
+      }
+      case "wire": {
+        const chewed = (state.chewedWires ?? "").split(";");
+        const w = nearest(this.grid.wires.filter((t) => !chewed.includes(`${t.x},${t.y}`)).map((t) => ({ ...tileCenter(t), id: `${t.x},${t.y}` })));
+        if (w) spot = { x: w.x, y: 0.6, z: w.z, label: "Wire", replaces: `wire-${w.id}`, near: GOAL_NEAR };
+        break;
+      }
+      case "boost": {
+        const l = nearest(this.grid.ledges.map((t) => ({ ...hopDownSpot(this.grid, t), id: `${t.x},${t.y}` })));
+        if (l) spot = { x: l.x, y: 0.35, z: l.z, label: "Boost here", replaces: `boost-${l.id}`, near: 0.6 };
+        break;
+      }
+      case "blueberry": {
+        const found: Array<{ x: number; z: number; id: string }> = [];
+        state.food?.forEach((f, id) => { if (f.ready && f.kind === "blueberry") found.push({ x: f.x, z: f.z, id }); });
+        const f = nearest(found);
+        if (f) spot = { x: f.x, y: 0.5, z: f.z, label: FOOD_LABEL.blueberry, replaces: `food-${f.id}`, near: GOAL_NEAR };
+        break;
+      }
+      case "pip": case "kiwi": spot = friend((p) => p.role === target); break;
+      case "friends": spot = friend((p) => p.mode !== "covered"); break;
+      case "carrier": {
+        const carrier = item?.carriedBy ?? "";
+        spot = !carrier || carrier === myId ? itemSpot() : friend((p) => p.id === carrier);
+        break;
+      }
+      default: break;
+    }
+    if (!spot) return null;
+    // Mochi goes through vents: if she can't walk there, point at the vent that gets her there
+    if (me.role === "mochi") {
+      const v = this.ventTowards(me, spot, open);
+      if (v) spot = { x: v.x, y: 0.45, z: v.z, label: "Vent", replaces: `vent-${v.id}`, near: 0.5 };
+    }
+    return dist(spot) < spot.near ? null : spot;
+  }
+
+  // the vent to take if `to` can't be reached on foot from `from` (null if you can walk there)
+  private ventTowards(from: { x: number; z: number }, to: { x: number; z: number }, open: OpenSet): { x: number; z: number; id: string } | null {
+    const g = this.grid;
+    const a = worldToTile(from.x, from.z), b = worldToTile(to.x, to.z);
+    const reach = floodFill(g, [a], (x, y) => isWalkableForPlayer(g, x, y, open));
+    // the spot itself may be solid (a wire, a counter): a free tile next to it will do
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (inBounds(g, b.x + dx, b.y + dy) && reach.has(tileIndex(g, b.x + dx, b.y + dy))) return null;
+      }
+    }
+    let best: { x: number; z: number; id: string } | null = null, bestD = Infinity;
+    for (const [v, w] of g.ventPairs) {
+      for (const [inn, out] of [[v, w], [w, v]]) {
+        if (!reach.has(tileIndex(g, inn.x, inn.y)) || reach.has(tileIndex(g, out.x, out.y))) continue;
+        const c = tileCenter(inn), d = Math.hypot(c.x - from.x, c.z - from.z);
+        if (d < bestD) { bestD = d; best = { ...c, id: `${inn.x},${inn.y}` }; }
+      }
+    }
+    return best;
   }
 
   private debugInfo(): { code: string; players: DebugPlayer[]; extra: string[] } {

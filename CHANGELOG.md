@@ -4,6 +4,11 @@
 - remade every thing you steal or eat: golden croissant, honey jar, thimble, pen nib, button, sock, strawberry, cheese and blueberries. the bakery croissants too
 - new fonts everywhere: Fredoka for titles, Nunito for the rest. the old brushy one is gone
 - cute Roomba: sleepy eyes, spinning brushes, a bow, and it squashes when it bonks into things
+- new HUD after playtesting said it was confusing. a big "your job" card top left tells YOU what to do right now, with the key, how, and what the others are on (or who you're waiting for)
+- a pink bobbing "your job" marker in the world points at where your job is (the bell, the lock, the vent, Pip...), with an arrow when it's off screen
+- the plan is one short line a step now, hold Tab for the how. every level's steps got rewritten to start with what you do
+- the cat card shows how close he is to spotting you. smaller team cards, and the look-around hint moved off the characters
+- the briefing lists your own jobs first
 
 **Dec 3**
 - new Sir Crumbs on the start screen, he was a sausage. kept his eyes

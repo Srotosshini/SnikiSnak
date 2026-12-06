@@ -45,6 +45,11 @@ export class Cards {
     this.current = { id, div, timer: window.setTimeout(() => this.next(), SHOW_MS) };
   }
 
+  // where the card is on screen, so tags keep off it
+  rects(): DOMRect[] {
+    return this.current ? [this.current.div.getBoundingClientRect()] : [];
+  }
+
   dispose(): void {
     window.removeEventListener("keydown", this.onKey);
     if (this.current) clearTimeout(this.current.timer);
