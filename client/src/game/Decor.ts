@@ -107,9 +107,9 @@ function chalkboard(cx: number, z: number): THREE.Group {
   ctx.fillRect(0, 0, 256, 192);
   ctx.fillStyle = "rgba(243,231,207,0.9)";
   ctx.textAlign = "center";
-  ctx.font = "34px 'Caveat Brush', cursive";
+  ctx.font = "600 27px 'Fredoka', sans-serif";
   ctx.fillText("Today's bakes", 128, 44);
-  ctx.font = "24px 'Caveat Brush', cursive";
+  ctx.font = "600 19px 'Fredoka', sans-serif";
   ctx.fillText("croissants .... sold out", 128, 92);
   ctx.fillText("honey buns ....... 2c", 128, 126);
   ctx.fillText("NO CATS IN THE FLOUR", 128, 168);
@@ -308,10 +308,10 @@ function menuBoard(cx: number, z: number): THREE.Group {
   ctx.fillRect(0, 0, 256, 220);
   ctx.fillStyle = "rgba(243,231,207,0.92)";
   ctx.textAlign = "center";
-  ctx.font = "40px 'Caveat Brush', cursive";
+  ctx.font = "600 32px 'Fredoka', sans-serif";
   ctx.fillText("~ Menu ~", 128, 44);
   ctx.textAlign = "left";
-  ctx.font = "24px 'Caveat Brush', cursive";
+  ctx.font = "600 19px 'Fredoka', sans-serif";
   const rows: Array<[string, string]> = [["croissant", "2"], ["honey bun", "3"], ["lemon tart", "4"], ["cake slice", "4"], ["cat treats", "NO"]];
   rows.forEach(([item, price], i) => {
     ctx.fillText(item, 24, 86 + i * 28);
@@ -358,9 +358,9 @@ function shopWindow(cx: number, width: number, zWall: number): THREE.Group {
   ctx.scale(-1, 1);
   ctx.fillStyle = "#e8b923";
   ctx.textAlign = "center";
-  ctx.font = "64px 'Caveat Brush', cursive";
+  ctx.font = "600 51px 'Fredoka', sans-serif";
   ctx.fillText("Bakery", 256, 70);
-  ctx.font = "30px 'Caveat Brush', cursive";
+  ctx.font = "600 24px 'Fredoka', sans-serif";
   ctx.fillText("fresh every morning", 256, 112);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -414,9 +414,9 @@ function closedSign(): THREE.Group {
   ctx.strokeRect(6, 6, 244, 116);
   ctx.fillStyle = "#d9534f";
   ctx.textAlign = "center";
-  ctx.font = "34px 'Caveat Brush', cursive";
+  ctx.font = "600 27px 'Fredoka', sans-serif";
   ctx.fillText("sorry, we're", 128, 54);
-  ctx.font = "48px 'Caveat Brush', cursive";
+  ctx.font = "600 38px 'Fredoka', sans-serif";
   ctx.fillText("CLOSED", 128, 104);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -444,10 +444,10 @@ function hangingSign(): THREE.Group {
   ctx.strokeRect(12, 12, 488, 136);
   ctx.fillStyle = "#6b4430";
   ctx.textAlign = "center";
-  ctx.font = "76px 'Caveat Brush', cursive";
+  ctx.font = "600 61px 'Fredoka', sans-serif";
   ctx.fillText("Crumb & Co.", 256, 92);
   ctx.fillStyle = "#d9534f";
-  ctx.font = "28px 'Caveat Brush', cursive";
+  ctx.font = "600 22px 'Fredoka', sans-serif";
   ctx.fillText("bakers of very good bread", 256, 132);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -613,7 +613,7 @@ function catPortrait(cx: number, y: number, z: number): THREE.Group {
   // a little brass name plate
   const plate = canvasTex(160, 32, (c) => {
     c.fillStyle = "#e8b923"; c.fillRect(0, 0, 160, 32);
-    c.fillStyle = "#4a3324"; c.textAlign = "center"; c.font = "20px 'Caveat Brush', cursive"; c.fillText("Sir Crumbs", 80, 23);
+    c.fillStyle = "#4a3324"; c.textAlign = "center"; c.font = "600 16px 'Fredoka', sans-serif"; c.fillText("Sir Crumbs", 80, 23);
   });
   g.add(mesh(new THREE.PlaneGeometry(0.4, 0.08), new THREE.MeshLambertMaterial({ map: plate }), cx, y - 0.6, z + 0.03, false));
   return g;
@@ -625,8 +625,8 @@ function certificate(cx: number, y: number, z: number): THREE.Group {
     c.fillStyle = "#f3e7cf"; c.fillRect(0, 0, 192, 144);
     c.strokeStyle = "#c99a1c"; c.lineWidth = 6; c.strokeRect(8, 8, 176, 128);
     c.fillStyle = "#6b4430"; c.textAlign = "center";
-    c.font = "34px 'Caveat Brush', cursive"; c.fillText("Best Loaf", 96, 58);
-    c.font = "18px 'Caveat Brush', cursive"; c.fillText("Village Show, 1987", 96, 88);
+    c.font = "600 27px 'Fredoka', sans-serif"; c.fillText("Best Loaf", 96, 58);
+    c.font = "600 14px 'Fredoka', sans-serif"; c.fillText("Village Show, 1987", 96, 88);
     c.fillStyle = "#d9534f"; c.beginPath(); c.arc(150, 112, 14, 0, Math.PI * 2); c.fill();
   });
   const g = new THREE.Group();
@@ -654,8 +654,8 @@ function studyPlaque(): THREE.Group {
   const tex = canvasTex(192, 76, (c) => {
     c.fillStyle = "#e8b923"; c.fillRect(0, 0, 192, 76);
     c.fillStyle = "#4a3324"; c.textAlign = "center";
-    c.font = "34px 'Caveat Brush', cursive"; c.fillText("STUDY", 96, 36);
-    c.font = "19px 'Caveat Brush', cursive"; c.fillText("please knock", 96, 64);
+    c.font = "600 27px 'Fredoka', sans-serif"; c.fillText("STUDY", 96, 36);
+    c.font = "600 15px 'Fredoka', sans-serif"; c.fillText("please knock", 96, 64);
   });
   const g = new THREE.Group();
   g.add(mesh(new THREE.BoxGeometry(0.62, 0.28, 0.03), woodMaterial("walnut"), 0, 1.62, 0.015));
@@ -673,7 +673,7 @@ function sampler(cx: number, y: number, z: number): THREE.Group {
     };
     for (let x = 12; x <= 180; x += 12) { cross(x, 12); cross(x, 148); }
     for (let yy = 24; yy < 148; yy += 12) { cross(12, yy); cross(180, yy); }
-    c.fillStyle = "#3f7a45"; c.textAlign = "center"; c.font = "24px 'Caveat Brush', cursive";
+    c.fillStyle = "#3f7a45"; c.textAlign = "center"; c.font = "600 19px 'Fredoka', sans-serif";
     c.fillText("Home is where", 96, 58);
     c.fillText("the bread is", 96, 86);
     c.fillStyle = "#c98a4b";
@@ -711,7 +711,7 @@ function rollingPins(cx: number, z: number): THREE.Group {
   });
   const label = canvasTex(160, 32, (c) => {
     c.fillStyle = "#e8b923"; c.fillRect(0, 0, 160, 32);
-    c.fillStyle = "#4a3324"; c.textAlign = "center"; c.font = "20px 'Caveat Brush', cursive"; c.fillText("Grandma's pins", 80, 23);
+    c.fillStyle = "#4a3324"; c.textAlign = "center"; c.font = "600 16px 'Fredoka', sans-serif"; c.fillText("Grandma's pins", 80, 23);
   });
   g.add(mesh(new THREE.PlaneGeometry(0.5, 0.1), new THREE.MeshLambertMaterial({ map: label }), cx, 1.46, z + 0.042, false));
   return g;
@@ -736,9 +736,9 @@ function croissantBlueprint(cx: number, z: number): THREE.Group {
     }
     c.beginPath(); c.moveTo(176, 40); c.lineTo(152, 60); c.stroke();
     c.fillStyle = "#f3e7cf"; c.textAlign = "left";
-    c.font = "22px 'Caveat Brush', cursive"; c.fillText("CROISSANT", 10, 26);
-    c.font = "14px 'Caveat Brush', cursive"; c.fillText("cross section", 12, 44);
-    c.font = "16px 'Caveat Brush', cursive"; c.fillText("flaky!", 172, 34);
+    c.font = "600 18px 'Fredoka', sans-serif"; c.fillText("CROISSANT", 10, 26);
+    c.font = "600 11px 'Fredoka', sans-serif"; c.fillText("cross section", 12, 44);
+    c.font = "600 13px 'Fredoka', sans-serif"; c.fillText("flaky!", 172, 34);
     c.fillText("81 layers. Yes, I counted.", 10, 150);
   });
   const g = new THREE.Group();
@@ -941,7 +941,7 @@ function crayonDrawings(cx: number, z: number): THREE.Group {
       c.fillStyle = "#2b1d16"; c.fillRect(53, 48, 5, 7); c.fillRect(71, 48, 5, 7);
       c.strokeStyle = "#2b1d16"; c.lineWidth = 2;
       for (const s of [-1, 1]) for (const dy of [-3, 3]) { c.beginPath(); c.moveTo(64 + s * 10, 62 + dy); c.lineTo(64 + s * 34, 60 + dy * 2); c.stroke(); }
-      c.fillStyle = "#d9534f"; c.font = "16px 'Caveat Brush', cursive"; c.textAlign = "center"; c.fillText("MR CRUMBS", 64, 92);
+      c.fillStyle = "#d9534f"; c.font = "600 13px 'Fredoka', sans-serif"; c.textAlign = "center"; c.fillText("MR CRUMBS", 64, 92);
     }),
     canvasTex(128, 96, (c) => {
       c.fillStyle = "#fbf6ec"; c.fillRect(0, 0, 128, 96);
@@ -950,7 +950,7 @@ function crayonDrawings(cx: number, z: number): THREE.Group {
       c.fillStyle = "#e9ac9c"; c.fillRect(34, 44, 52, 38);
       c.fillStyle = "#6b4430"; c.fillRect(54, 60, 12, 22);
       c.fillStyle = "#7cc26b"; c.fillRect(0, 82, 128, 14);
-      c.fillStyle = "#4a6fd1"; c.font = "15px 'Caveat Brush', cursive"; c.textAlign = "left"; c.fillText("MY HOUSE", 6, 16);
+      c.fillStyle = "#4a6fd1"; c.font = "600 12px 'Fredoka', sans-serif"; c.textAlign = "left"; c.fillText("MY HOUSE", 6, 16);
     }),
     canvasTex(128, 96, (c) => {
       c.fillStyle = "#fbf6ec"; c.fillRect(0, 0, 128, 96);
@@ -984,7 +984,7 @@ function heightChart(cx: number, z: number): THREE.Group {
     c.fillStyle = "#9fd8c4"; c.fillRect(0, 0, 8, 320);
     c.fillStyle = "#6b4430";
     for (let i = 0; i <= 16; i++) { const y = 320 - i * 20; c.fillRect(8, y - 1, i % 5 === 0 ? 18 : 10, 2); }
-    c.font = "13px 'Caveat Brush', cursive";
+    c.font = "600 10px 'Fredoka', sans-serif";
     const marks: Array<[number, string, string]> = [[0.62, "Lily 4", "#d9534f"], [0.82, "Max 6", "#4a6fd1"], [0.9, "Max 7!", "#4a6fd1"]];
     for (const [f, label, col] of marks) {
       const y = 320 - f * 320;
@@ -1060,7 +1060,7 @@ function filmPoster(cx: number, z: number): THREE.Group {
     c.beginPath(); c.moveTo(45, 110); c.lineTo(47, 92); c.lineTo(58, 104); c.fill();
     c.beginPath(); c.moveTo(75, 110); c.lineTo(73, 92); c.lineTo(62, 104); c.fill();
     c.fillStyle = "#f6dc7a"; c.textAlign = "center";
-    c.font = "19px 'Caveat Brush', cursive"; c.fillText("THE CAT WHO", 80, 190);
+    c.font = "600 15px 'Fredoka', sans-serif"; c.fillText("THE CAT WHO", 80, 190);
     c.fillText("ATE THE MOON", 80, 212);
   });
   const g = new THREE.Group();
@@ -1083,8 +1083,8 @@ function closetDoor(): THREE.Group {
   const note = canvasTex(96, 64, (c) => {
     c.fillStyle = "#fbf6ec"; c.fillRect(0, 0, 96, 64);
     c.fillStyle = "#d9534f"; c.textAlign = "center";
-    c.font = "26px 'Caveat Brush', cursive"; c.fillText("NO CATS!", 48, 36);
-    c.font = "14px 'Caveat Brush', cursive"; c.fillText("(means you)", 48, 56);
+    c.font = "600 21px 'Fredoka', sans-serif"; c.fillText("NO CATS!", 48, 36);
+    c.font = "600 11px 'Fredoka', sans-serif"; c.fillText("(means you)", 48, 56);
   });
   const paper = mesh(new THREE.PlaneGeometry(0.34, 0.23), new THREE.MeshLambertMaterial({ map: note }), 0, 1.24, 0.047, false);
   paper.rotation.z = 0.06;
@@ -1253,7 +1253,7 @@ function clothesline(x0: number, x1: number, z: number, y: number): THREE.Group 
 function lostSocks(cx: number, z: number): THREE.Group {
   const head = canvasTex(192, 40, (c) => {
     c.fillStyle = "#f3e7cf"; c.fillRect(0, 0, 192, 40);
-    c.fillStyle = "#d9534f"; c.textAlign = "center"; c.font = "26px 'Caveat Brush', cursive"; c.fillText("LOST SOCKS", 96, 29);
+    c.fillStyle = "#d9534f"; c.textAlign = "center"; c.font = "600 21px 'Fredoka', sans-serif"; c.fillText("LOST SOCKS", 96, 29);
   });
   const g = new THREE.Group();
   g.add(mesh(new THREE.BoxGeometry(1.3, 0.95, 0.04), woodMaterial("oak"), cx, 1.8, z + 0.02));
@@ -1291,8 +1291,8 @@ function laundryRota(cx: number, z: number): THREE.Group {
   const tex = canvasTex(176, 132, (c) => {
     c.fillStyle = "#2f3a34"; c.fillRect(0, 0, 176, 132);
     c.fillStyle = "#f3e7cf"; c.textAlign = "left";
-    c.font = "20px 'Caveat Brush', cursive"; c.fillText("LAUNDRY", 12, 26);
-    c.font = "16px 'Caveat Brush', cursive";
+    c.font = "600 16px 'Fredoka', sans-serif"; c.fillText("LAUNDRY", 12, 26);
+    c.font = "600 13px 'Fredoka', sans-serif";
     c.fillText("Mon: whites", 12, 54); c.fillText("Wed: darks", 12, 76); c.fillText("Fri: towels", 12, 98);
     c.fillStyle = "#e9ac9c"; c.fillText("Sun: a sock vanishes", 12, 120);
   });

@@ -419,9 +419,9 @@ function recipeLabel(): THREE.CanvasTexture {
     g.fillRect(0, 0, 128, 52);
     g.fillStyle = "#6b4430";
     g.textAlign = "center";
-    g.font = "26px 'Caveat Brush', cursive";
+    g.font = "600 21px 'Fredoka', sans-serif";
     g.fillText("RECIPES", 64, 26);
-    g.font = "15px 'Caveat Brush', cursive";
+    g.font = "600 12px 'Fredoka', sans-serif";
     g.fillText("do not throw away!", 64, 45);
     recipeTex = new THREE.CanvasTexture(c);
     recipeTex.colorSpace = THREE.SRGBColorSpace;
@@ -441,7 +441,7 @@ function chalkTexture(lines: Array<[string, number]>, w = 256, h = 192): THREE.C
   let y = 0;
   for (const [text, size] of lines) {
     y += size * 1.15;
-    g.font = `${size}px 'Caveat Brush', cursive`;
+    g.font = `600 ${Math.round(size * 0.8)}px 'Fredoka', sans-serif`;
     g.fillText(text, w / 2, y);
   }
   const t = new THREE.CanvasTexture(c);

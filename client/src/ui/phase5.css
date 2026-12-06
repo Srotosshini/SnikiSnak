@@ -1,8 +1,8 @@
 /* phase 5: fonts, boil, click to begin, cutscene, tutorial cards, settings, menu, results receipt, thought bubbles */
 
-h1, h2, h3, .logo, .title-name, .result-title, .char-name, .briefing-title, .level-name { font-family: var(--font-head); font-weight: 400; letter-spacing: 0.5px; }
+h1, h2, h3, .logo, .title-name, .result-title, .char-name, .briefing-title, .level-name { font-family: var(--font-head); font-weight: 600; letter-spacing: 0.5px; }
 .boil, .logo, .title-name, .result-title, .stamp, .go-stamp { filter: url(#boil); }
-.paper-button { font-family: var(--font-head); font-weight: 400; font-size: 19px; }
+.paper-button { font-family: var(--font-head); font-weight: 600; font-size: 19px; }
 .paper-button:hover { filter: url(#boil); }
 .hud-label, .title-item, .receipt { font-family: var(--font-receipt); }
 

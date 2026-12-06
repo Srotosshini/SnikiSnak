@@ -40,7 +40,7 @@ function stampTexture(kind: number): THREE.CanvasTexture {
     g.beginPath(); g.arc(64, 78, 18, 0, Math.PI * 2); g.stroke();
     for (const x of [48, 58, 70, 80]) { g.beginPath(); g.moveTo(x, 66); g.lineTo(x + (x - 64) * 0.2, 34); g.stroke(); }
   } else {
-    g.font = "bold 86px 'Caveat Brush', sans-serif";
+    g.font = "600 69px 'Fredoka', sans-serif";
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillText(kind === 2 ? "!" : "?", 64, 70);

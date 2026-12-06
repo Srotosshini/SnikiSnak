@@ -52,7 +52,7 @@ function markSprite(text: string, color: number): THREE.Sprite {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
   const g = c.getContext("2d")!;
-  g.font = "bold 104px 'Caveat Brush', 'Comic Sans MS', sans-serif";
+  g.font = "600 83px 'Fredoka', sans-serif";
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.lineWidth = 14;

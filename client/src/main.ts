@@ -9,10 +9,12 @@
 // ?low=1  low graphics
 
 import { TUNING } from "@snikisnak/shared";
-import "@fontsource/caveat-brush";
-import "@fontsource/shantell-sans/400.css";
-import "@fontsource/shantell-sans/700.css";
-import "@fontsource/shantell-sans/800.css";
+import "@fontsource/fredoka/500.css";
+import "@fontsource/fredoka/600.css";
+import "@fontsource/fredoka/700.css";
+import "@fontsource/nunito/400.css";
+import "@fontsource/nunito/700.css";
+import "@fontsource/nunito/800.css";
 import "@fontsource/courier-prime";
 import "./ui/ui.css";
 import "./ui/screens.css";

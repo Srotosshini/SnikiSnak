@@ -521,7 +521,7 @@ function buildBell(x: number, y: number, z: number, index: number): THREE.Group 
   ctx.fillRect(0, 0, 128, 64);
   ctx.fillStyle = "#6b4430";
   ctx.textAlign = "center";
-  ctx.font = "26px 'Caveat Brush', cursive";
+  ctx.font = "600 21px 'Fredoka', sans-serif";
   ctx.fillText("ring me!", 64, 40);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

@@ -44,7 +44,7 @@ export function buildSign(word: string): SignModel {
   const board = new THREE.Group();
   board.position.y = S.stick + S.height / 2 - 0.03;
   board.add(part(new RoundedBoxGeometry(S.width, S.height, 0.035, 2, 0.03), COLORS.sign.wood));
-  const tex = textTexture(256, 112, COLORS.sign.paper, [{ text: word, font: "'Shantell Sans', sans-serif", weight: 700, size: word.length > 6 ? 54 : 66, color: COLORS.sign.ink, y: 0.52 }]);
+  const tex = textTexture(256, 112, COLORS.sign.paper, [{ text: word, font: "'Fredoka', sans-serif", weight: 600, size: word.length > 6 ? 54 : 66, color: COLORS.sign.ink, y: 0.52 }]);
   const label = new THREE.Mesh(new THREE.PlaneGeometry(S.width * 0.84, S.height * 0.72), new THREE.MeshLambertMaterial({ map: tex }));
   label.position.z = 0.019;
   label.rotation.z = -0.02;

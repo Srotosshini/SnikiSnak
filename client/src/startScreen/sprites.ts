@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { COLORS } from "./startScreenConfig";
 
 const hex = (c: number): string => `#${c.toString(16).padStart(6, "0")}`;
-const FONT = "'Shantell Sans', sans-serif";
+const FONT = "'Fredoka', sans-serif";
 
 // a canvas texture of a soft, outlined letter or shape
 function drawn(draw: (g: CanvasRenderingContext2D, s: number) => void, size = 128): THREE.CanvasTexture {

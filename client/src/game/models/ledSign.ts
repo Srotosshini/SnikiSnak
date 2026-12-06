@@ -6,7 +6,7 @@ import { line } from "../../content/script";
 import { part } from "./cuteFace";
 
 const hex = (c: number): string => `#${c.toString(16).padStart(6, "0")}`;
-const FONT = "'Shantell Sans', sans-serif";
+const FONT = "'Fredoka', sans-serif";
 
 export interface LedSignModel {
   root: THREE.Group;

@@ -28,7 +28,7 @@ const CREDITS: Array<[string, string?]> = [
   ["Kiwi", "Professional Worrier"], ["Mochi", "Will Eat That"], ["Pip", "'Professional'"],
   ["Queen Corvina", "Royalty"], ["Sir Crumbs", "Undefeated (mostly)"], ["The Roomba", "Itself"], [""],
   ["BUILT WITH"], ["Three.js", "MIT"], ["Colyseus", "MIT"], ["Vite", "MIT"], [""],
-  ["FONTS"], ["Caveat Brush", "Pablo Impallari"], ["Shantell Sans", "Shantell Martin"], ["Courier Prime", "Alan Dague-Greene"], [""],
+  ["FONTS"], ["Fredoka", "Milena Brandão"], ["Nunito", "Vernon Adams"], ["Courier Prime", "Alan Dague-Greene"], [""],
   ["SOUND"], ["Every beep, blip and kazoo", "made in code"], [""],
   ["No croissants were harmed."], ["One was bitten."], [""],
   ["ITEMS", "7"], ["SNACKS FOR MOCHI", "1"], ["TOTAL", "1 croissant"], [""],
