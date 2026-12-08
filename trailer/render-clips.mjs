@@ -20,15 +20,16 @@ const run = (args, env = {}) => new Promise((res, rej) => {
 const wav = path.join(OUT, "soundtrack.wav");
 const t0 = Date.now();
 const audio = run(["node", path.join(DIR, "render.mjs"), "audio", wav], { PORT: "5190", DEBUG: "9340" });
-await Promise.all([
-  ...CLIPS.map(([a, b, name], i) => (async () => {
+const one = async ([a, b, name], i) => {
     const silent = path.join(OUT, name + ".silent.mp4");
     await run(["node", path.join(DIR, "render.mjs"), "clip", `${a}-${b}`, silent], { PORT: String(5191 + i), DEBUG: String(9341 + i) });
     await audio;
     await run(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-ss", String(a), "-t", String(b - a), "-i", wav, "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", path.join(OUT, name + ".mp4")]);
     console.log(`${name} ready after ${((Date.now() - t0) / 1000).toFixed(0)}s`);
-  })()),
-]);
+};
+// 4 at a time, so the encoders do not run out of memory
+const queue = CLIPS.map((c, i) => [c, i]);
+await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) { const [c, i] = queue.shift(); await one(c, i); } }));
 // the full trailer: join the silent clips, then lay the whole soundtrack over it
 const list = path.join(OUT, "list.txt");
 fs.writeFileSync(list, CLIPS.map(([, , n]) => `file '${path.join(OUT, n + ".silent.mp4").replace(/\\/g, "/")}'`).join("\n"));

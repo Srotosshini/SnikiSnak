@@ -67,7 +67,7 @@ if (mode === "stills") {
   // one silent clip:  node render.mjs clip t0-t1 out.mp4   (30 fps)
   const [c0, c1] = a1.split("-").map(Number), fps = 30;
   const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-",
-    "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", path.resolve(a2)], { stdio: ["pipe", "inherit", "inherit"] });
+    "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-threads", "4", "-pix_fmt", "yuv420p", path.resolve(a2)], { stdio: ["pipe", "inherit", "inherit"] });
   const f0 = Math.round(c0 * fps), f1 = Math.round(c1 * fps);
   for (let f = f0; f < f1; f++) { const buf = await shot(f / fps); if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r)); }
   ff.stdin.end(); await new Promise((r) => ff.on("close", r));
@@ -81,7 +81,7 @@ if (mode === "stills") {
   fs.writeFileSync(wavPath, Buffer.from(b64, "base64")); console.log("audio ok");
   // then every frame, piped straight into ffmpeg
   const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-",
-    "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", silent], { stdio: ["pipe", "inherit", "inherit"] });
+    "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-threads", "4", "-pix_fmt", "yuv420p", silent], { stdio: ["pipe", "inherit", "inherit"] });
   const N = Math.round(DUR * fps), t0 = Date.now();
   for (let f = 0; f < N; f++) {
     const buf = await shot(f / fps);
