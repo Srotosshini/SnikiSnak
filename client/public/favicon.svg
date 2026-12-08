@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Sir Crumbs, fast asleep. Shhh. -->
+  <rect width="64" height="64" rx="14" fill="#2b2140"/>
+  <g stroke="#4a2e2b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M13 30 L15 11 L27 20 Z" fill="#e8893a"/>
+    <path d="M51 30 L49 11 L37 20 Z" fill="#e8893a"/>
+    <ellipse cx="32" cy="37" rx="21" ry="18" fill="#e8893a"/>
+  </g>
+  <path d="M17 17 L18 25 L23 21 Z M47 17 L46 25 L41 21 Z" fill="#f4c6cf"/>
+  <g fill="none" stroke="#4a2e2b" stroke-width="2.6" stroke-linecap="round">
+    <path d="M19 36 Q24 40 29 36"/>
+    <path d="M35 36 Q40 40 45 36"/>
+    <path d="M29 45 Q32 48 32 45 Q32 48 35 45"/>
+  </g>
+  <path d="M30 41.5 h4 l-2 2.2 Z" fill="#e08aa2" stroke="#4a2e2b" stroke-width="1.2" stroke-linejoin="round"/>
+  <ellipse cx="18" cy="43" rx="3.4" ry="2.2" fill="#e08aa2"/>
+  <ellipse cx="46" cy="43" rx="3.4" ry="2.2" fill="#e08aa2"/>
+  <path d="M28.5 5 h7 l-7 8 h7" fill="none" stroke="#fbf3ea" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
