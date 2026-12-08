@@ -9,3 +9,9 @@ coverage/
 # tool folders
 .colyseus-cloud.json
 .devmode.json
+
+# trailer renders
+trailer/*.mp4
+trailer/*.wav
+trailer/stills/
+trailer/clips/

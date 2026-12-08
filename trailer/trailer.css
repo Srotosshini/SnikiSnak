@@ -1,0 +1,123 @@
+@font-face { font-family: "Fredoka"; font-weight: 500; src: url("../node_modules/@fontsource/fredoka/files/fredoka-latin-500-normal.woff2"); }
+@font-face { font-family: "Fredoka"; font-weight: 600; src: url("../node_modules/@fontsource/fredoka/files/fredoka-latin-600-normal.woff2"); }
+@font-face { font-family: "Fredoka"; font-weight: 700; src: url("../node_modules/@fontsource/fredoka/files/fredoka-latin-700-normal.woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 700; src: url("../node_modules/@fontsource/nunito/files/nunito-latin-700-normal.woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 800; src: url("../node_modules/@fontsource/nunito/files/nunito-latin-800-normal.woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 900; src: url("../node_modules/@fontsource/nunito/files/nunito-latin-900-normal.woff2"); }
+@font-face { font-family: "Courier Prime"; font-weight: 400; src: url("../node_modules/@fontsource/courier-prime/files/courier-prime-latin-400-normal.woff2"); }
+
+:root {
+  --ink: #4a2e2b; --paper: #fbf3ea; --midnight: #2b2140; --blush: #f4c6cf; --rose: #e08aa2; --berry: #b5577a;
+  --mint: #bfe6d2; --lilac: #dccbf0; --sky: #c9def2; --cheese: #f2c14e; --leaf: #7cc26b; --crumbs: #e8893a;
+  --mochi: #f2d1a0; --pip: #8a8f99;
+}
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+#frame { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
+#stage { position: absolute; inset: 0; overflow: hidden; background: var(--midnight); font-family: "Nunito", sans-serif; color: var(--ink); }
+#play { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 700 28px "Fredoka", sans-serif; padding: 22px 40px;
+  background: var(--cheese); color: var(--ink); border: 5px solid var(--ink); border-radius: 22px; box-shadow: 0 8px 0 var(--ink); cursor: pointer; z-index: 10; }
+body.render #play { display: none; }
+
+.scene { position: absolute; inset: 0; display: none; overflow: hidden; }
+.layer { position: absolute; inset: 0; }
+.a { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; }
+.fill { position: absolute; inset: 0; }
+.dots { position: absolute; inset: -60px; opacity: 0.09;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ccircle cx='12' cy='12' r='5' fill='%234a2e2b'/%3E%3Ccircle cx='36' cy='36' r='5' fill='%234a2e2b'/%3E%3C/svg%3E"); }
+
+.photo { position: absolute; inset: 0; overflow: hidden; background: #000; }
+.photo img { width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; display: block; }
+.photo .dim { position: absolute; inset: 0; background: var(--midnight); }
+
+.star { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--paper); }
+.moon { width: 230px; height: 230px; border-radius: 50%; background: var(--paper); border: 6px solid var(--blush); }
+
+.sticker { font: 700 92px/1 "Fredoka", sans-serif; text-transform: uppercase; letter-spacing: 1px; background: var(--paper); color: var(--ink);
+  border: 7px solid var(--ink); border-radius: 26px; padding: 18px 40px 24px; box-shadow: 10px 12px 0 var(--ink); }
+.sub { font: 800 40px/1.1 "Nunito", sans-serif; background: var(--blush); color: var(--ink); border: 5px solid var(--ink); border-radius: 14px;
+  padding: 10px 24px 12px; box-shadow: 6px 7px 0 var(--ink); }
+.caption { font: 800 56px/1.15 "Nunito", sans-serif; color: var(--ink); background: var(--paper); border: 6px solid var(--ink); border-radius: 28px;
+  padding: 22px 46px 26px; box-shadow: 0 10px 0 var(--ink); }
+.caption b { color: var(--berry); font-weight: 900; }
+.whisper { font: 800 64px "Nunito", sans-serif; color: var(--paper); letter-spacing: 1px; }
+.presents { font: 800 34px "Nunito", sans-serif; color: var(--blush); letter-spacing: 10px; text-transform: uppercase; }
+
+.big { font: 700 260px/1 "Fredoka", sans-serif; color: var(--paper); -webkit-text-stroke: 10px var(--ink); paint-order: stroke fill;
+  text-shadow: 0 6px 0 var(--berry), 0 12px 0 var(--berry), 0 18px 0 var(--ink), 0 24px 0 var(--ink); }
+.logo { display: flex; gap: 0; }
+.logo span { display: inline-block; font: 700 300px/1 "Fredoka", sans-serif; color: var(--paper); -webkit-text-stroke: 12px var(--ink); paint-order: stroke fill;
+  text-shadow: 0 7px 0 var(--berry), 0 14px 0 var(--berry), 0 21px 0 var(--ink), 0 28px 0 var(--ink); }
+.logo span.c0 { color: var(--blush); }
+.logo.small span { font-size: 190px; -webkit-text-stroke: 9px var(--ink); text-shadow: 0 5px 0 var(--berry), 0 10px 0 var(--berry), 0 15px 0 var(--ink), 0 20px 0 var(--ink); }
+.tape { font: 900 54px "Nunito", sans-serif; background: var(--blush); color: var(--ink); padding: 10px 38px 14px; border: 5px solid var(--ink);
+  border-radius: 10px; box-shadow: 6px 8px 0 var(--ink); }
+
+/* royal list */
+.list { width: 900px; height: 860px; background: var(--paper); border: 7px solid var(--ink); border-radius: 18px; box-shadow: 14px 16px 0 var(--ink);
+  white-space: normal; box-sizing: border-box; padding: 60px 64px; }
+.list h2 { margin: 0 0 30px; font: 700 60px "Fredoka", sans-serif; color: var(--berry); text-align: center; white-space: nowrap; }
+.list .item { font: 800 46px/1.2 "Nunito", sans-serif; display: flex; align-items: center; gap: 22px; margin: 0 0 26px; min-height: 60px; }
+.list .box { flex: none; width: 44px; height: 44px; border: 5px solid var(--ink); border-radius: 10px; background: var(--paper); }
+.list .item.gold { color: var(--berry); font: 900 54px "Nunito", sans-serif; }
+.list .tapebit { position: absolute; width: 190px; height: 56px; background: var(--blush); opacity: 0.9; border: 4px solid var(--ink); }
+.list .item.gold { position: relative; white-space: nowrap; font-size: 50px; display: inline-flex; }
+.list .item.gold span { position: relative; z-index: 1; }
+.underline { position: absolute; left: 66px; right: 0; bottom: -2px; z-index: 0; height: 14px; background: var(--cheese); border: 4px solid var(--ink); border-radius: 10px; transform-origin: 0 50%; }
+
+/* crew */
+.polaroid { background: var(--paper); border: 7px solid var(--ink); border-radius: 14px; padding: 26px 26px 100px; box-shadow: 14px 16px 0 var(--ink); }
+.polaroid .pic { width: 600px; height: 600px; overflow: hidden; border: 5px solid var(--ink); border-radius: 6px; }
+.polaroid .pic img { width: 100%; height: 100%; object-fit: cover; }
+.polaroid .scrawl { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font: 400 46px "Courier Prime", monospace; color: var(--ink); }
+.kicker { font: 700 46px "Fredoka", sans-serif; letter-spacing: 8px; color: var(--ink); transform: none; }
+.name { font: 700 250px/0.9 "Fredoka", sans-serif; -webkit-text-stroke: 11px var(--ink); paint-order: stroke fill;
+  text-shadow: 0 8px 0 var(--ink), 0 16px 0 var(--ink); }
+.chip { font: 800 46px "Nunito", sans-serif; background: var(--paper); border: 5px solid var(--ink); border-radius: 999px; padding: 10px 34px 14px 14px;
+  box-shadow: 5px 7px 0 var(--ink); display: flex; align-items: center; gap: 18px; transform: none; }
+.key { display: inline-flex; align-items: center; justify-content: center; min-width: 64px; height: 64px; padding: 0 14px; box-sizing: border-box;
+  font: 700 36px "Fredoka", sans-serif; background: var(--cheese); border: 5px solid var(--ink); border-radius: 14px; box-shadow: 0 6px 0 var(--ink); }
+
+/* frames */
+.frame { border: 8px solid var(--ink); border-radius: 26px; overflow: hidden; box-shadow: 14px 16px 0 var(--ink); background: #000; }
+.frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tile-label { font: 700 40px "Fredoka", sans-serif; background: var(--paper); border: 5px solid var(--ink); border-radius: 14px; padding: 4px 20px 8px; box-shadow: 5px 6px 0 var(--ink); }
+.tile-num { font: 700 34px "Fredoka", sans-serif; background: var(--cheese); border: 5px solid var(--ink); border-radius: 50%; width: 62px; height: 62px;
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+
+/* guard */
+.ring { position: absolute; border-radius: 50%; border: 8px solid var(--cheese); transform: translate(-50%, -50%); box-sizing: border-box; }
+.ring.dash { border-style: dashed; }
+.ringlabel { font: 800 40px "Nunito", sans-serif; color: var(--ink); background: var(--paper); border: 5px solid var(--ink); border-radius: 14px; padding: 6px 20px 10px; box-shadow: 5px 6px 0 var(--ink); }
+.paw { width: 64px; height: 64px; border-radius: 50%; background: var(--leaf); border: 6px solid var(--ink); }
+.mood { display: flex; align-items: center; gap: 22px; font: 700 66px "Fredoka", sans-serif; background: var(--paper); border: 7px solid var(--ink);
+  border-radius: 999px; padding: 12px 52px 18px 16px; box-shadow: 0 10px 0 var(--ink); }
+.mood .face { width: 96px; height: 96px; border-radius: 50%; background: var(--crumbs); border: 6px solid var(--ink); box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; color: var(--paper); font-size: 64px; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; }
+.bubble { font: 700 200px/1 "Fredoka", sans-serif; color: var(--ink); background: var(--paper); border: 9px solid var(--ink); border-radius: 50%;
+  width: 260px; height: 260px; display: flex; align-items: center; justify-content: center; box-shadow: 10px 12px 0 var(--ink); }
+.bubble.alarm { background: var(--berry); color: var(--paper); -webkit-text-stroke: 9px var(--ink); paint-order: stroke fill; }
+
+/* controls */
+.ctrl-row { display: flex; align-items: center; gap: 14px; font: 800 52px "Nunito", sans-serif; transform: none; }
+.ctrl-row .keys { display: flex; gap: 10px; }
+.ctrl-row .key { min-width: 88px; height: 88px; font-size: 46px; border-radius: 18px; box-shadow: 0 9px 0 var(--ink); }
+.ctrl-row .what { margin-left: 18px; }
+
+/* end card */
+.credits { background: var(--paper); border: 7px solid var(--ink); border-radius: 26px; box-shadow: 14px 16px 0 var(--ink); padding: 40px 56px 46px; white-space: normal; width: 760px; box-sizing: border-box; }
+.credits .lab { font: 700 34px "Fredoka", sans-serif; letter-spacing: 6px; color: var(--berry); margin: 0 0 6px; }
+.credits .who { font: 700 64px/1.05 "Fredoka", sans-serif; margin: 0 0 14px; }
+.credits .roles { font: 800 36px/1.35 "Nunito", sans-serif; margin: 0 0 30px; }
+.credits .class { font: 700 52px "Fredoka", sans-serif; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.credits .class span { background: var(--cheese); border: 5px solid var(--ink); border-radius: 14px; padding: 2px 20px 8px; }
+.url { font: 700 64px "Fredoka", sans-serif; background: var(--cheese); border: 7px solid var(--ink); border-radius: 24px; padding: 14px 46px 22px; box-shadow: 0 12px 0 var(--ink); }
+.stat { font: 700 48px "Fredoka", sans-serif; color: var(--paper); }
+.show { font: 800 38px "Nunito", sans-serif; color: var(--blush); letter-spacing: 8px; text-transform: uppercase; }
+
+#flash { position: absolute; inset: 0; background: var(--paper); opacity: 0; pointer-events: none; }
+#black { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+
+/* design notes */
+.ruled { position: absolute; inset: 0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect y='60' width='64' height='4' fill='%23c9def2'/%3E%3C/svg%3E"); }
+.note-title { font: 700 64px/1.08 "Fredoka", sans-serif; color: var(--ink); white-space: normal; width: 720px; }
+.note-body { font: 800 44px/1.3 "Nunito", sans-serif; color: var(--ink); white-space: normal; width: 680px; }
