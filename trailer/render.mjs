@@ -14,7 +14,7 @@ const [mode = "video", a1, a2] = process.argv.slice(2);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // tiny static server, so fonts and images load like on a real site
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".mp4": "video/mp4" };
 const server = http.createServer((req, res) => {
   const f = path.join(ROOT, decodeURIComponent(new URL(req.url, "http://x").pathname));
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) {
@@ -22,11 +22,22 @@ const server = http.createServer((req, res) => {
     if (fs.existsSync(idx)) { res.writeHead(200, { "content-type": "text/html" }); return fs.createReadStream(idx).pipe(res); }
     res.writeHead(404); return res.end();
   }
-  res.writeHead(200, { "content-type": TYPES[path.extname(f)] ?? "application/octet-stream" });
+  const type = TYPES[path.extname(f)] ?? "application/octet-stream", size = fs.statSync(f).size;
+  const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range ?? "");
+  if (m) { // video needs byte ranges to seek
+    const a = m[1] ? Number(m[1]) : size - Number(m[2]), b = m[1] && m[2] ? Number(m[2]) : size - 1;
+    res.writeHead(206, { "content-type": type, "content-range": `bytes ${a}-${b}/${size}`, "accept-ranges": "bytes", "content-length": b - a + 1 });
+    return fs.createReadStream(f, { start: a, end: b }).pipe(res);
+  }
+  res.writeHead(200, { "content-type": type, "accept-ranges": "bytes", "content-length": size });
   fs.createReadStream(f).pipe(res);
 });
 await new Promise((r) => server.listen(PORT, r));
 if (mode === "serve") { console.log(`open http://localhost:${PORT}/trailer/`); await new Promise(() => {}); }
+
+// the cat is the game's own model, so trailer/cat3d.ts has to be compiled before the page loads
+const { ensureCat3d } = await import("./ensure-cat3d.mjs");
+await ensureCat3d();
 
 const BROWSERS = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome"];
 const exe = BROWSERS.find((b) => fs.existsSync(b));
@@ -44,12 +55,12 @@ const js = async (expression) => { const r = await send("Runtime.evaluate", { ex
 
 await send("Page.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
-await send("Page.navigate", { url: `http://localhost:${PORT}/trailer/index.html?render` });
-for (let i = 0; i < 200; i++) { try { if (await js("typeof window.ready !== 'undefined' && typeof window.renderWavBase64 === 'function'")) break; } catch {} await sleep(100); }
+await send("Page.navigate", { url: `http://localhost:${PORT}/trailer/${process.env.PAGE ?? "index.html"}?render` });
+for (let i = 0; i < 200; i++) { try { if (await js("typeof window.ready !== 'undefined' && document.readyState === 'complete'")) break; } catch {} await sleep(100); }
 await js("window.ready");
 const DUR = await js("window.DUR");
 const shot = async (t, q = 92) => {
-  await js(`seek(${t}); new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`);
+  await js(`Promise.resolve(seek(${t})).then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))`);
   const r = await send("Page.captureScreenshot", { format: "jpeg", quality: q, optimizeForSpeed: true });
   return Buffer.from(r.result.data, "base64");
 };
