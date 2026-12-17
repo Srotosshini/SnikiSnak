@@ -58,6 +58,7 @@ export class LobbyScreen implements Screen {
     }
 
     const controls = el("div", "card lobby-controls", board);
+    this.status = el("p", "lobby-status", controls);
     this.readyLabel = el("label", "ready-check", controls);
     this.readyBox = el("input", "", this.readyLabel);
     this.readyBox.type = "checkbox";
@@ -71,7 +72,6 @@ export class LobbyScreen implements Screen {
     fillLevelOptions(this.levelSelect, null);
     this.levelSelect.onchange = () => room.send("select", { level: Number(this.levelSelect.value) });
     this.goButton = button("GO!", this.hostArea, () => room.send("start", {}), "paper-button go-stamp");
-    this.status = el("p", "lobby-status", controls);
 
     if (voice) {
       const v = el("div", "voice-box", controls);
@@ -162,11 +162,12 @@ export class LobbyScreen implements Screen {
     this.goButton.disabled = !canStart;
 
     let status: string;
-    if (players.length < 3) status = `Waiting for ${3 - players.length} more smuggler${players.length === 2 ? "" : "s"}. Share the code!`;
+    if (players.length < 3) status = `You need 3 people to play. ${players.length} of 3 here, so share the code!`;
     else if (roles.size < 3) status = "Everyone picks a different smuggler.";
     else if (!players.every((p) => p.ready)) status = "Tick Ready when you're set.";
     else status = isHost ? "Everyone's ready. Press GO!" : "Waiting for the host to press GO.";
     this.status.textContent = status;
+    this.status.classList.toggle("crew-note", players.length < 3);
   }
 
   unmount(): void {

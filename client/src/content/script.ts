@@ -159,6 +159,8 @@ export const LINES: readonly Line[] = [
   { id: "start_sound_note", who: "crow", text: "click anywhere to wake up the sound (not the cat)" },
   { id: "start_card_host_title", who: "pip", text: "who's on the job tonight?" },
   { id: "start_card_join_title", who: "mochi", text: "psst. got the secret code?" },
+  { id: "start_card_host_crew", who: "pip", text: "you need 3 people to play: you and 2 friends, each on their own computer." },
+  { id: "start_card_join_crew", who: "mochi", text: "you need 3 people to play. we start once all 3 of you are in." },
   { id: "start_card_name", who: "crow", text: "your smuggler name" },
   { id: "start_card_name_placeholder", who: "crow", text: "nameless bandit" },
   { id: "start_card_code", who: "mochi", text: "the secret code" },

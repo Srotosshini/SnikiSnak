@@ -25,6 +25,7 @@ export class NameCard implements Screen {
     nightSky(this.root);
     const card = el("div", "card smuggler-card", this.root);
     el("h2", "", card, line(kind === "host" ? "start_card_host_title" : "start_card_join_title").text);
+    el("p", "crew-note", card, line(kind === "host" ? "start_card_host_crew" : "start_card_join_crew").text);
 
     const tag = el("label", "luggage-tag", card);
     el("span", "tag-label", tag, line("start_card_name").text);

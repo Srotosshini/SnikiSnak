@@ -1,5 +1,8 @@
 # Changelog
 
+**Dec 17**
+- the host card, the join card and the lobby all say you need 3 people to play. a lot of people at the showcase didn't know
+
 **Dec 6**
 - remade every thing you steal or eat: golden croissant, honey jar, thimble, pen nib, button, sock, strawberry, cheese and blueberries. the bakery croissants too
 - new fonts everywhere: Fredoka for titles, Nunito for the rest. the old brushy one is gone
