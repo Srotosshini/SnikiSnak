@@ -162,7 +162,7 @@ export class LobbyScreen implements Screen {
     this.goButton.disabled = !canStart;
 
     let status: string;
-    if (players.length < 3) status = `You need 3 people to play. ${players.length} of 3 here, so share the code!`;
+    if (players.length < 3) status = `You need 3 players to start. ${players.length} of 3 here, so share the code!`;
     else if (roles.size < 3) status = "Everyone picks a different smuggler.";
     else if (!players.every((p) => p.ready)) status = "Tick Ready when you're set.";
     else status = isHost ? "Everyone's ready. Press GO!" : "Waiting for the host to press GO.";
